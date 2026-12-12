@@ -1,88 +1,82 @@
-<div align="center">
+# Abzarto
 
-# 🛠️ Abzarto
+### All Your Everyday Tools in One Place.
 
-### Everything You Need, In One Place.
+🌐 **[Visit Abzarto](https://aalizal.github.io/Abzarto/)**
 
-A collection of useful tools designed to make everyday tasks easier.
-
-</div>
+Abzarto is an all-in-one web toolkit designed to make everyday tasks easier. It brings together a collection of useful tools in a modern, clean, and user-friendly interface.
 
 ---
 
-## About
+## ✨ Features
 
-**Abzarto** is an all-in-one web-based toolkit that brings together a variety of useful tools in one unified environment.
+- **50 Useful Tools** — A collection of practical tools for everyday use.
+- **12 Categories** — Tools organized into clear and accessible categories.
+- **Smart Search** — Quickly find the tool you need.
+- **Unified Interface** — Access different tools from one place.
+- **Built-in Music Player** — Enjoy music while using the application.
+- **Modern Design** — A clean interface with a dark visual style.
+- **Easy Navigation** — Quickly move between tools and sections.
 
-Designed with simplicity, accessibility, and convenience in mind, Abzarto helps users find and use different utilities without switching between multiple applications.
+## 🛠️ Technologies
 
-Our goal is to create a practical, organized, and enjoyable experience for everyday tasks.
-
-## Features
-
-- **50 Useful Tools** — A diverse collection of practical utilities.
-- **12 Categories** — Organized tools for different needs.
-- **Quick Search** — Easily find the tools you're looking for.
-- **Unified Interface** — A consistent and user-friendly experience.
-- **Music Player** — Enjoy music while using the application.
-- **Modern Design** — A sleek interface with a dark visual theme.
-
-## Technologies
-
-This project is built using:
+Abzarto is built using standard web technologies:
 
 - HTML5
 - CSS3
 - JavaScript
 
-## Getting Started
+## 🚀 Getting Started
 
-You can run Abzarto locally by following these steps:
+You can run Abzarto directly in your browser.
+
+### Run Locally
 
 1. Clone or download this repository.
 2. Open the project folder.
-3. Locate the `index.html` file.
-4. Open it in your preferred modern web browser.
-5. Start exploring the available tools!
+3. Locate `index.html`.
+4. Open it in your web browser.
 
-## Online Access
+No additional installation is required for basic usage.
 
-You can also use Abzarto directly online through GitHub Pages without downloading or installing anything.
+## 📁 Project Structure
 
-Simply visit the project's GitHub Pages website using your preferred modern web browser and start using the available tools instantly.
+The repository contains the main application file, supporting resources, and additional project pages.
 
-Enjoy easy access to all Abzarto features, anytime and anywhere!
+- `index.html` — Main application entry point.
+- `assets/` — Supporting project resources.
+- `pages/` — Additional application pages.
+- `README.md` — Project documentation.
+- `.gitignore` — Files excluded from Git tracking.
 
-## Project Structure
+## 🌐 Online Access
 
-```text
-Abzarto/
-│
-├── index.html
-├── .gitignore
-├── README.md
-│
-└── Other Project Files
-```
+You can access Abzarto directly through your browser:
 
-*This is a simplified overview of the project structure.*
+**[Launch Abzarto](https://aalizal.github.io/Abzarto/)**
 
-## Security
+No download or installation is required.
 
-Sensitive files and private credentials are excluded from version control.
+## 🔐 Security
 
-Android signing keystores and their passwords should never be shared publicly or committed to this repository.
+Sensitive information, private credentials, and Android signing keys should never be committed to this public repository.
 
-## Developer
+The `.gitignore` file is configured to exclude common sensitive files.
+
+## 👨‍💻 Developer
 
 **Amirali Zal**
 
+- GitHub: [@AAliZal](https://github.com/AAliZal)
+- Project: [Abzarto](https://github.com/AAliZal/Abzarto)
+- Website: [aalizal.github.io/Abzarto](https://aalizal.github.io/Abzarto/)
+
+## 📌 Project Status
+
+Abzarto is an independently developed web project.
+
 ---
 
-<div align="center">
-
-**Abzarto**
-
-*Everything You Need, In One Place.*
-
-</div>
+<p align="center">
+  <strong>Abzarto — Everything You Need, All in One Place.</strong>
+</p>
