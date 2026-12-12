@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/license_plate.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی"><i>←</i></a>
+    <h1>پلاک یاب <small>| تشخیص شهر</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="plate">🔢 جستجوی پلاک</button>
+      <button class="tab-btn" data-tab="city">🏙️ جستجوی شهر</button>
+    </div>
+
+    <div class="tab-content active" id="tab-plate">
+      <div class="search-card">
+        <label>کد ایران (دو رقم سمت راست پلاک) و حرف وسط</label>
+        <div class="search-row">
+          <input type="text" id="plateInput" placeholder="مثال: ۱۱ یا ۱۲ب۳۴۵-۱۱" dir="ltr" inputmode="numeric">
+          <select id="plateLetter">
+            <option value="all">همه حروف</option>
+            <option value="ب">ب</option>
+            <option value="ج">ج</option>
+            <option value="د">د</option>
+            <option value="س">س</option>
+            <option value="ص">ص</option>
+            <option value="ط">ط</option>
+            <option value="ق">ق</option>
+            <option value="ل">ل</option>
+            <option value="م">م</option>
+            <option value="ن">ن</option>
+            <option value="و">و</option>
+            <option value="ه">ه</option>
+            <option value="ی">ی</option>
+            <option value="الف">الف (دولتی)</option>
+            <option value="ت">ت (تاکسی)</option>
+            <option value="ع">ع (عمومی)</option>
+            <option value="پ">پ (پلیس)</option>
+            <option value="ث">ث (سپاه)</option>
+            <option value="ش">ش (ارتش)</option>
+            <option value="ژ">ژ (جانبازان)</option>
+            <option value="ز">ز (وزارت دفاع)</option>
+            <option value="گ">گ (گذرموقت)</option>
+            <option value="ک">ک (کشاورزی)</option>
+          </select>
+          <button id="searchPlateBtn">🔍 جستجو</button>
+        </div>
+        <div class="search-hint">دو رقم داخل کادر «ایران» را وارد کنید. اگر حرف را «همه حروف» بگذارید، همه شهرهای همان کد نشان داده می‌شود.</div>
+        <div class="result-display" id="plateResult"><div id="plateResultContent"></div></div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-city">
+      <div class="search-card">
+        <label>نام شهر یا استان</label>
+        <div class="search-row">
+          <input type="text" id="cityInput" placeholder="مثال: تبریز، کرج، فارس..." dir="rtl">
+          <button id="searchCityBtn">🔍 جستجو</button>
+        </div>
+        <div class="search-hint">با نام شهر یا استان، کد ایران و حرف پلاک را پیدا کنید</div>
+        <div class="result-display" id="cityResult"><div id="cityResultContent"></div></div>
+      </div>
+
+      <div style="background:white; border-radius:24px; padding:16px; box-shadow:0 2px 12px rgba(0,109,119,0.08); border:1px solid #d4eef2;">
+        <div style="font-size:0.85rem; font-weight:600; color:#0077b6; margin-bottom:10px; text-align:center;">📌 شهرهای پرطرفدار</div>
+        <div class="city-grid" id="cityGrid"></div>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function () {
+  const plateCodes = {"10":{"state":"تهران","items":[{"char":"همه","county":"تهران"}]},"11":{"state":"تهران","items":[{"char":"همه","county":"شمال تهران"}]},"12":{"state":"خراسان رضوی","items":[{"char":"همه","county":"مشهد"}]},"13":{"state":"اصفهان","items":[{"char":"همه","county":"اصفهان"}]},"14":{"state":"خوزستان","items":[{"char":"همه","county":"اهواز"}]},"15":{"state":"آذربایجان شرقی","items":[{"char":"همه","county":"تبریز"}]},"16":{"state":"قم","items":[{"char":"همه","county":"قم"}]},"17":{"state":"آذربایجان غربی","items":[{"char":"همه","county":"ارومیه"}]},"18":{"state":"همدان","items":[{"char":"همه","county":"همدان"}]},"19":{"state":"کرمانشاه","items":[{"char":"همه","county":"کرمانشاه"}]},"20":{"state":"تهران","items":[{"char":"همه","county":"تهران"}]},"21":{"state":"تهران","items":[{"char":"ص","county":"کرج، فردیس، اشتهارد، ساوجبلاغ، طالقان، نظرآباد"},{"char":"و","county":"کرج، فردیس، اشتهارد"},{"char":"ب","county":"اسلامشهر"},{"char":"ج","county":"رباط کریم، بهارستان"},{"char":"ق","county":"رباط کریم، بهارستان"},{"char":"د","county":"قدس، شهریار، ملارد"},{"char":"ط","county":"قدس، شهریار، ملارد"},{"char":"ل","county":"قدس، شهریار، ملارد"},{"char":"ه","county":"قدس، شهریار، ملارد"},{"char":"س","county":"ورامین، پیشوا، قرچک"},{"char":"م","county":"ورامین، پیشوا، قرچک"},{"char":"ی","county":"دماوند، پردیس"},{"char":"ن","county":"پاکدشت"}]},"22":{"state":"تهران","items":[{"char":"همه","county":"مرکز تهران"}]},"23":{"state":"اصفهان","items":[{"char":"ب","county":"کاشان"},{"char":"ج","county":"نجف آباد"},{"char":"د","county":"شهرضا"},{"char":"س","county":"خمینی شهر"},{"char":"ص","county":"گلپایگان"},{"char":"ط","county":"نطنز"},{"char":"ق","county":"اردستان"},{"char":"ل","county":"خوانسار"},{"char":"م","county":"نائین، خور، بیابانک"},{"char":"ن","county":"سمیرم"},{"char":"و","county":"فریدون شهر"},{"char":"ه","county":"فلاورجان"},{"char":"ی","county":"لنجان (زرین شهر)"}]},"24":{"state":"خوزستان","items":[{"char":"ب","county":"آبادان"},{"char":"ج","county":"خرمشهر"},{"char":"د","county":"دزفول"},{"char":"س","county":"بهبهان، آغاجاری"},{"char":"ص","county":"مسجد سلیمان، اندیکا"},{"char":"ط","county":"بندرماهشهر"},{"char":"ق","county":"دشت آزادگان، هویزه"},{"char":"ل","county":"رامهرمز، رامشیر، هفتکل"},{"char":"م","county":"اندیمشک"},{"char":"ن","county":"شوشتر، گُتوند"},{"char":"و","county":"شوش"},{"char":"ه","county":"شادگان"},{"char":"ی","county":"ایذه"}]},"25":{"state":"آذربایجان شرقی","items":[{"char":"ب","county":"مراغه"},{"char":"ج","county":"مرند"},{"char":"د","county":"میانه"},{"char":"س","county":"اهر، هوراند"},{"char":"ص","county":"سراب"},{"char":"ط","county":"جلفا"},{"char":"ق","county":"هشترود"},{"char":"ل","county":"بناب"},{"char":"م","county":"بستان آباد"},{"char":"ن","county":"شبستر"},{"char":"و","county":"کلیبر، خداآفرین"},{"char":"ه","county":"هریس"},{"char":"ی","county":"آذرشهر"}]},"26":{"state":"خراسان شمالی","items":[{"char":"ب","county":"بجنورد، راز، جرگلان"},{"char":"ج","county":"بجنورد، راز، جرگلان"},{"char":"د","county":"بجنورد"},{"char":"س","county":"بجنورد"},{"char":"ص","county":"شیروان"},{"char":"ط","county":"اسفراین"},{"char":"ق","county":"جاجرم، گرمه"},{"char":"ل","county":"مانه، سملقان(آشخانه)"},{"char":"م","county":"فاروج"}]},"27":{"state":"آذربایجان غربی","items":[{"char":"ب","county":"خوی، چایپاره"},{"char":"ج","county":"مهاباد"},{"char":"د","county":"ماکو، شوط، پلدشت"},{"char":"س","county":"سلماس"},{"char":"ص","county":"نقده"},{"char":"ط","county":"میاندوآب"},{"char":"ق","county":"تکاب"},{"char":"ل","county":"شاهین دژ"},{"char":"م","county":"سردشت"},{"char":"ن","county":"بوکان"},{"char":"و","county":"پیرانشهر"},{"char":"ه","county":"چالدران"},{"char":"ی","county":"اشنویه"}]},"28":{"state":"همدان","items":[{"char":"ب","county":"نهاوند"},{"char":"ج","county":"ملایر"},{"char":"د","county":"تویسرکان"},{"char":"س","county":"کبودرآهنگ"},{"char":"ص","county":"رزن"},{"char":"ط","county":"بهار"},{"char":"ق","county":"اسدآباد"},{"char":"ل","county":"ملایر"},{"char":"م","county":"نهاوند"}]},"29":{"state":"کرمانشاه","items":[{"char":"ب","county":"اسلام آباد غرب، دالاهو"},{"char":"ه","county":"اسلام آباد غرب، دالاهو"},{"char":"ج","county":"گیلان غرب"},{"char":"د","county":"سرپل ذهاب"},{"char":"س","county":"پاوه"},{"char":"ص","county":"کنگاور"},{"char":"ط","county":"قصرشیرین"},{"char":"ق","county":"سنقر"},{"char":"ل","county":"جوانرود، روانسر"},{"char":"م","county":"صحنه"},{"char":"ن","county":"هرسین"},{"char":"و","county":"ثلاث باباجانی"}]},"30":{"state":"تهران","items":[{"char":"ب","county":"شهریار، ملارد"},{"char":"د","county":"رباط کریم، بهارستان"}]},"31":{"state":"لرستان","items":[{"char":"همه","county":"خرم آباد"}]},"32":{"state":"خراسان رضوی","items":[{"char":"ب","county":"نیشابور، فیروزه"},{"char":"ی","county":"نیشابور، فیروزه"},{"char":"ج","county":"سبزوار، جُوین، خوشاب، داورزن، جُغَتای"},{"char":"د","county":"بیرجند ، درمیان ، خوسف"},{"char":"س","county":"بجنورد ، راز و جرگلان"},{"char":"ص","county":"تربت جام"},{"char":"ط","county":"قوچان"},{"char":"ق","county":"گناباد، بجستان"},{"char":"ل","county":"تربت حیدریه، مه ولات، زاوه"},{"char":"ن","county":"تربت حیدریه، مه ولات، زاوه، قائنات، زیرکوه"},{"char":"و","county":"فردوس، سرایان، بشرویه"},{"char":"م","county":"کاشمر، خلیل آباد"},{"char":"ه","county":"تایباد، باخرز"}]},"33":{"state":"تهران","items":[{"char":"همه","county":"جنوب تهران"}]},"34":{"state":"خوزستان","items":[{"char":"ق","county":"آبادان"},{"char":"ص","county":"دزفول"},{"char":"و","county":"دزفول"},{"char":"ل","county":"ایذه"},{"char":"ن","county":"بهبهان، آغاجاری"},{"char":"ط","county":"بندرماهشهر"},{"char":"ه","county":"شوشتر، گتوند"},{"char":"ب","county":"باغملک"},{"char":"ج","county":"امیدیه"},{"char":"د","county":"هندیجان"},{"char":"س","county":"لالی"}]},"35":{"state":"آذربایجان شرقی","items":[{"char":"ل","county":"تبریز"},{"char":"م","county":"تبریز"},{"char":"ن","county":"میانه"},{"char":"و","county":"اهر، هوران"},{"char":"ه","county":"تبریز"},{"char":"ی","county":"مراغه"},{"char":"ق","county":"مراغه"},{"char":"ط","county":"مرند"},{"char":"ب","county":"اسکو"},{"char":"ج","county":"ورزقان"},{"char":"د","county":"عجب شیر"},{"char":"س","county":"چاراویماق(قره آغاج)"},{"char":"ص","county":"ملکان"}]},"36":{"state":"خراسان رضوی","items":[{"char":"ب","county":"مشهد"},{"char":"ج","county":"مشهد"},{"char":"د","county":"مشهد"},{"char":"س","county":"مشهد"},{"char":"ص","county":"مشهد"},{"char":"ط","county":"مشهد"},{"char":"و","county":"مشهد"},{"char":"ه","county":"مشهد"},{"char":"ل","county":"نیشابور، فیروزه"},{"char":"م","county":"سبزوار، جوین، خوشاب، داورزن، جُغَتای"},{"char":"ی","county":"تربت جام"},{"char":"ن","county":"تربت حیدریه، مه ولات، زاوه"},{"char":"ق","county":"کاشمر، خلیل آباد"}]},"37":{"state":"آذربایجان غربی","items":[{"char":"ب","county":"خوی، چایپاره"},{"char":"م","county":"خوی، چایپاره"},{"char":"ص","county":"مهاباد"},{"char":"ل","county":"ماکو، شوط، پلدشت"},{"char":"ق","county":"سلماس"},{"char":"ج","county":"میاندوآب"},{"char":"ط","county":"بوکان"},{"char":"ن","county":"نقده"},{"char":"د","county":"نقده"}]},"38":{"state":"تهران","items":[{"char":"ب","county":"کرج، فردیس، اشتهارد"},{"char":"د","county":"کرج، فردیس، اشتهارد"},{"char":"س","county":"کرج، فردیس، اشتهارد"},{"char":"م","county":"کرج، فردیس، اشتهارد"},{"char":"ق","county":"اسلامشهر"},{"char":"ل","county":"رباط کریم، بهارستان"},{"char":"ج","county":"قدس، شهریار، ملارد"},{"char":"ط","county":"قدس، شهریار، ملارد"},{"char":"ص","county":"ورامین، پیشوا، قرچک"},{"char":"ن","county":"کرج، فردیس، اشتهارد"},{"char":"و","county":"قدس، شهریار، ملارد"},{"char":"ی","county":"کرج"},{"char":"ه","county":"کرج، فردیس، اشتهارد"}]},"39":{"state":"کرمانشاه","items":[{"char":"همه","county":"کرمانشاه"}]},"40":{"state":"تهران","items":[{"char":"همه","county":"تهران"}]},"41":{"state":"لرستان","items":[{"char":"ب","county":"بروجرد"},{"char":"م","county":"بروجرد"},{"char":"ج","county":"الیگودرز"},{"char":"د","county":"دورود"},{"char":"س","county":"کوهدشت، رومشگان"},{"char":"ص","county":"دلفان"},{"char":"ط","county":"ازنا"},{"char":"ق","county":"پل دختر"},{"char":"ل","county":"سلسله"},{"char":"ن","county":"بروجرد"},{"char":"و","county":"دورود"}]},"42":{"state":"خراسان رضوی","items":[{"char":"ج","county":"مشهد"},{"char":"ق","county":"مشهد"},{"char":"و","county":"مشهد"},{"char":"ه","county":"مشهد"},{"char":"ن","county":"سبزوار، جوین، خوشاب، داورزن، جُغَتای"},{"char":"ب","county":"فریمان"},{"char":"د","county":"سرخس"},{"char":"س","county":"درگز"},{"char":"ص","county":"خواف"},{"char":"ط","county":"چناران"},{"char":"ل","county":"بردسکن"},{"char":"م","county":"رشتخوار"},{"char":"ی","county":"کلات"}]},"43":{"state":"اصفهان","items":[{"char":"و","county":"کاشان"},{"char":"م","county":"نجف آباد"},{"char":"ن","county":"خمینی شهر"},{"char":"ی","county":"فلاورجان"},{"char":"ه","county":"لنجان (زرین شهر)"},{"char":"ب","county":"فریدن، بوئین، میاندشت، چادگان"},{"char":"ج","county":"مبارکه"},{"char":"ط","county":"مبارکه"},{"char":"د","county":"برخوار، شاهین شهر، میمه"},{"char":"ل","county":"برخوار، شاهین شهر، میمه"},{"char":"س","county":"آران و بیدگل"},{"char":"ص","county":"تیران و کرون"},{"char":"ق","county":"دهاقان"}]},"44":{"state":"تهران","items":[{"char":"همه","county":"شمال تهران"}]},"45":{"state":"کرمان","items":[{"char":"همه","county":"کرمان"}]},"46":{"state":"گیلان","items":[{"char":"همه","county":"رشت"}]},"47":{"state":"مرکزی","items":[{"char":"همه","county":"اراک"}]},"48":{"state":"بوشهر","items":[{"char":"همه","county":"بوشهر"}]},"49":{"state":"کهگیلویه و بویراحمد","items":[{"char":"ب","county":"یاسوج(بویراحمد)"},{"char":"ج","county":"یاسوج(بویراحمد)"},{"char":"د","county":"یاسوج(بویراحمد)"},{"char":"س","county":"یاسوج(بویراحمد)"},{"char":"ص","county":"گچساران(دوگنبدان)، باشت"},{"char":"ط","county":"دهدشت(کهگیلویه)، بهمئی(لیکک)، لنده، چرام"},{"char":"ق","county":"دنا(سی سخت)"}]},"50":{"state":"تهران","items":[{"char":"همه","county":"تهران"}]},"51":{"state":"کردستان","items":[{"char":"همه","county":"سنندج"}]},"52":{"state":"خراسان جنوبی","items":[{"char":"ب","county":"بیرجند، درمیان، خوسف"},{"char":"ج","county":"بیرجند، درمیان، خوسف"},{"char":"د","county":"بیرجند"},{"char":"س","county":"بیرجند"},{"char":"ص","county":"قائنات، زیرکوه"},{"char":"ط","county":"فردوس، سرایان، بشرویه"},{"char":"ق","county":"نهبندان"},{"char":"ل","county":"سربیشه"}]},"53":{"state":"اصفهان","items":[{"char":"ب","county":"اصفهان"},{"char":"ج","county":"اصفهان"},{"char":"د","county":"اصفهان"},{"char":"س","county":"اصفهان"},{"char":"ص","county":"اصفهان"},{"char":"ق","county":"اصفهان"},{"char":"ل","county":"اصفهان"},{"char":"و","county":"اصفهان"},{"char":"ه","county":"کاشان"},{"char":"ن","county":"نجف آباد"},{"char":"ط","county":"شهرضا"},{"char":"ی","county":"خمینی شهر"},{"char":"م","county":"برخوار، شاهین شهر، میمه"}]},"54":{"state":"یزد","items":[{"char":"همه","county":"یزد"}]},"55":{"state":"تهران","items":[{"char":"همه","county":"مرکز تهران"}]},"56":{"state":"گیلان","items":[{"char":"ب","county":"بندرانزلی، سیاهکل"},{"char":"ج","county":"لاهیجان، آستانه اشرفیه"},{"char":"د","county":"آستارا"},{"char":"س","county":"طالش"},{"char":"ص","county":"رودسر"},{"char":"ط","county":"رودبار"},{"char":"ق","county":"صومعه سرا"},{"char":"ل","county":"فومن"},{"char":"م","county":"لنگرود"},{"char":"ن","county":"رضوانشهر"},{"char":"و","county":"املش"},{"char":"ه","county":"ماسال"},{"char":"ی","county":"شفت"}]},"57":{"state":"مرکزی","items":[{"char":"ب","county":"ساوه"},{"char":"و","county":"ساوه"},{"char":"ج","county":"خمین"},{"char":"د","county":"محلات"},{"char":"س","county":"تفرش، فراهان"},{"char":"ص","county":"دلیجان"},{"char":"ط","county":"آشتیان"},{"char":"ق","county":"شازند"},{"char":"ل","county":"زرندیه"},{"char":"ن","county":"کمیجان"},{"char":"ی","county":"خمین"}]},"58":{"state":"بوشهر","items":[{"char":"ب","county":"دشتستان(برازجان)"},{"char":"م","county":"دشتستان(برازجان)"},{"char":"ج","county":"گناوه"},{"char":"د","county":"کنگان، عسلویه"},{"char":"س","county":"تنگستان(اهرم)"},{"char":"ص","county":"دشتی(خورموج)"},{"char":"ط","county":"دیر"},{"char":"ق","county":"دیلم"},{"char":"ل","county":"جم"}]},"59":{"state":"گلستان","items":[{"char":"همه","county":"گرگان"}]},"60":{"state":"تهران","items":[{"char":"همه","county":"تهران"}]},"61":{"state":"کردستان","items":[{"char":"ب","county":"سقز"},{"char":"م","county":"سقز"},{"char":"ج","county":"بیجار"},{"char":"د","county":"بانه"},{"char":"س","county":"قروه، دهگلان"},{"char":"ص","county":"مریوان"},{"char":"ط","county":"دیواندره"},{"char":"ق","county":"کامیاران"},{"char":"ل","county":"سروآباد"},{"char":"ن","county":"قروه، دهگلان"},{"char":"و","county":"مریوان"},{"char":"ه","county":"بانه"}]},"62":{"state":"مازندران","items":[{"char":"همه","county":"ساری"}]},"63":{"state":"فارس","items":[{"char":"همه","county":"شیراز، سروستان، کوار، خرامه"}]},"64":{"state":"یزد","items":[{"char":"ب","county":"اردکان"},{"char":"ج","county":"تفت"},{"char":"د","county":"میبد"},{"char":"س","county":"بافق، بهاباد"},{"char":"ص","county":"مهریز"},{"char":"ط","county":"ابرکوه"},{"char":"ق","county":"طبس"},{"char":"ل","county":"خاتم"},{"char":"م","county":"صدوق(اشکذر)"}]},"65":{"state":"کرمان","items":[{"char":"ب","county":"رفسنجان، انار"},{"char":"ی","county":"رفسنجان، انار"},{"char":"ج","county":"بم، فهرج، ریگان، نرماشیر"},{"char":"د","county":"سیرجان"},{"char":"س","county":"بافت، ارزوئیه، رابر"},{"char":"ص","county":"جیرفت"},{"char":"ط","county":"زرند، کوهبنان"},{"char":"ق","county":"کهنوج، رودبار، قلعه گنج، فاریاب"},{"char":"ل","county":"شهربابک"},{"char":"م","county":"بردسیر"},{"char":"ن","county":"منوجان"},{"char":"و","county":"عنبرآباد"},{"char":"ه","county":"راور"}]},"66":{"state":"تهران","items":[{"char":"همه","county":"تهران"}]},"67":{"state":"اصفهان","items":[{"char":"ب","county":"اصفهان"},{"char":"ج","county":"اصفهان"},{"char":"د","county":"اصفهان"},{"char":"س","county":"اصفهان"},{"char":"ص","county":"لنجان(زرین شهر)"},{"char":"ط","county":"اصفهان، فلاورجان"},{"char":"ق","county":"شاهین شهر و میمه، برخوار"},{"char":"ل","county":"اصفهان، فلاورجان"}]},"68":{"state":"البرز","items":[{"char":"همه","county":"کرج، فردیس، اشتهارد"}]},"69":{"state":"گلستان","items":[{"char":"ب","county":"گنبدکاووس"},{"char":"و","county":"گنبدکاووس"},{"char":"ج","county":"بندرترکمن، گمیشان"},{"char":"د","county":"کردکوی"},{"char":"س","county":"علی آباد"},{"char":"ص","county":"آزادشهر"},{"char":"ط","county":"مینودشت، گالیکش"},{"char":"ق","county":"بندرگز"},{"char":"ل","county":"رامیان"},{"char":"م","county":"آق قلا"},{"char":"ن","county":"کلاله، مراوه تپه"},{"char":"ه","county":"گنبد کاووس"}]},"70":{"state":"تهران","items":[{"char":"همه","county":"تهران"}]},"71":{"state":"چهارمحال و بختیاری","items":[{"char":"همه","county":"شهرکرد، سامان، بن، کیار"}]},"72":{"state":"مازندران","items":[{"char":"ب","county":"آمل"},{"char":"ج","county":"بابل"},{"char":"د","county":"تنکابن، عباس آباد"},{"char":"س","county":"رامسر"},{"char":"ص","county":"نوشهر"},{"char":"ط","county":"نور"},{"char":"ق","county":"بهشهر، گلوگاه"},{"char":"ل","county":"قائم شهر، سیمرغ"},{"char":"م","county":"بابلسر، فریدون کنار"},{"char":"ن","county":"چالوس، کلاردشت"},{"char":"و","county":"محمودآباد"},{"char":"ه","county":"نکا"},{"char":"ی","county":"جویبار"}]},"73":{"state":"فارس","items":[{"char":"ب","county":"جهرم"},{"char":"ج","county":"لارستان، خنج، گراش"},{"char":"د","county":"داراب"},{"char":"س","county":"فسا"},{"char":"ص","county":"کازرون"},{"char":"ط","county":"فیروزآباد"},{"char":"ق","county":"آباده"},{"char":"ل","county":"مرودشت، پاسارگاد"},{"char":"م","county":"لامرد"},{"char":"ن","county":"نیریز"},{"char":"و","county":"استهبان"},{"char":"ه","county":"اقلید"},{"char":"ی","county":"سپیدان"}]},"74":{"state":"خراسان رضوی","items":[{"char":"ب","county":"مشهد، بینالود"},{"char":"ص","county":"مشهد، بینالود"},{"char":"ج","county":"قوچان"},{"char":"د","county":"مشهد، بینالود"},{"char":"س","county":"مشهد، بینالود"},{"char":"ط","county":"نیشابور، فیروزه"},{"char":"ق","county":"مشهد، بینالود"},{"char":"م","county":"مشهد، بینالود"},{"char":"ل","county":"سبزوار، جُوین، خوشاب، داورزن، جُغتای"},{"char":"ن","county":"مشهد، گناباد، بجستان"}]},"75":{"state":"کرمان","items":[{"char":"س","county":"رفسنجان، انار"},{"char":"ج","county":"بم، فهرج، ریگان، نرماشیر"},{"char":"ب","county":"سیرجان"},{"char":"ص","county":"سیرجان"},{"char":"د","county":"جیرفت"},{"char":"ط","county":"زرند، کوهبنان"},{"char":"ق","county":"کهنوج، رودبار، قلعه گنج، فاریاب"}]},"76":{"state":"گیلان","items":[{"char":"ب","county":"سیاهکل"},{"char":"ج","county":"آستانه اشرفیه"},{"char":"س","county":"بندرانزلی"},{"char":"د","county":"لاهیجان"},{"char":"ص","county":"لنگرود"},{"char":"ط","county":"تالش"},{"char":"ق","county":"رودسر"}]},"77":{"state":"تهران","items":[{"char":"همه","county":"شمال تهران"}]},"78":{"state":"البرز","items":[{"char":"ط","county":"ساوجبلاغ، طالقان، نظرآباد"},{"char":"ب","county":"اسلامشهر"},{"char":"ی","county":"اسلامشهر"},{"char":"ج","county":"رباط کریم، بهارستان"},{"char":"م","county":"رباط کریم، بهارستان"},{"char":"د","county":"قدس، شهریار، ملارد"},{"char":"ه","county":"قدس، شهریار، ملارد"},{"char":"س","county":"ورامین، پیشوا، قرچک"},{"char":"ص","county":"دماوند، پردیس"},{"char":"ق","county":"فیروزکوه"},{"char":"ل","county":"پاکدشت"},{"char":"ن","county":"ری"},{"char":"و","county":"شمیرانات"}]},"79":{"state":"قزوین","items":[{"char":"همه","county":"قزوین"}]},"80":{"state":"تهران","items":[{"char":"A","county":"تهران"}]},"81":{"state":"چهارمحال و بختیاری","items":[{"char":"ب","county":"بروجن"},{"char":"ج","county":"اردل"},{"char":"د","county":"فارسان"},{"char":"س","county":"لردگان"},{"char":"ص","county":"کوهرنگ"},{"char":"ط","county":"بروجن"},{"char":"ق","county":"بروجن"}]},"82":{"state":"مازندران","items":[{"char":"د","county":"آمل"},{"char":"ق","county":"آمل"},{"char":"ج","county":"بابل"},{"char":"ص","county":"بابل"},{"char":"م","county":"بابل"},{"char":"ط","county":"تنکابن، عباس آباد"},{"char":"س","county":"قائم شهر، سیمرغ"},{"char":"ن","county":"قائم شهر، سیمرغ"},{"char":"ل","county":"بابلسر، فریدون کنار"},{"char":"ب","county":"سوادکوه(پل سفید)"},{"char":"و","county":"چالوس، کلاردشت"},{"char":"ه","county":"بهشهر، گلوگاه"},{"char":"ی","county":"نوشهر"}]},"83":{"state":"فارس","items":[{"char":"ه","county":"جهرم"},{"char":"م","county":"لارستان، خنج، گراش"},{"char":"ن","county":"کازرون"},{"char":"و","county":"مرودشت، پاسارگاد"},{"char":"ب","county":"ممسنی، رستم"},{"char":"ج","county":"زرین دشت"},{"char":"د","county":"قیر و کارزین"},{"char":"س","county":"مهر"},{"char":"ص","county":"ارسنجان"},{"char":"ط","county":"خرمبید"},{"char":"ق","county":"بوانات"},{"char":"ی","county":"فسا"},{"char":"ل","county":"فراشبند"}]},"84":{"state":"هرمزگان","items":[{"char":"همه","county":"بندرعباس"}]},"85":{"state":"سیستان و بلوچستان","items":[{"char":"همه","county":"زاهدان"}]},"86":{"state":"سمنان","items":[{"char":"همه","county":"سمنان"}]},"87":{"state":"زنجان","items":[{"char":"همه","county":"زنجان"}]},"88":{"state":"تهران","items":[{"char":"همه","county":"مرکز تهران"}]},"89":{"state":"قزوین","items":[{"char":"ب","county":"تاکستان"},{"char":"ج","county":"بوئین زهرا، آوج"},{"char":"د","county":"آبیک"},{"char":"س","county":"تاکستان"}]},"90":{"state":"تهران","items":[{"char":"A","county":"تهران"}]},"91":{"state":"اردبیل","items":[{"char":"ب","county":"اردبیل، سرعین"},{"char":"ج","county":"اردبیل، سرعین"},{"char":"د","county":"اردبیل، سرعین"},{"char":"ه","county":"اردبیل، سرعین"},{"char":"ی","county":"اردبیل، سرعین"},{"char":"س","county":"پارس آباد"},{"char":"ص","county":"خلخال"},{"char":"ط","county":"گرمی"},{"char":"ق","county":"مشگین شهر"},{"char":"ل","county":"بیله سوار"},{"char":"م","county":"نیر"},{"char":"ن","county":"نمین"},{"char":"و","county":"کوثر"}]},"92":{"state":"مازندران","items":[{"char":"ج","county":"بابل"},{"char":"ب","county":"آمل"},{"char":"د","county":"نور"}]},"93":{"state":"فارس","items":[{"char":"ب","county":"شیراز، سروستان، کوار، خرامه"},{"char":"ج","county":"شیراز، سروستان، کوار، خرامه"},{"char":"د","county":"شیراز، سروستان، کوار، خرامه"},{"char":"س","county":"شیراز، سروستان، کوار، خرامه"},{"char":"ص","county":"شیراز، سروستان، کوار، خرامه"},{"char":"ط","county":"شیراز، سروستان، کوار، خرامه"},{"char":"ق","county":"شیراز، سروستان، کوار، خرامه"},{"char":"ل","county":"لارستان، خنج، گراش"},{"char":"م","county":"شیراز، سروستان، کوار، خرامه"},{"char":"و","county":"مرودشت، پاسارگاد"},{"char":"ه","county":"شیراز، داراب"},{"char":"ن","county":"شیراز"},{"char":"ی","county":"شیراز، سروستان، کوار، خرامه، داراب"}]},"94":{"state":"هرمزگان","items":[{"char":"ب","county":"میناب، سیریک"},{"char":"ج","county":"بندرلنگه، پارسیان"},{"char":"د","county":"رودان"},{"char":"س","county":"ابوموسی"},{"char":"ص","county":"جاسک، بشاگرد"},{"char":"ط","county":"بستک"},{"char":"ق","county":"حاجی آباد"},{"char":"ل","county":"قشم"},{"char":"م","county":"میناب، سیریک"},{"char":"ن","county":"بندر لنگه، پارسیان"}]},"95":{"state":"سیستان و بلوچستان","items":[{"char":"ب","county":"زابل، نیمروز، هامون، هیرمند، زهک"},{"char":"ل","county":"زابل، نیمروز، هامون، هیرمند، زهک"},{"char":"ج","county":"ایرانشهر، دلگان"},{"char":"م","county":"ایرانشهر، دلگان"},{"char":"د","county":"خاش"},{"char":"س","county":"سراوان، مهرستان، سیب و سوران"},{"char":"ص","county":"نیکشهر، فنوج، قصرقند"},{"char":"ط","county":"سرباز"},{"char":"ق","county":"چابهار، کنارک"},{"char":"ن","county":"سراوان، مهرستان، سیب و سوران"}]},"96":{"state":"سمنان","items":[{"char":"ب","county":"دامغان"},{"char":"ج","county":"شاهرود، میامی"},{"char":"ص","county":"شاهرود، میامی"},{"char":"د","county":"گرمسار، آرادان"},{"char":"س","county":"مهدیشهر"},{"char":"ط","county":"شاهرود، میامی"}]},"97":{"state":"زنجان","items":[{"char":"ب","county":"ابهر"},{"char":"ج","county":"خدابنده"},{"char":"د","county":"خرم دره"},{"char":"س","county":"ایجرود"},{"char":"ص","county":"طارم"},{"char":"ط","county":"ماه نشان"},{"char":"ق","county":"ابهر، سلطانیه"}]},"98":{"state":"ایلام","items":[{"char":"ب","county":"ایلام"},{"char":"ج","county":"ایلام"},{"char":"ص","county":"مهران، ملکشاهی"},{"char":"ط","county":"دره شهر، بدره"},{"char":"ق","county":"دهلران"},{"char":"ل","county":"شیروان، چرداول"},{"char":"م","county":"ایوان"},{"char":"ن","county":"آبدانان"},{"char":"س","county":"ایلام"},{"char":"د","county":"ایلام"}]},"99":{"state":"تهران","items":[{"char":"همه","county":"جنوب تهران"}]}};
+
+  const SPECIAL_LETTERS = {
+    'الف': 'خودروهای دولتی',
+    'ت': 'تاکسی',
+    'ع': 'عمومی / اتوبوس',
+    'پ': 'پلیس',
+    'ث': 'سپاه',
+    'ش': 'ارتش',
+    'ژ': 'جانبازان و معلولین',
+    'ز': 'وزارت دفاع',
+    'گ': 'گذرموقت',
+    'ک': 'ماشین‌آلات کشاورزی'
+  };
+
+  const PERSONAL = ['ب','ج','د','س','ص','ط','ق','ل','م','ن','و','ه','ی','هـ','ھ'];
+
+  const popularCities = [
+    ['تهران', '۱۱'],
+    ['مشهد', '۱۲'],
+    ['اصفهان', '۱۳'],
+    ['اهواز', '۱۴'],
+    ['تبریز', '۱۵'],
+    ['قم', '۱۶'],
+    ['ارومیه', '۱۷'],
+    ['همدان', '۱۸'],
+    ['کرمانشاه', '۱۹'],
+    ['کرج', '۶۸'],
+    ['شیراز', '۶۳'],
+    ['ساری', '۶۲'],
+    ['رشت', '۴۶'],
+    ['کرمان', '۴۵'],
+    ['یزد', '۵۴'],
+    ['بندرعباس', '۸۴'],
+    ['اراک', '۴۷'],
+    ['بوشهر', '۴۸']
+  ];
+
+  const plateInput = document.getElementById('plateInput');
+  const plateLetter = document.getElementById('plateLetter');
+  const searchPlateBtn = document.getElementById('searchPlateBtn');
+  const plateResult = document.getElementById('plateResult');
+  const plateResultContent = document.getElementById('plateResultContent');
+  const cityInput = document.getElementById('cityInput');
+  const searchCityBtn = document.getElementById('searchCityBtn');
+  const cityResult = document.getElementById('cityResult');
+  const cityResultContent = document.getElementById('cityResultContent');
+  const cityGrid = document.getElementById('cityGrid');
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  const tabContents = {
+    plate: document.getElementById('tab-plate'),
+    city: document.getElementById('tab-city')
+  };
+  const toast = document.getElementById('toast');
+  let toastTimer = null;
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+  }
+
+  function toEn(str) {
+    const fa = '۰۱۲۳۴۵۶۷۸۹';
+    const ar = '٠١٢٣٤٥٦٧٨٩';
+    return String(str).replace(/[۰-۹]/g, d => String(fa.indexOf(d)))
+                      .replace(/[٠-٩]/g, d => String(ar.indexOf(d)));
+  }
+
+  function toFa(str) {
+    const fa = '۰۱۲۳۴۵۶۷۸۹';
+    return String(str).replace(/\d/g, d => fa[d]);
+  }
+
+  function normLetter(ch) {
+    if (!ch) return '';
+    ch = String(ch).trim();
+    if (ch === 'ا' || ch === 'ایران' ) return 'الف';
+    if (ch === 'هـ' || ch === 'ھ' || ch === 'ه‍') return 'ه';
+    if (ch === 'ي') return 'ی';
+    if (ch === 'ك') return 'ک';
+    return ch;
+  }
+
+  function extractIranCode(raw) {
+    const en = toEn(raw).replace(/[^\d]/g, '');
+    if (!en) return '';
+    if (en.length === 1) return en.padStart(2, '0');
+    return en.slice(-2);
+  }
+
+  function extractLetterFromText(raw) {
+    const cleaned = String(raw).replace(/[0-9۰-۹٠-٩\s\-\/\\|_.,]/g, '');
+    if (!cleaned) return '';
+    const map = { 'ا':'الف', 'الف':'الف' };
+    for (const ch of cleaned) {
+      const n = normLetter(ch);
+      if (PERSONAL.indexOf(n) !== -1 || SPECIAL_LETTERS[n] || n === 'الف') return n;
+    }
+    if (cleaned.indexOf('الف') !== -1) return 'الف';
+    return '';
+  }
+
+  function letterMatches(itemChar, selected) {
+    if (!selected || selected === 'all') return true;
+    if (itemChar === 'همه') return PERSONAL.indexOf(selected) !== -1 || !!SPECIAL_LETTERS[selected];
+    return normLetter(itemChar) === selected;
+  }
+
+  function lookupCode(code, letter) {
+    const rec = plateCodes[code];
+    if (!rec) return null;
+    const items = rec.items.filter(it => letterMatches(it.char, letter));
+    return { code: code, state: rec.state, items: items, allItems: rec.items };
+  }
+
+  function renderPlateResult(code, letter, found) {
+    if (!found) {
+      plateResultContent.innerHTML = '<div class="no-result">❌ کد ایران ' + toFa(code) + ' در جدول پلاک یافت نشد</div>';
+      plateResult.classList.add('show');
+      showToast('❌ نتیجه‌ای یافت نشد');
+      return;
+    }
+
+    const special = letter && letter !== 'all' ? SPECIAL_LETTERS[letter] : '';
+    let html = '';
+    html += '<div class="result-item"><span class="label">کد ایران</span><span class="value" style="font-size:1.15rem;color:#0077b6;">' + toFa(code) + '</span></div>';
+    html += '<div class="result-item"><span class="label">استان</span><span class="value" style="direction:rtl;">' + found.state + '</span></div>';
+    if (letter && letter !== 'all') {
+      html += '<div class="result-item"><span class="label">حرف پلاک</span><span class="value">' + letter + (special ? ' — ' + special : '') + '</span></div>';
+    }
+
+    const rows = found.items.length ? found.items : found.allItems;
+    if (letter && letter !== 'all' && found.items.length === 0) {
+      html += '<div class="result-item"><span class="label">شهر / شهرستان</span><span class="value" style="direction:rtl;">طبق حروف این کد، شهر جداگانه ثبت نشده؛ استان ' + found.state + '</span></div>';
+    } else {
+      rows.forEach(it => {
+        const ch = it.char === 'همه' ? 'همه حروف شخصی' : it.char;
+        html += '<div class="result-item"><span class="label">' + ch + '</span><span class="value" style="direction:rtl;font-weight:600;">' + it.county + '</span></div>';
+      });
+    }
+    html += '<div class="result-item" style="margin-top:6px;"><span class="result-badge">محل صدور پلاک</span></div>';
+    plateResultContent.innerHTML = html;
+    plateResult.classList.add('show');
+    showToast('🔍 پلاک ایران ' + toFa(code) + ' پیدا شد');
+  }
+
+  function searchByPlate() {
+    const raw = plateInput.value.trim();
+    if (!raw) {
+      showToast('⚠️ کد ایران (دو رقم سمت راست پلاک) را وارد کنید');
+      return;
+    }
+    const code = extractIranCode(raw);
+    if (!code || code === '00') {
+      showToast('⚠️ شماره نامعتبر است');
+      return;
+    }
+    let letter = plateLetter.value;
+    const typedLetter = extractLetterFromText(raw);
+    if (typedLetter && letter === 'all') letter = typedLetter;
+
+    const found = lookupCode(code, letter);
+    renderPlateResult(code, letter, found);
+    if (navigator.vibrate) navigator.vibrate(20);
+  }
+
+  function normalizeFa(s) {
+    return String(s).replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/ۀ/g, 'ه').replace(/آ/g, 'ا').trim();
+  }
+
+  function searchByCity() {
+    const qRaw = cityInput.value.trim();
+    if (!qRaw) {
+      showToast('⚠️ نام شهر یا استان را وارد کنید');
+      return;
+    }
+    const q = normalizeFa(qRaw);
+    const exact = [];
+    const partial = [];
+
+    Object.keys(plateCodes).forEach(code => {
+      const rec = plateCodes[code];
+      const stateN = normalizeFa(rec.state);
+      if (stateN === q) {
+        exact.push({ code: code, state: rec.state, char: 'همه', county: rec.state + ' (کل استان)' });
+      } else if (stateN.indexOf(q) !== -1 || q.indexOf(stateN) !== -1) {
+        partial.push({ code: code, state: rec.state, char: 'همه', county: rec.state + ' (استان)' });
+      }
+      rec.items.forEach(it => {
+        const parts = it.county.split(/[،,]/).map(p => p.trim()).filter(Boolean);
+        parts.concat([it.county]).forEach(part => {
+          const pn = normalizeFa(part);
+          const row = { code: code, state: rec.state, char: it.char, county: it.county };
+          if (pn === q) exact.push(row);
+          else if (pn.indexOf(q) !== -1 || q.indexOf(pn) !== -1) partial.push(row);
+        });
+      });
+    });
+
+    const seen = {};
+    function uniq(list) {
+      const out = [];
+      list.forEach(r => {
+        const k = r.code + '|' + r.char + '|' + r.county;
+        if (!seen[k]) { seen[k] = 1; out.push(r); }
+      });
+      return out;
+    }
+
+    let results = uniq(exact);
+    if (results.length === 0) results = uniq(partial);
+
+    if (results.length === 0) {
+      const safeQuery = String(qRaw).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      cityResultContent.innerHTML = '<div class="no-result">❌ شهری با نام «' + safeQuery + '» یافت نشد</div>';
+      cityResult.classList.add('show');
+      showToast('❌ نتیجه‌ای یافت نشد');
+      return;
+    }
+
+    let html = '<div style="font-size:0.8rem;color:#4a6a7a;margin-bottom:8px;">' + results.length + ' پلاک مرتبط پیدا شد</div>';
+    results.slice(0, 20).forEach(r => {
+      html += '<div class="result-item clickable" data-code="' + r.code + '" data-char="' + r.char + '">' +
+        '<span class="label" style="direction:rtl;">' + r.county + '<br><small style="color:#6b7e94;font-weight:400;">' + r.state + '</small></span>' +
+        '<span class="value">ایران ' + toFa(r.code) + (r.char && r.char !== 'همه' ? ' — ' + r.char : '') + '</span></div>';
+    });
+    if (results.length > 20) {
+      html += '<div class="no-result" style="font-size:0.75rem;">... و ' + (results.length - 20) + ' مورد دیگر</div>';
+    }
+    cityResultContent.innerHTML = html;
+    cityResult.classList.add('show');
+
+    cityResultContent.querySelectorAll('[data-code]').forEach(el => {
+      el.addEventListener('click', function () {
+        plateInput.value = this.dataset.code;
+        const ch = this.dataset.char;
+        plateLetter.value = (!ch || ch === 'همه') ? 'all' : (plateLetter.querySelector('option[value="' + ch + '"]') ? ch : 'all');
+        switchTab('plate');
+        searchByPlate();
+      });
+    });
+    showToast('🔍 ' + results.length + ' نتیجه یافت شد');
+  }
+
+  function switchTab(tabName) {
+    tabBtns.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabName));
+    Object.keys(tabContents).forEach(key => tabContents[key].classList.toggle('active', key === tabName));
+  }
+
+  function renderPopularCities() {
+    cityGrid.innerHTML = '';
+    popularCities.forEach(function (pair) {
+      const div = document.createElement('div');
+      div.className = 'city-tag';
+      div.innerHTML = pair[0] + ' <span class="plate">ایران ' + pair[1] + '</span>';
+      div.addEventListener('click', function () {
+        cityInput.value = pair[0];
+        searchByCity();
+        switchTab('city');
+      });
+      cityGrid.appendChild(div);
+    });
+  }
+
+  searchPlateBtn.addEventListener('click', searchByPlate);
+  plateInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); searchByPlate(); }
+  });
+  plateLetter.addEventListener('change', function () {
+    if (plateInput.value.trim()) searchByPlate();
+  });
+  searchCityBtn.addEventListener('click', searchByCity);
+  cityInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); searchByCity(); }
+  });
+  tabBtns.forEach(btn => btn.addEventListener('click', function () { switchTab(this.dataset.tab); }));
+
+  renderPopularCities();
+})();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

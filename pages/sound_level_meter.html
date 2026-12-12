@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/sound_level_meter.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>صدا سنج <small>| دیجیتال</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="error-box" id="errorBox">
+      ⚠️ <span id="errorText">خطا</span>
+    </div>
+
+    <div class="meter-container">
+      <svg viewBox="0 0 400 300">
+        <!-- پس‌زمینه -->
+        <rect x="0" y="0" width="400" height="300" rx="20" fill="#f8fcfe"/>
+        
+        <!-- نوار زمینه -->
+        <rect x="30" y="250" width="340" height="30" rx="15" fill="#e0eef2"/>
+        
+        <!-- نوار صدا (متحرک) -->
+        <rect id="soundBar" x="30" y="250" width="0" height="30" rx="15" fill="#006d77"/>
+        
+        <!-- بخش‌های رنگی -->
+        <rect x="30" y="250" width="85" height="30" rx="15" fill="rgba(46, 204, 113, 0.3)"/>
+        <rect x="115" y="250" width="85" height="30" rx="0" fill="rgba(241, 196, 15, 0.3)"/>
+        <rect x="200" y="250" width="85" height="30" rx="0" fill="rgba(231, 76, 60, 0.3)"/>
+        <rect x="285" y="250" width="85" height="30" rx="15" fill="rgba(192, 57, 43, 0.3)"/>
+        
+        <!-- خطوط راهنما -->
+        <line x1="115" y1="245" x2="115" y2="285" stroke="#95a5a6" stroke-width="1" stroke-dasharray="4,3"/>
+        <line x1="200" y1="245" x2="200" y2="285" stroke="#95a5a6" stroke-width="1" stroke-dasharray="4,3"/>
+        <line x1="285" y1="245" x2="285" y2="285" stroke="#95a5a6" stroke-width="1" stroke-dasharray="4,3"/>
+        
+        <!-- برچسب‌ها -->
+        <text x="72" y="240" text-anchor="middle" font-size="10" fill="#4a6a7a">آرام</text>
+        <text x="157" y="240" text-anchor="middle" font-size="10" fill="#4a6a7a">معمولی</text>
+        <text x="242" y="240" text-anchor="middle" font-size="10" fill="#4a6a7a">بلند</text>
+        <text x="327" y="240" text-anchor="middle" font-size="10" fill="#4a6a7a">خیلی بلند</text>
+        
+        <!-- مقدار دیجیتال -->
+        <text id="dbDisplay" x="200" y="140" text-anchor="middle" font-size="60" font-weight="700" fill="#003049" direction="ltr">0</text>
+        <text x="200" y="175" text-anchor="middle" font-size="18" font-weight="600" fill="#4a6a7a">dB</text>
+        
+        <!-- آیکون میکروفون -->
+        <text x="200" y="45" text-anchor="middle" font-size="30">🎤</text>
+        
+        <!-- سطح صدا به صورت متن -->
+        <text id="levelText" x="200" y="215" text-anchor="middle" font-size="18" font-weight="600" fill="#006d77">در انتظار...</text>
+      </svg>
+    </div>
+
+    <div class="display-value">
+      <span class="number" id="dbValue">0</span>
+      <span class="unit">dB</span>
+      <div class="label" id="statusLabel">در انتظار شروع...</div>
+    </div>
+
+    <div class="level-info" id="levelInfo">
+      <span class="level-icon" id="levelIcon">🔇</span>
+      <span id="levelDescription">در انتظار شروع اندازه‌گیری</span>
+    </div>
+
+    <div class="status-bar">
+      <div class="status-item">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">خاموش</span>
+      </div>
+      <div class="status-item">🎙️ <span id="micStatus">میکروفون: غیرفعال</span></div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-start" id="startBtn">▶ شروع</button>
+      <button class="btn-reset" id="resetBtn">↺ تنظیم مجدد</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    const soundBar = document.getElementById('soundBar');
+    const dbDisplay = document.getElementById('dbDisplay');
+    const dbValue = document.getElementById('dbValue');
+    const statusLabel = document.getElementById('statusLabel');
+    const levelText = document.getElementById('levelText');
+    const levelIcon = document.getElementById('levelIcon');
+    const levelDescription = document.getElementById('levelDescription');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const micStatus = document.getElementById('micStatus');
+    const startBtn = document.getElementById('startBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const errorBox = document.getElementById('errorBox');
+    const errorText = document.getElementById('errorText');
+    const toast = document.getElementById('toast');
+
+    let audioContext = null;
+    let analyser = null;
+    let dataArray = null;
+    let animationId = null;
+    let isRunning = false;
+    let currentDb = 0;
+    let maxDb = 0;
+    let toastTimer = null;
+
+    // ===== سطوح صدا =====
+    const levels = [
+      { max: 20, icon: '🔇', label: 'سکوت مطلق', color: '#95a5a6' },
+      { max: 40, icon: '🔈', label: 'بسیار آرام (نجوا)', color: '#2ecc71' },
+      { max: 55, icon: '🔉', label: 'آرام (مکالمه معمولی)', color: '#2ecc71' },
+      { max: 70, icon: '🔊', label: 'معمولی (مکالمه بلند)', color: '#f1c40f' },
+      { max: 85, icon: '📢', label: 'بلند (ترافیک)', color: '#f39c12' },
+      { max: 100, icon: '🔊', label: 'خیلی بلند (کنسرت)', color: '#e74c3c' },
+      { max: Infinity, icon: '💥', label: 'بسیار خطرناک!', color: '#c0392b' }
+    ];
+
+    function getLevel(db) {
+      for (const level of levels) {
+        if (db <= level.max) return level;
+      }
+      return levels[levels.length - 1];
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    function showError(msg) {
+      errorText.textContent = msg;
+      errorBox.classList.add('show');
+    }
+
+    function hideError() {
+      errorBox.classList.remove('show');
+    }
+
+    function updateDisplay(db) {
+      currentDb = db;
+      const clampedDb = Math.min(100, Math.max(0, db));
+      
+      // نوار صدا
+      const percent = (clampedDb / 100) * 340;
+      soundBar.setAttribute('width', percent);
+      
+      // تغییر رنگ نوار بر اساس شدت صدا
+      if (clampedDb < 40) {
+        soundBar.setAttribute('fill', '#2ecc71');
+      } else if (clampedDb < 60) {
+        soundBar.setAttribute('fill', '#f1c40f');
+      } else if (clampedDb < 80) {
+        soundBar.setAttribute('fill', '#e67e22');
+      } else {
+        soundBar.setAttribute('fill', '#e74c3c');
+      }
+      
+      // نمایش عدد
+      const displayDb = Math.round(clampedDb);
+      dbDisplay.textContent = displayDb;
+      dbValue.textContent = displayDb;
+      
+      // سطح صدا
+      const level = getLevel(clampedDb);
+      levelText.textContent = level.label;
+      levelText.setAttribute('fill', level.color);
+      levelIcon.textContent = level.icon;
+      levelDescription.textContent = level.label;
+      
+      // وضعیت
+      if (clampedDb < 20) {
+        statusLabel.textContent = 'سکوت';
+      } else if (clampedDb < 40) {
+        statusLabel.textContent = 'آرام';
+      } else if (clampedDb < 60) {
+        statusLabel.textContent = 'معمولی';
+      } else if (clampedDb < 80) {
+        statusLabel.textContent = 'بلند';
+      } else {
+        statusLabel.textContent = 'خیلی بلند!';
+      }
+    }
+
+    // ===== راه‌اندازی میکروفون =====
+    async function startMicrophone() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 512;
+        analyser.smoothingTimeConstant = 0.8;
+        
+        const source = audioContext.createMediaStreamSource(stream);
+        source.connect(analyser);
+        
+        dataArray = new Uint8Array(analyser.fftSize);
+        
+        isRunning = true;
+        hideError();
+        setStatus('active', 'فعال ✅', 'green');
+        micStatus.textContent = 'میکروفون: فعال';
+        startBtn.textContent = '⏹ توقف';
+        startBtn.classList.add('active');
+        showToast('🎤 میکروفون فعال شد');
+        
+        updateLoop();
+      } catch (err) {
+        console.error('خطا در دسترسی به میکروفون:', err);
+        showError('❌ دسترسی به میکروفون ممکن نیست. لطفاً اجازه دسترسی را بدهید.');
+        setStatus('error', 'خطا در دسترسی', 'red');
+        micStatus.textContent = 'میکروفون: غیرفعال';
+        showToast('⚠️ لطفاً دسترسی به میکروفون را فعال کنید');
+      }
+    }
+
+    function stopMicrophone() {
+      if (audioContext && audioContext.state !== 'closed') {
+        audioContext.close();
+      }
+      isRunning = false;
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+      }
+      setStatus('idle', 'خاموش', 'gray');
+      micStatus.textContent = 'میکروفون: غیرفعال';
+      startBtn.textContent = '▶ شروع';
+      startBtn.classList.remove('active');
+      showToast('⏹ متوقف شد');
+    }
+
+    function updateLoop() {
+      if (!isRunning || !analyser) return;
+      
+      analyser.getByteTimeDomainData(dataArray);
+      
+      let sum = 0;
+      for (let i = 0; i < dataArray.length; i++) {
+        const value = (dataArray[i] - 128) / 128;
+        sum += value * value;
+      }
+      const rms = Math.sqrt(sum / dataArray.length);
+      
+      // تبدیل به دسی بل (مقیاس تقریبی 0 تا 100)
+      let db = 0;
+      if (rms > 0.001) {
+        db = 20 * Math.log10(rms) + 90;
+      }
+      db = Math.min(100, Math.max(0, db));
+      
+      updateDisplay(db);
+      
+      animationId = requestAnimationFrame(updateLoop);
+    }
+
+    function setStatus(type, text, color) {
+      statusText.textContent = text;
+      statusDot.className = `dot ${color}`;
+    }
+
+    // ===== تنظیم مجدد =====
+    function resetMeter() {
+      currentDb = 0;
+      maxDb = 0;
+      updateDisplay(0);
+      showToast('↺ تنظیم مجدد شد');
+      if (navigator.vibrate) navigator.vibrate(20);
+    }
+
+    // ===== دکمه‌ها =====
+    startBtn.addEventListener('click', function() {
+      if (isRunning) {
+        stopMicrophone();
+      } else {
+        startMicrophone();
+      }
+    });
+
+    resetBtn.addEventListener('click', resetMeter);
+
+    // ===== مقداردهی اولیه =====
+    updateDisplay(0);
+    setStatus('idle', 'خاموش', 'gray');
+    micStatus.textContent = 'میکروفون: غیرفعال';
+    showToast('🎤 برای شروع دکمه شروع را بزنید');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

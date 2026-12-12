@@ -1,0 +1,577 @@
+/* ===== THEME TOKENS ===== */
+:root{
+  --tc1:#e7f6f4;
+  --tc2:#d7efec;
+  --tc3:#17343a;
+  --tc4:#c98a00;
+  --tc5:#17343a;
+  --ink:#17343a;
+  --muted-ink:#5c757c;
+  --faint-ink:#7b9197;
+  --page-bg:#e7f6f4;
+  --app-bg:#f7fcfb;
+  --card-bg:#ffffff;
+  --card-line:#d5e8e6;
+  --header-bg:#087f8c;
+  --header-ink:#ffffff;
+  --gold:#c98a00;
+}
+body.dark{
+  --tc1:#071a1f;
+  --tc2:#0c252b;
+  --tc3:#e8f8f7;
+  --tc4:#f2c50e;
+  --tc5:#071a1f;
+  --ink:#e8f8f7;
+  --muted-ink:#9bb7bb;
+  --faint-ink:#7a9ea3;
+  --page-bg:#071a1f;
+  --app-bg:#0c252b;
+  --card-bg:#12343b;
+  --card-line:#21434a;
+  --header-bg:#0e5c64;
+  --header-ink:#ffffff;
+  --gold:#f2c50e;
+}
+/* ========================================== */
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+}
+
+body{
+  background:linear-gradient(180deg,var(--tc1) 0%,var(--tc2) 100%);
+  min-height:var(--app-height, 100dvh);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  color:var(--tc3);
+}
+
+.app{
+  max-width:480px;
+  width:100%;
+  min-height:var(--app-height, 100dvh);
+  display:flex;
+  flex-direction:column;
+  padding:0 16px 20px;
+}
+
+.top-bar{
+  background:rgba(0,109,119,.3);
+  backdrop-filter:blur(10px);
+  color:white;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  position:sticky;
+  top:0;
+  z-index:20;
+  border-bottom:1px solid rgba(255,255,255,.1);
+  min-height:68px;
+  margin:0 -16px;
+  padding:14px 16px;
+}
+
+.back-home-btn{
+  background:rgba(255,255,255,.15);
+  border:none;
+  color:white;
+  font-size:1.6rem;
+  width:48px;
+  height:48px;
+  border-radius:40px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  flex-shrink:0;
+  text-decoration:none;
+}
+
+.back-home-btn:active{
+  background:rgba(255,255,255,.3);
+  transform:scale(.94);
+}
+
+.top-bar h1{
+  font-size:1.1rem;
+  font-weight:600;
+  margin:0;
+  flex:1;
+}
+
+.top-bar h1 small{
+  font-size:.6rem;
+  font-weight:300;
+  opacity:.7;
+}
+
+.content{
+  flex:1;
+  padding:16px 0 20px;
+  overflow-y:auto;
+}
+
+.header-card{
+  text-align:center;
+  padding:20px 0 16px;
+  border-bottom:1px solid rgba(255,255,255,.08);
+  margin-bottom:16px;
+}
+
+.header-card .date{
+  font-size:1.2rem;
+  font-weight:700;
+  color:var(--tc4);
+}
+
+.header-card .location{
+  font-size:.85rem;
+  color:rgba(255,255,255,.7);
+  margin-top:5px;
+}
+
+.header-card .hijri{
+  font-size:.85rem;
+  color:rgba(255,255,255,.5);
+  margin-top:2px;
+}
+
+.location-status{
+  margin-top:8px;
+  font-size:.7rem;
+  color:rgba(255,255,255,.4);
+}
+
+.times-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  gap:8px;
+  margin-bottom:16px;
+}
+
+.time-card{
+  background:rgba(255,255,255,.06);
+  backdrop-filter:blur(10px);
+  border-radius:16px;
+  padding:12px 8px;
+  text-align:center;
+  border:1px solid rgba(255,255,255,.06);
+  transition:.2s;
+}
+
+.time-card.highlight{
+  background:rgba(241,196,15,.15);
+  border-color:var(--tc4);
+}
+
+.time-card .label{
+  font-size:.6rem;
+  font-weight:600;
+  color:rgba(255,255,255,.5);
+}
+
+.time-card .time{
+  font-size:1.1rem;
+  font-weight:700;
+  color:var(--tc3);
+  margin-top:2px;
+  direction:ltr;
+  font-family:"Courier New",monospace;
+}
+
+.time-card .time.highlight-text{
+  color:var(--tc4);
+}
+
+.extra-times{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:6px;
+  background:rgba(255,255,255,.04);
+  border-radius:16px;
+  padding:12px;
+  border:1px solid rgba(255,255,255,.06);
+  margin-bottom:12px;
+}
+
+.extra-item{
+  display:flex;
+  justify-content:space-between;
+  padding:4px 0;
+  font-size:.8rem;
+  border-bottom:1px solid rgba(255,255,255,.04);
+}
+
+.extra-item .e-label{
+  color:rgba(255,255,255,.5);
+}
+
+.extra-item .e-time{
+  color:var(--tc3);
+  font-weight:600;
+  direction:ltr;
+  font-family:"Courier New",monospace;
+}
+
+.loading{
+  text-align:center;
+  padding:50px 20px;
+  color:rgba(255,255,255,.5);
+}
+
+.spinner{
+  display:inline-block;
+  width:35px;
+  height:35px;
+  border:3px solid rgba(255,255,255,.1);
+  border-top:3px solid var(--tc4);
+  border-radius:50%;
+  animation:spin 1s linear infinite;
+  margin-bottom:12px;
+}
+
+@keyframes spin{
+  to{transform:rotate(360deg)}
+}
+
+.error-box{
+  display:none;
+  text-align:center;
+  padding:25px 18px;
+  background:rgba(255,80,80,.08);
+  border:1px solid rgba(255,100,100,.2);
+  border-radius:18px;
+  margin-top:20px;
+}
+
+.error-box.show{
+  display:block;
+}
+
+.error-title{
+  font-size:1rem;
+  font-weight:700;
+  margin-bottom:8px;
+}
+
+.error-text{
+  font-size:.8rem;
+  line-height:1.8;
+  color:rgba(255,255,255,.65);
+}
+
+.retry-btn{
+  margin-top:15px;
+  border:0;
+  border-radius:12px;
+  padding:10px 20px;
+  background:var(--tc4);
+  color:var(--tc5);
+  font-weight:700;
+  cursor:pointer;
+}
+
+.toast{
+  position:fixed;
+  bottom:30px;
+  left:50%;
+  transform:translateX(-50%);
+  background:rgba(0,0,0,.88);
+  color:white;
+  padding:10px 20px;
+  border-radius:60px;
+  font-size:.85rem;
+  z-index:100;
+  display:none;
+  max-width:90%;
+  text-align:center;
+}
+
+.toast.show{
+  display:block;
+}
+
+@keyframes slideUp{
+  from{
+    opacity:0;
+    transform:translateX(-50%) translateY(20px);
+  }
+  to{
+    opacity:1;
+    transform:translateX(-50%) translateY(0);
+  }
+}
+
+@media(max-width:480px){
+  .times-grid{
+    gap:5px;
+  }
+
+  .time-card{
+    padding:8px 4px;
+  }
+
+  .time-card .time{
+    font-size:.9rem;
+  }
+
+  .time-card .label{
+    font-size:.5rem;
+  }
+
+  .header-card .date{
+    font-size:1rem;
+  }
+}
+
+@media(max-width:380px){
+  .times-grid{
+    grid-template-columns:1fr 1fr;
+  }
+
+  .time-card.highlight{
+    grid-column:span 2;
+  }
+
+  .extra-times{
+    grid-template-columns:1fr;
+  }
+}
+
+/* ---- light/dark surface overrides for originally-dark pages ---- */
+body{
+  background:var(--page-bg) !important;
+  color:var(--ink) !important;
+}
+.app{
+  background:var(--app-bg) !important;
+  color:var(--ink) !important;
+}
+.top-bar{
+  background:var(--header-bg) !important;
+  color:var(--header-ink) !important;
+  border-bottom-color:color-mix(in srgb,var(--header-ink) 18%,transparent) !important;
+}
+.back-home-btn{
+  color:var(--header-ink) !important;
+}
+.content,
+.level-info,
+.game-info,
+.surah-item,
+.surah-item .name,
+.arabic,
+.s-name,
+.weather-card,
+.weather-card .city,
+.weather-card .condition,
+.detail-item .value,
+.time-card .time,
+.extra-item .e-time,
+.header-card .date,
+.color-info .value{
+  color:var(--ink);
+}
+.game-info .item .label,
+.level-info,
+.surah-item .name .en,
+.surah-item .meta,
+.surah-item .number,
+.s-en,
+.s-meta,
+.translation,
+.verse-number,
+.loading,
+.empty-state,
+.error-state,
+.header-card .location,
+.header-card .hijri,
+.location-status,
+.time-card .label,
+.extra-item .e-label,
+.weather-card .date,
+.detail-item .label,
+.forecast-title,
+.forecast-item .day,
+.color-info .label{
+  color:var(--muted-ink) !important;
+}
+.game-info,
+.color-info,
+.weather-card,
+.detail-item,
+.forecast-item,
+.surah-item,
+.surah-header,
+.verse,
+.time-card,
+.extra-times,
+.search-box input{
+  background:var(--card-bg);
+  border-color:var(--card-line);
+  color:var(--ink);
+}
+.search-box input{
+  color:var(--ink) !important;
+}
+.search-box input::placeholder{
+  color:var(--faint-ink) !important;
+}
+
+
+/* =========================================================
+   THEME FIX — readable cards in light and dark
+   Uses the shared tokens from app.css (--bg, --surface, --text…)
+========================================================= */
+
+body{
+  background:var(--bg, var(--tc1, #f2fbfa));
+  color:var(--text, #17343a);
+}
+
+.app{
+  color:var(--text, #17343a);
+}
+
+body.dark .app{
+  box-shadow:0 10px 45px rgba(0,0,0,.34);
+}
+
+body.dark .content,
+body.dark .section{
+  color:var(--text);
+}
+
+body.dark input,
+body.dark textarea,
+body.dark select{
+  color:var(--text);
+  caret-color:var(--primary);
+  background-color:var(--surface-2);
+  border-color:var(--line);
+}
+
+body.dark input::placeholder,
+body.dark textarea::placeholder{
+  color:var(--muted);
+  opacity:1;
+}
+
+body.dark .card,
+body.dark .box,
+body.dark .panel,
+body.dark .content-box,
+body.dark .info-card,
+body.dark .info-box,
+body.dark .result-card,
+body.dark .result-item,
+body.dark .result-row,
+body.dark .result-display,
+body.dark .display-box,
+body.dark .display-value,
+body.dark .text-display,
+body.dark .text-area-box,
+body.dark .history-box,
+body.dark .history-item,
+body.dark .input-card,
+body.dark .list-card,
+body.dark .list-item,
+body.dark .detail-item,
+body.dark .detail-panel,
+body.dark .info-row,
+body.dark .status-item,
+body.dark .empty-state,
+body.dark .no-result,
+body.dark .error-box,
+body.dark .header-card,
+body.dark .game-info,
+body.dark .color-info,
+body.dark .weather-card,
+body.dark .time-card,
+body.dark .forecast-item,
+body.dark .surah-item,
+body.dark .surah-header,
+body.dark .verse,
+body.dark .keyboard,
+body.dark .password-box,
+body.dark .file-info,
+body.dark .eye-chart,
+body.dark .distance-warning,
+body.dark .note,
+body.dark .stat-item,
+body.dark .number-item,
+body.dark .violation-item,
+body.dark .fine-item,
+body.dark .drug-item,
+body.dark .option-item,
+body.dark .lap-item,
+body.dark .accordion-item,
+body.dark .extra-times,
+body.dark .extra-item{
+  background-color:var(--surface);
+  color:var(--text);
+  border-color:var(--line);
+}
+
+body.dark .label,
+body.dark .r-label,
+body.dark .meta,
+body.dark .desc,
+body.dark .info-text,
+body.dark .size-label,
+body.dark .note,
+body.dark .e-label,
+body.dark .forecast-title,
+body.dark .history-empty,
+body.dark .empty-state,
+body.dark .loading,
+body.dark .translation,
+body.dark .s-en,
+body.dark .s-meta{
+  color:var(--muted);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible{
+  outline:3px solid color-mix(in srgb,var(--primary) 45%,transparent);
+  outline-offset:2px;
+}
+
+body.dark canvas,
+body.dark img,
+body.dark video,
+body.dark .map-image,
+body.dark .map-wrapper{
+  color-scheme:normal;
+}
+
+
+
+/* prayer times: toast must stay white-on-dark even in day theme */
+.toast,
+body.dark .toast{
+  background:#17343a !important;
+  color:#ffffff !important;
+}
+.header-card .date{
+  color:var(--gold) !important;
+}
+.time-card .time,
+.extra-item .e-time,
+.header-card .location,
+.header-card .hijri{
+  color:var(--ink) !important;
+}
+.time-card .label,
+.extra-item .e-label,
+.location-status{
+  color:var(--muted-ink) !important;
+}

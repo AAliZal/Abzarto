@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/ruler.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+<div class="app">
+  <video class="cam" id="cam" autoplay playsinline muted></video>
+  <div class="stage">
+    <div class="top-bar">
+      <a class="back-home-btn" href="../index.html" aria-label="بازگشت">←</a>
+      <h1>خط‌کش <small>| اندازه‌گیری طول</small></h1>
+    </div>
+    <div class="readout">
+      <div class="val" id="val">۰ سانتی‌متر</div>
+      <div class="sub" id="sub">بین دو نشانگر سبز</div>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="hint">دو خط سبز را بکشید تا فاصله را ببینید</div>
+    <div class="tools">
+      <button id="btnCam">دوربین</button>
+      <button id="btnDir" class="on">افقی</button>
+      <button id="btnUnit" class="on">سانتی‌متر</button>
+      <button id="btnCal">درجه‌بندی</button>
+      <button id="btnReset">صفر</button>
+    </div>
+    <div class="cal" id="cal">
+      <div>طول واقعی بین دو نشانگر را بنویسید</div>
+      <input id="calIn" inputmode="decimal" placeholder="مثلا 10">
+      <div class="row">
+        <button class="ghost" id="calCancel">انصراف</button>
+        <button id="calOk">ثبت</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  const FA = '۰۱۲۳۴۵۶۷۸۹';
+  const toFa = n => String(n).replace(/\d/g, d => FA[d]);
+  const toEn = s => String(s).replace(/[۰-۹]/g, d => String(FA.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  const board = document.getElementById('board');
+  const valEl = document.getElementById('val');
+  const subEl = document.getElementById('sub');
+  const cam = document.getElementById('cam');
+  const calBox = document.getElementById('cal');
+
+  let vertical = false;
+  let inch = false;
+  let camOn = false;
+  let stream = null;
+  let scale = Number(localStorage.getItem('rulerScale') || 1);
+  let a = 0.18;
+  let b = 0.62;
+  let drag = null;
+
+  function pxPerMmBase() {
+    const el = document.createElement('div');
+    el.style.cssText = 'position:absolute;visibility:hidden;width:10cm;height:0';
+    document.body.appendChild(el);
+    const px = el.offsetWidth / 100;
+    el.remove();
+    return px > 1 ? px : 96 / 25.4;
+  }
+  const baseMm = pxPerMmBase();
+
+  function size() {
+    return { w: board.clientWidth || window.innerWidth, h: board.clientHeight || window.innerHeight };
+  }
+
+  function geom() {
+    const { w, h } = size();
+    const top = h * 0.20;
+    const bot = h * 0.16;
+    const side = w * 0.04;
+    if (vertical) {
+      const x = w * 0.78;
+      const y0 = top;
+      const y1 = h - bot;
+      return { w, h, x0: x, y0, x1: x, y1, len: y1 - y0, thick: w * 0.18, vertical: true };
+    }
+    const y = h * 0.72;
+    const x0 = side;
+    const x1 = w - side;
+    return { w, h, x0, y0: y, x1, y1: y, len: x1 - x0, thick: h * 0.16, vertical: false };
+  }
+
+  function mmSpan(g) {
+    return (g.len / (baseMm * scale));
+  }
+
+  function draw() {
+    const g = geom();
+    const spanMm = mmSpan(g);
+    const maxMm = Math.floor(spanMm);
+    let ticks = '';
+    const step = inch ? 25.4 / 16 : 1;
+    const major = inch ? 25.4 : 10;
+    const mid = inch ? 25.4 / 2 : 5;
+    for (let mm = 0; mm <= spanMm + 0.01; mm += step) {
+      const t = mm / spanMm;
+      const long = Math.abs(mm % major) < 0.05;
+      const midT = Math.abs(mm % mid) < 0.05;
+      const tick = long ? 0.55 : midT ? 0.38 : 0.22;
+      let x1, y1, x2, y2;
+      if (g.vertical) {
+        const y = g.y0 + t * g.len;
+        x1 = g.x0; y1 = y;
+        x2 = g.x0 - g.thick * tick; y2 = y;
+      } else {
+        const x = g.x0 + t * g.len;
+        x1 = x; y1 = g.y0;
+        x2 = x; y2 = g.y0 - g.thick * tick;
+      }
+      ticks += '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+(long?'#e8fdff':'#9ad4db')+'" stroke-width="'+(long?2.2:1)+'"/>';
+      if (long) {
+        const label = inch ? Math.round(mm / 25.4) : Math.round(mm / 10);
+        const lx = g.vertical ? x2 - 14 : x2;
+        const ly = g.vertical ? y2 : y2 - 12;
+        ticks += '<text x="'+lx+'" y="'+ly+'" text-anchor="middle" fill="#e8fdff" font-size="13" font-weight="700">'+toFa(label)+'</text>';
+      }
+    }
+
+    function pos(t) {
+      if (g.vertical) return [g.x0, g.y0 + t * g.len];
+      return [g.x0 + t * g.len, g.y0];
+    }
+    const pa = pos(a), pb = pos(b);
+    const rail = g.vertical
+      ? '<line x1="'+g.x0+'" y1="'+g.y0+'" x2="'+g.x1+'" y2="'+g.y1+'" stroke="#7fe0e8" stroke-width="4"/>'
+      : '<line x1="'+g.x0+'" y1="'+g.y0+'" x2="'+g.x1+'" y2="'+g.y1+'" stroke="#7fe0e8" stroke-width="4"/>';
+    const guideA = g.vertical
+      ? '<line x1="'+ (g.w*0.08) +'" y1="'+pa[1]+'" x2="'+(g.w*0.95)+'" y2="'+pa[1]+'" stroke="#2ecc71" stroke-width="2" stroke-dasharray="6 5"/>'
+      : '<line x1="'+pa[0]+'" y1="'+(g.h*0.22)+'" x2="'+pa[0]+'" y2="'+(g.h*0.86)+'" stroke="#2ecc71" stroke-width="2" stroke-dasharray="6 5"/>';
+    const guideB = g.vertical
+      ? '<line x1="'+ (g.w*0.08) +'" y1="'+pb[1]+'" x2="'+(g.w*0.95)+'" y2="'+pb[1]+'" stroke="#2ecc71" stroke-width="2" stroke-dasharray="6 5"/>'
+      : '<line x1="'+pb[0]+'" y1="'+(g.h*0.22)+'" x2="'+pb[0]+'" y2="'+(g.h*0.86)+'" stroke="#2ecc71" stroke-width="2" stroke-dasharray="6 5"/>';
+
+    const svg = '<svg viewBox="0 0 '+g.w+' '+g.h+'" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">' +
+      rail + ticks + guideA + guideB +
+      '<circle cx="'+pa[0]+'" cy="'+pa[1]+'" r="14" fill="#2ecc71" stroke="#fff" stroke-width="3"/>' +
+      '<circle cx="'+pb[0]+'" cy="'+pb[1]+'" r="14" fill="#2ecc71" stroke="#fff" stroke-width="3"/>' +
+      '</svg>';
+    board.innerHTML = svg;
+
+    const distMm = Math.abs(b - a) * spanMm;
+    if (inch) {
+      const n = distMm / 25.4;
+      valEl.textContent = toFa(n.toFixed(2)) + ' in';
+      subEl.textContent = 'اینچ · مقیاس ' + toFa((scale*100).toFixed(0)) + '٪';
+    } else {
+      const cm = distMm / 10;
+      valEl.textContent = toFa(cm.toFixed(2)) + ' cm';
+      subEl.textContent = 'سانتی‌متر · مقیاس ' + toFa((scale*100).toFixed(0)) + '٪';
+    }
+  }
+
+  function eventT(ev) {
+    const rect = board.getBoundingClientRect();
+    const tch = ev.touches ? ev.touches[0] : ev;
+    const x = tch.clientX - rect.left;
+    const y = tch.clientY - rect.top;
+    const g = geom();
+    let t = g.vertical ? (y - g.y0) / g.len : (x - g.x0) / g.len;
+    return Math.max(0, Math.min(1, t));
+  }
+
+  function nearer(t) { return Math.abs(t - a) <= Math.abs(t - b) ? 'a' : 'b'; }
+
+  function onDown(e) {
+    const t = eventT(e);
+    drag = nearer(t);
+    if (drag === 'a') a = t; else b = t;
+    draw();
+  }
+  function onMove(e) {
+    if (!drag) return;
+    e.preventDefault();
+    const t = eventT(e);
+    if (drag === 'a') a = t; else b = t;
+    draw();
+  }
+  function onUp() { drag = null; }
+
+  board.addEventListener('pointerdown', onDown);
+  window.addEventListener('pointermove', onMove, { passive: false });
+  window.addEventListener('pointerup', onUp);
+  board.addEventListener('touchstart', onDown, { passive: true });
+  window.addEventListener('touchmove', onMove, { passive: false });
+  window.addEventListener('touchend', onUp);
+
+  document.getElementById('btnReset').onclick = () => { a = 0.18; b = 0.62; draw(); };
+  document.getElementById('btnDir').onclick = function () {
+    vertical = !vertical;
+    this.textContent = vertical ? 'عمودی' : 'افقی';
+    this.classList.add('on');
+    draw();
+  };
+  document.getElementById('btnUnit').onclick = function () {
+    inch = !inch;
+    this.textContent = inch ? 'اینچ' : 'سانتی‌متر';
+    draw();
+  };
+  document.getElementById('btnCal').onclick = () => {
+    document.getElementById('calIn').value = '';
+    calBox.classList.add('show');
+  };
+  document.getElementById('calCancel').onclick = () => calBox.classList.remove('show');
+  document.getElementById('calOk').onclick = () => {
+    const n = parseFloat(toEn(document.getElementById('calIn').value));
+    if (!(n > 0)) return;
+    const g = geom();
+    const currentMm = Math.abs(b - a) * mmSpan(g);
+    const targetMm = inch ? n * 25.4 : n * 10;
+    scale = scale * (currentMm / targetMm);
+    localStorage.setItem('rulerScale', String(scale));
+    calBox.classList.remove('show');
+    draw();
+  };
+
+  async function toggleCam() {
+    const btn = document.getElementById('btnCam');
+    if (camOn) {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      cam.srcObject = null; camOn = false; btn.classList.remove('on'); return;
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      cam.srcObject = stream; cam.classList.remove('mirror'); camOn = true; btn.classList.add('on');
+    } catch (e) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        cam.srcObject = stream; cam.classList.add('mirror'); camOn = true; btn.classList.add('on');
+      } catch (e2) { btn.textContent = 'بدون دوربین'; }
+    }
+  }
+  document.getElementById('btnCam').onclick = toggleCam;
+  window.addEventListener('resize', draw);
+  draw();
+})();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

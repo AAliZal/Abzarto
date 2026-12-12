@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/weather.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>آب‌وهوا <small>| لحظه‌ای</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="search-box">
+      <input type="text" id="cityInput" placeholder="نام شهر..." value="تهران">
+      <button id="searchBtn">🔍 جستجو</button>
+    </div>
+
+    <div id="weatherContent">
+      <div class="loading">
+        <div class="spinner"></div>
+        <div>در حال دریافت اطلاعات...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== عناصر DOM =====
+    const cityInput = document.getElementById('cityInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const weatherContent = document.getElementById('weatherContent');
+    const toast = document.getElementById('toast');
+
+    let toastTimer = null;
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    // ===== دریافت آب‌وهوا =====
+    async function getWeather(city) {
+      weatherContent.innerHTML = `
+        <div class="loading">
+          <div class="spinner"></div>
+          <div>در حال دریافت اطلاعات...</div>
+        </div>
+      `;
+
+      try {
+        // استفاده از Open-Meteo API (رایگان، بدون نیاز به کلید)
+        // ابتدا مختصات شهر را می‌گیریم
+        const geoResponse = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=fa&format=json`);
+        const geoData = await geoResponse.json();
+
+        if (!geoData.results || geoData.results.length === 0) {
+          weatherContent.innerHTML = `
+            <div class="error-msg">
+              ❌ شهر "${escapeHtml(city)}" یافت نشد<br>
+              <span style="font-size:0.8rem;">لطفاً نام شهر را به انگلیسی وارد کنید</span>
+            </div>
+          `;
+          showToast('❌ شهر یافت نشد');
+          return;
+        }
+
+        const result = geoData.results[0];
+        const lat = result.latitude;
+        const lon = result.longitude;
+        const cityName = result.name;
+        const country = result.country || '';
+
+        // دریافت آب‌وهوا
+        const weatherResponse = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5`
+        );
+        const weatherData = await weatherResponse.json();
+
+        // نمایش
+        renderWeather(cityName, country, weatherData);
+
+      } catch (err) {
+        console.error('خطا:', err);
+        weatherContent.innerHTML = `
+          <div class="error-msg">
+            ❌ خطا در دریافت اطلاعات<br>
+            <span style="font-size:0.8rem;">لطفاً دوباره تلاش کنید</span>
+          </div>
+        `;
+        showToast('❌ خطا در دریافت اطلاعات');
+      }
+    }
+
+    // ===== نمایش آب‌وهوا =====
+    function renderWeather(city, country, data) {
+      const current = data.current;
+      const daily = data.daily;
+
+      // وضعیت آب‌وهوا (بر اساس کد)
+      const weatherCodes = {
+        0: { icon: '☀️', label: 'آفتابی' },
+        1: { icon: '🌤️', label: 'نیمه‌آفتابی' },
+        2: { icon: '⛅', label: 'نیمه‌ابری' },
+        3: { icon: '☁️', label: 'ابری' },
+        45: { icon: '🌫️', label: 'مه‌آلود' },
+        48: { icon: '🌫️', label: 'مه‌آلود' },
+        51: { icon: '🌧️', label: 'باران خفیف' },
+        53: { icon: '🌧️', label: 'باران متوسط' },
+        55: { icon: '🌧️', label: 'باران سنگین' },
+        61: { icon: '🌧️', label: 'باران' },
+        63: { icon: '🌧️', label: 'باران شدید' },
+        65: { icon: '🌧️', label: 'باران بسیار شدید' },
+        71: { icon: '❄️', label: 'برف خفیف' },
+        73: { icon: '❄️', label: 'برف متوسط' },
+        75: { icon: '❄️', label: 'برف سنگین' },
+        80: { icon: '⛈️', label: 'رگبار باران' },
+        81: { icon: '⛈️', label: 'رگبار شدید' },
+        82: { icon: '⛈️', label: 'رگبار بسیار شدید' },
+        95: { icon: '⛈️', label: 'رعد و برق' },
+        96: { icon: '⛈️', label: 'رعد و برق با تگرگ' },
+        99: { icon: '⛈️', label: 'رعد و برق شدید' }
+      };
+
+      const weather = weatherCodes[current.weather_code] || { icon: '🌈', label: 'متغیر' };
+
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('fa-IR', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+
+      // پیش‌بینی روزها
+      let forecastHtml = '';
+      const days = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
+      const today = new Date();
+      const todayIndex = today.getDay();
+
+      for (let i = 0; i < daily.time.length; i++) {
+        const d = new Date(daily.time[i]);
+        const dayName = days[(todayIndex + i) % 7];
+        const wc = weatherCodes[daily.weather_code[i]] || { icon: '🌈' };
+        const max = Math.round(daily.temperature_2m_max[i]);
+        const min = Math.round(daily.temperature_2m_min[i]);
+
+        forecastHtml += `
+          <div class="forecast-item">
+            <div class="day">${i === 0 ? 'امروز' : dayName}</div>
+            <span class="icon">${wc.icon}</span>
+            <div class="temp">${max}° <span class="min">${min}°</span></div>
+          </div>
+        `;
+      }
+
+      weatherContent.innerHTML = `
+        <div class="weather-card">
+          <div class="city">${escapeHtml(city)}${country ? `, ${escapeHtml(country)}` : ''}</div>
+          <div class="date">${dateStr}</div>
+          <div class="temp">${Math.round(current.temperature_2m)}<sup>°C</sup></div>
+          <div class="condition">
+            <span class="icon">${weather.icon}</span>
+            ${weather.label}
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-item">
+            <div class="value">${Math.round(current.relative_humidity_2m)}%</div>
+            <div class="label">رطوبت</div>
+          </div>
+          <div class="detail-item">
+            <div class="value">${current.wind_speed_10m} km/h</div>
+            <div class="label">سرعت باد</div>
+          </div>
+          <div class="detail-item">
+            <div class="value">${Math.round(daily.temperature_2m_max[0])}° / ${Math.round(daily.temperature_2m_min[0])}°</div>
+            <div class="label">حداکثر / حداقل</div>
+          </div>
+        </div>
+
+        <div class="forecast-title">📅 پیش‌بینی ۵ روز آینده</div>
+        <div class="forecast">${forecastHtml}</div>
+      `;
+    }
+
+    // ===== جستجو =====
+    function searchWeather() {
+      const city = cityInput.value.trim();
+      if (!city) {
+        showToast('⚠️ نام شهر را وارد کنید');
+        return;
+      }
+      getWeather(city);
+    }
+
+    // ===== رویدادها =====
+    searchBtn.addEventListener('click', searchWeather);
+    cityInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        searchWeather();
+      }
+    });
+
+    // ===== مقداردهی اولیه =====
+    // دریافت آب‌وهوای تهران
+    getWeather('Tehran');
+    showToast('🌤️ آب‌وهوای شهر مورد نظر');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

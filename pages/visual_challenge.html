@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/visual_challenge.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>چالش بینایی <small>| تشخیص رنگ</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="game-info">
+      <div class="item">
+        <div class="label">مرحله</div>
+        <div class="value" id="levelDisplay">۱</div>
+      </div>
+      <div class="item">
+        <div class="label">امتیاز</div>
+        <div class="value" id="scoreDisplay">۰</div>
+      </div>
+      <div class="item">
+        <div class="label">بهترین</div>
+        <div class="value record" id="recordDisplay">۰</div>
+      </div>
+    </div>
+
+    <div class="level-info">🎯 <span id="levelText">۴</span> مربع - یکی متفاوت است</div>
+
+    <div class="grid grid-4" id="grid"></div>
+
+    <div class="status-msg" id="statusMsg">
+      <span class="emoji" id="statusEmoji">✅</span>
+      <span id="statusText">درست!</span>
+    </div>
+
+    <button class="restart-btn" id="restartBtn">🔄 شروع مجدد</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== عناصر DOM =====
+    const grid = document.getElementById('grid');
+    const levelDisplay = document.getElementById('levelDisplay');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const recordDisplay = document.getElementById('recordDisplay');
+    const levelText = document.getElementById('levelText');
+    const statusMsg = document.getElementById('statusMsg');
+    const statusEmoji = document.getElementById('statusEmoji');
+    const statusText = document.getElementById('statusText');
+    const restartBtn = document.getElementById('restartBtn');
+    const toast = document.getElementById('toast');
+
+    let level = 1;
+    let score = 0;
+    let bestRecord = 0;
+    let isPlaying = false;
+    let squares = [];
+    let targetIndex = -1;
+    let baseColor = { r: 0, g: 0, b: 0 };
+    let diffColor = { r: 0, g: 0, b: 0 };
+    let diffAmount = 10;
+    let toastTimer = null;
+
+    // ===== بارگذاری رکورد =====
+    function loadRecord() {
+      try {
+        const saved = localStorage.getItem('vision_challenge_record');
+        if (saved) {
+          bestRecord = parseInt(saved) || 0;
+          recordDisplay.textContent = bestRecord;
+        }
+      } catch (e) {
+        bestRecord = 0;
+      }
+    }
+
+    function saveRecord() {
+      try {
+        localStorage.setItem('vision_challenge_record', bestRecord.toString());
+      } catch (e) {}
+    }
+
+    // ===== Toast =====
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    // ===== تولید رنگ تصادفی =====
+    function randomColor() {
+      return {
+        r: Math.floor(Math.random() * 200) + 30,
+        g: Math.floor(Math.random() * 200) + 30,
+        b: Math.floor(Math.random() * 200) + 30
+      };
+    }
+
+    // ===== تولید رنگ با تغییر =====
+    function modifyColor(color, amount) {
+      const dir = Math.random() > 0.5 ? 1 : -1;
+      const channel = Math.floor(Math.random() * 3);
+      const newColor = { ...color };
+      const change = Math.floor(amount * (Math.random() + 1));
+      
+      if (channel === 0) {
+        newColor.r = Math.max(0, Math.min(255, color.r + dir * change));
+      } else if (channel === 1) {
+        newColor.g = Math.max(0, Math.min(255, color.g + dir * change));
+      } else {
+        newColor.b = Math.max(0, Math.min(255, color.b + dir * change));
+      }
+      
+      // اگر تغییری نکرد، یک تغییر کوچک اعمال کن
+      if (newColor.r === color.r && newColor.g === color.g && newColor.b === color.b) {
+        const smallChange = Math.max(1, Math.floor(amount / 2));
+        newColor.r = Math.min(255, color.r + smallChange);
+      }
+      
+      return newColor;
+    }
+
+    // ===== رنگ به HEX =====
+    function toHex(r, g, b) {
+      return '#' + [r, g, b].map(c => {
+        const hex = Math.round(c).toString(16);
+        return hex.length === 1 ? '0' + hex : hex;
+      }).join('');
+    }
+
+    // ===== محاسبه تفاوت رنگ =====
+    function colorDistance(c1, c2) {
+      const dr = c1.r - c2.r;
+      const dg = c1.g - c2.g;
+      const db = c1.b - c2.b;
+      return Math.sqrt(dr * dr + dg * dg + db * db);
+    }
+
+    // ===== شروع مرحله جدید =====
+    function startLevel() {
+      // محاسبه تعداد مربع‌ها
+      const count = Math.min(4 + Math.floor(level / 2), 10);
+      levelText.textContent = count;
+      
+      // تنظیم گرید
+      const gridClass = `grid-${count}`;
+      grid.className = `grid ${gridClass}`;
+      
+      // تولید رنگ پایه
+      baseColor = randomColor();
+      
+      // تولید رنگ متفاوت با سختی بر اساس سطح
+      const baseDiff = Math.max(3, 20 - Math.floor(level / 2));
+      diffAmount = Math.max(2, baseDiff + (Math.random() - 0.5) * 6);
+      
+      let attempts = 0;
+      do {
+        diffColor = modifyColor(baseColor, diffAmount);
+        attempts++;
+      } while (colorDistance(baseColor, diffColor) < 3 && attempts < 20);
+      
+      // انتخاب موقعیت متفاوت
+      targetIndex = Math.floor(Math.random() * count);
+      
+      // ساخت مربع‌ها
+      grid.innerHTML = '';
+      squares = [];
+      
+      for (let i = 0; i < count; i++) {
+        const square = document.createElement('div');
+        square.className = 'square';
+        const color = i === targetIndex ? diffColor : baseColor;
+        square.style.background = toHex(color.r, color.g, color.b);
+        square.dataset.index = i;
+        square.dataset.isTarget = i === targetIndex ? 'true' : 'false';
+        
+        square.addEventListener('click', function() {
+          handleClick(parseInt(this.dataset.index));
+        });
+        
+        grid.appendChild(square);
+        squares.push(square);
+      }
+      
+      isPlaying = true;
+      statusMsg.classList.remove('show');
+      restartBtn.classList.remove('show');
+      levelDisplay.textContent = level;
+    }
+
+    // ===== مدیریت کلیک =====
+    function handleClick(index) {
+      if (!isPlaying) return;
+      
+      const square = squares[index];
+      const isTarget = square.dataset.isTarget === 'true';
+      
+      if (isTarget) {
+        // درست
+        square.classList.add('correct');
+        score += level;
+        updateScore();
+        showStatus(true);
+        
+        // افزایش سطح
+        level++;
+        setTimeout(() => {
+          startLevel();
+        }, 600);
+      } else {
+        // اشتباه
+        square.classList.add('wrong');
+        // نشان دادن هدف
+        squares[targetIndex].classList.add('correct');
+        isPlaying = false;
+        showStatus(false);
+        
+        // به‌روزرسانی رکورد
+        if (score > bestRecord) {
+          bestRecord = score;
+          recordDisplay.textContent = bestRecord;
+          saveRecord();
+          showToast('🎉 رکورد جدید!');
+        }
+        
+        restartBtn.classList.add('show');
+      }
+    }
+
+    // ===== نمایش وضعیت =====
+    function showStatus(success) {
+      statusMsg.className = 'status-msg show';
+      if (success) {
+        statusMsg.className += ' success';
+        statusEmoji.textContent = '✅';
+        statusText.textContent = `درست! +${level} امتیاز`;
+        if (navigator.vibrate) navigator.vibrate(30);
+      } else {
+        statusMsg.className += ' fail';
+        statusEmoji.textContent = '❌';
+        statusText.textContent = 'اشتباه! بازی تمام شد';
+        if (navigator.vibrate) navigator.vibrate([50, 50, 50]);
+      }
+    }
+
+    // ===== بروزرسانی امتیاز =====
+    function updateScore() {
+      scoreDisplay.textContent = score;
+      if (score > bestRecord) {
+        bestRecord = score;
+        recordDisplay.textContent = bestRecord;
+        saveRecord();
+      }
+    }
+
+    // ===== شروع مجدد =====
+    function restartGame() {
+      level = 1;
+      score = 0;
+      updateScore();
+      restartBtn.classList.remove('show');
+      statusMsg.classList.remove('show');
+      startLevel();
+      showToast('🔄 بازی جدید شروع شد');
+    }
+
+    // ===== مقداردهی اولیه =====
+    loadRecord();
+    startLevel();
+
+    restartBtn.addEventListener('click', restartGame);
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

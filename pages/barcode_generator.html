@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+  <!-- همان کتابخانه قبلی که کار می‌کرد -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link rel="stylesheet" href="../assets/css/barcode_generator.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>بارکد ساز <small>| QR</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="type-selector" id="typeSelector">
+      <button class="type-btn active" data-type="text">📝 متن</button>
+      <button class="type-btn" data-type="wifi">📶 وای‌فای</button>
+      <button class="type-btn" data-type="url">🌐 وبسایت</button>
+      <button class="type-btn" data-type="phone">📞 شماره تماس</button>
+    </div>
+
+    <div class="input-card">
+      <!-- ورودی تکی برای متن / وبسایت / شماره -->
+      <div id="singleFields">
+        <label id="inputLabel" for="inputField">متن مورد نظر را وارد کنید</label>
+        <input type="text" id="inputField" placeholder="متن خود را اینجا بنویسید..." autocomplete="off">
+        <textarea id="textField" placeholder="متن فارسی یا انگلیسی خود را اینجا بنویسید..." hidden></textarea>
+      </div>
+
+      <!-- دو ورودی جدا برای وای‌فای -->
+      <div id="wifiFields" hidden>
+        <div class="field-group">
+          <label for="wifiSsid">نام وای‌فای (SSID)</label>
+          <input type="text" id="wifiSsid" placeholder="مثلاً MyWiFi" autocomplete="off" dir="ltr">
+        </div>
+        <div class="field-group">
+          <label for="wifiPass">رمز عبور</label>
+          <div class="password-wrap">
+            <input type="password" id="wifiPass" placeholder="رمز وای‌فای" autocomplete="off" dir="ltr">
+            <button type="button" class="toggle-pass" id="togglePass" aria-label="نمایش رمز">نمایش</button>
+          </div>
+        </div>
+      </div>
+
+      <button class="generate-btn" id="generateBtn">🔲 تولید بارکد</button>
+    </div>
+
+    <div class="qr-display" id="qrDisplay">
+      <div id="qrcode"></div>
+      <div class="qr-info" id="qrInfo">محتوای بارکد</div>
+      <div class="qr-actions">
+        <button class="action-btn save" id="saveBtn">💾 ذخیره در گالری</button>
+        <button class="action-btn share" id="shareBtn">📤 اشتراک‌گذاری</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    const typeBtns = document.querySelectorAll('.type-btn');
+    const inputLabel = document.getElementById('inputLabel');
+    const inputField = document.getElementById('inputField');
+    const textField = document.getElementById('textField');
+    const singleFields = document.getElementById('singleFields');
+    const wifiFields = document.getElementById('wifiFields');
+    const wifiSsid = document.getElementById('wifiSsid');
+    const wifiPass = document.getElementById('wifiPass');
+    const togglePass = document.getElementById('togglePass');
+    const generateBtn = document.getElementById('generateBtn');
+    const qrDisplay = document.getElementById('qrDisplay');
+    const qrContainer = document.getElementById('qrcode');
+    const qrInfo = document.getElementById('qrInfo');
+    const saveBtn = document.getElementById('saveBtn');
+    const shareBtn = document.getElementById('shareBtn');
+    const toast = document.getElementById('toast');
+
+    let currentType = 'text';
+    let currentQRData = '';
+
+    typeBtns.forEach(btn => {
+      btn.addEventListener('click', function() {
+        typeBtns.forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        currentType = this.dataset.type;
+        updateInputField();
+        qrDisplay.classList.remove('show');
+        qrContainer.innerHTML = '';
+        currentQRData = '';
+        resetBorders();
+      });
+    });
+
+    function resetBorders() {
+      [inputField, textField, wifiSsid, wifiPass].forEach(el => {
+        el.style.borderColor = '#e0eef2';
+      });
+    }
+
+    function updateInputField() {
+      const typeMap = {
+        text: {
+          label: 'متن مورد نظر را وارد کنید',
+          placeholder: 'متن فارسی یا انگلیسی خود را اینجا بنویسید...',
+          dir: 'rtl',
+          align: 'right'
+        },
+        url: {
+          label: 'آدرس وبسایت (با http:// یا https://)',
+          placeholder: 'https://example.com',
+          dir: 'ltr',
+          align: 'left'
+        },
+        phone: {
+          label: 'شماره تماس (با کد کشور)',
+          placeholder: '09123456789',
+          dir: 'ltr',
+          align: 'left'
+        }
+      };
+
+      resetBorders();
+
+      if (currentType === 'wifi') {
+        singleFields.hidden = true;
+        wifiFields.hidden = false;
+        wifiSsid.value = '';
+        wifiPass.value = '';
+        wifiPass.type = 'password';
+        togglePass.textContent = 'نمایش';
+        setTimeout(() => wifiSsid.focus(), 50);
+        return;
+      }
+
+      singleFields.hidden = false;
+      wifiFields.hidden = true;
+
+      const config = typeMap[currentType] || typeMap.text;
+      inputLabel.textContent = config.label;
+
+      if (currentType === 'text') {
+        inputField.hidden = true;
+        textField.hidden = false;
+        textField.placeholder = config.placeholder;
+        textField.style.direction = config.dir;
+        textField.style.textAlign = config.align;
+        textField.value = '';
+        setTimeout(() => textField.focus(), 50);
+      } else {
+        inputField.hidden = false;
+        textField.hidden = true;
+        inputField.placeholder = config.placeholder;
+        inputField.style.direction = config.dir;
+        inputField.style.textAlign = config.align;
+        inputField.value = '';
+        setTimeout(() => inputField.focus(), 50);
+      }
+    }
+
+    function escapeWifiValue(value) {
+      return String(value).replace(/([\\;,:"])/g, '\\$1');
+    }
+
+    // توجه: نسخهٔ qrcodejs که از cdnjs بارگذاری شده، خودش به‌صورت داخلی
+    // (در QR8bitByte) متن‌های غیرانگلیسی/یونیکد رو به UTF-8 تبدیل می‌کند.
+    // قبلاً اینجا یک تبدیل دستیِ اضافه (utf16to8) هم قبل از پاس دادن به
+    // کتابخانه انجام می‌شد که باعث می‌شد متن دو بار به UTF-8 انکود بشود —
+    // همین «دوبار انکود شدن» علت اصلی خراب دیده شدن متن فارسی موقع اسکن بود.
+    // متن رو باید مستقیم و دست‌نخورده به کتابخانه داد.
+
+    function generateQR() {
+      let qrContent = '';
+      let displayContent = '';
+
+      resetBorders();
+
+      if (currentType === 'wifi') {
+        const ssid = wifiSsid.value.trim();
+        const pass = wifiPass.value;
+        if (!ssid) {
+          showToast('⚠️ نام وای‌فای را وارد کنید');
+          wifiSsid.style.borderColor = '#e74c3c';
+          wifiSsid.focus();
+          return;
+        }
+        qrContent = 'WIFI:T:WPA;S:' + escapeWifiValue(ssid) + ';P:' + escapeWifiValue(pass) + ';;';
+        displayContent = 'SSID: ' + ssid + (pass ? '\nرمز: ' + pass : '\nبدون رمز');
+      } else if (currentType === 'text') {
+        const rawValue = textField.value.trim();
+        if (!rawValue) {
+          showToast('⚠️ لطفاً متن را وارد کنید');
+          textField.style.borderColor = '#e74c3c';
+          textField.focus();
+          return;
+        }
+        qrContent = rawValue;
+        displayContent = rawValue;
+      } else {
+        const rawValue = inputField.value.trim();
+        if (!rawValue) {
+          showToast('⚠️ لطفاً اطلاعات را وارد کنید');
+          inputField.style.borderColor = '#e74c3c';
+          inputField.focus();
+          return;
+        }
+
+        if (currentType === 'url') {
+          if (!/^https?:\/\/.+/i.test(rawValue)) {
+            showToast('⚠️ آدرس باید با http:// یا https:// شروع شود');
+            inputField.style.borderColor = '#e74c3c';
+            return;
+          }
+          qrContent = rawValue;
+          displayContent = rawValue;
+        } else if (currentType === 'phone') {
+          const cleaned = rawValue.replace(/[^0-9+]/g, '');
+          if (!cleaned) {
+            showToast('⚠️ شماره تماس نامعتبر است');
+            inputField.style.borderColor = '#e74c3c';
+            return;
+          }
+          qrContent = 'tel:' + cleaned;
+          displayContent = cleaned;
+        } else {
+          qrContent = rawValue;
+          displayContent = rawValue;
+        }
+      }
+
+      currentQRData = qrContent;
+      qrContainer.innerHTML = '';
+
+      try {
+        if (typeof QRCode === 'undefined') {
+          showToast('❌ کتابخانه بارکد لود نشد. اینترنت را چک کنید');
+          return;
+        }
+
+        const correctLevel =
+          QRCode.CorrectLevel && QRCode.CorrectLevel.M
+            ? QRCode.CorrectLevel.M
+            : (QRCode.CorrectLevel ? QRCode.CorrectLevel.L : undefined);
+
+        const options = {
+          text: qrContent,
+          width: 260,
+          height: 260,
+          colorDark: '#003049',
+          colorLight: '#ffffff'
+        };
+        if (correctLevel !== undefined) options.correctLevel = correctLevel;
+
+        new QRCode(qrContainer, options);
+
+        // در بعضی WebViewها تصویر تولیدشده توسط qrcodejs به‌موقع ساخته نمی‌شود.
+        // Canvas را مخفی نمی‌کنیم تا خود QR همیشه قابل مشاهده و قابل ذخیره باشد.
+        const canvasEl = qrContainer.querySelector('canvas');
+        const imgEl = qrContainer.querySelector('img');
+
+        if (canvasEl) {
+          canvasEl.style.display = 'block';
+          canvasEl.style.width = '260px';
+          canvasEl.style.height = '260px';
+          canvasEl.setAttribute('aria-label', 'بارکد QR تولیدشده');
+        }
+
+        if (imgEl) {
+          imgEl.style.display = 'none';
+        }
+
+        // اجازه می‌دهیم DOM یک فریم برای ساخت QR فرصت داشته باشد.
+        requestAnimationFrame(() => {
+          const ready = qrContainer.querySelector('canvas') || qrContainer.querySelector('img');
+          if (!ready) {
+            showToast('❌ تصویر بارکد ساخته نشد؛ دوباره تلاش کنید');
+            return;
+          }
+          qrDisplay.classList.add('show');
+          qrInfo.textContent = '📌 ' + displayContent;
+          showToast('✅ بارکد با موفقیت تولید شد');
+        });
+
+        if (currentType === 'text') textField.style.borderColor = '#2ecc71';
+        else if (currentType === 'wifi') {
+          wifiSsid.style.borderColor = '#2ecc71';
+          wifiPass.style.borderColor = '#2ecc71';
+        } else {
+          inputField.style.borderColor = '#2ecc71';
+        }
+      } catch (e) {
+        showToast('❌ خطا در تولید بارکد');
+        console.error(e);
+      }
+    }
+
+    function getQRDataUrl() {
+      const canvas = qrContainer.querySelector('canvas');
+      if (canvas) {
+        try { return canvas.toDataURL('image/png'); } catch (e) {}
+      }
+      const img = qrContainer.querySelector('img');
+      if (img && img.src) return img.src;
+      return '';
+    }
+
+    function saveQR() {
+      const dataUrl = getQRDataUrl();
+      if (!dataUrl) {
+        showToast('❌ بارکدی برای ذخیره وجود ندارد');
+        return;
+      }
+      try {
+        const link = document.createElement('a');
+        link.download = 'QR_' + Date.now() + '.png';
+        link.href = dataUrl;
+        link.click();
+        showToast('💾 بارکد ذخیره شد');
+      } catch (e) {
+        showToast('❌ خطا در ذخیره');
+      }
+    }
+
+    function shareQR() {
+      const canvas = qrContainer.querySelector('canvas');
+      function handleBlob(blob) {
+        if (!blob) {
+          showToast('❌ خطا در تبدیل تصویر');
+          return;
+        }
+
+        const file = new File([blob], 'QRCode.png', { type: 'image/png' });
+
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({
+            title: 'بارکد QR',
+            files: [file]
+          }).catch(function(err) {
+            if (err.name !== 'AbortError') {
+              fallbackDownload(blob);
+            }
+          });
+        } else if (navigator.share) {
+          navigator.share({
+            title: 'بارکد QR',
+            text: currentQRData || 'بارکد QR'
+          }).catch(function(err) {
+            if (err.name !== 'AbortError') fallbackDownload(blob);
+          });
+        } else {
+          fallbackDownload(blob);
+        }
+      }
+
+      if (canvas && canvas.toBlob) {
+        canvas.toBlob(handleBlob, 'image/png');
+        return;
+      }
+
+      const dataUrl = getQRDataUrl();
+      if (!dataUrl) {
+        showToast('❌ بارکدی برای اشتراک‌گذاری وجود ندارد');
+        return;
+      }
+      fetch(dataUrl).then(function(r) { return r.blob(); }).then(handleBlob).catch(function() {
+        showToast('❌ خطا در تبدیل تصویر');
+      });
+    }
+
+    function fallbackDownload(blob) {
+      try {
+        const link = document.createElement('a');
+        link.download = 'QRCode.png';
+        link.href = URL.createObjectURL(blob);
+        link.click();
+        URL.revokeObjectURL(link.href);
+        showToast('📤 بارکد دانلود شد');
+      } catch (e) {
+        showToast('❌ خطا در اشتراک‌گذاری');
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function() {
+        toast.classList.remove('show');
+      }, 3000);
+    }
+
+    generateBtn.addEventListener('click', generateQR);
+
+    function bindEnter(el) {
+      el.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          if (el.tagName === 'TEXTAREA' && el.value.indexOf('\n') !== -1 && e.shiftKey) return;
+          if (el.tagName === 'TEXTAREA') return;
+          e.preventDefault();
+          generateQR();
+        }
+      });
+    }
+
+    bindEnter(inputField);
+    bindEnter(wifiSsid);
+    bindEnter(wifiPass);
+
+    togglePass.addEventListener('click', function() {
+      const hidden = wifiPass.type === 'password';
+      wifiPass.type = hidden ? 'text' : 'password';
+      togglePass.textContent = hidden ? 'پنهان' : 'نمایش';
+    });
+
+    saveBtn.addEventListener('click', saveQR);
+    shareBtn.addEventListener('click', shareQR);
+
+    updateInputField();
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,230 @@
+/* ===== AUTO DARK MODE TOKENS (added) ===== */
+:root{
+  --tc1:#e8f7fa;
+  --tc2:#f9fcfe;
+  --tc3:#006d77;
+  --tc4:#fff;
+  --tc5:#d4eef2;
+  --tc6:#fff3cd;
+  --tc7:#f1c40f;
+  --tc8:#8a6d00;
+  --tc9:#6b5500;
+  --tc10:#003049;
+  --tc11:#687f8b;
+  --tc12:#4a6a7a;
+  --tc13:#0077b6;
+  --tc14:#dbe7eb;
+  --tc15:#81949c;
+  --tc16:#e74c3c;
+  --tc17:#eef3f8;
+  --tc18:#2ecc71;
+}
+body.dark{
+  --tc1:#0b171b;
+  --tc2:#10242a;
+  --tc3:#0f6972;
+  --tc4:#e8f8f7;
+  --tc5:#1c292b;
+  --tc6:#302a17;
+  --tc7:#f2c50e;
+  --tc8:#dfb30c;
+  --tc9:#efe3b3;
+  --tc10:#c3e2f2;
+  --tc11:#d3dade;
+  --tc12:#577f93;
+  --tc13:#0c96df;
+  --tc14:#202628;
+  --tc15:#22282b;
+  --tc16:#eb4938;
+  --tc17:#1e242a;
+  --tc18:#2ad070;
+}
+/* ========================================== */
+
+*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{background:var(--tc1);min-height:var(--app-height, 100dvh);display:flex;justify-content:center}
+.app{width:100%;max-width:480px;min-height:var(--app-height, 100dvh);background:var(--tc2);box-shadow:0 0 30px rgba(0,0,0,.06)}
+.top-bar{background:var(--tc3);color:var(--tc4);padding:12px 16px;display:flex;align-items:center;gap:12px;min-height:68px;position:sticky;top:0;z-index:20;box-shadow:0 3px 12px rgba(0,109,119,.25)}
+.back-home-btn{background:rgba(255,255,255,.18);border:0;color:var(--tc4);font-size:1.6rem;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;text-decoration:none;flex-shrink:0}
+.top-bar h1{font-size:1.15rem;font-weight:650;flex:1}
+.content{padding:16px 16px 30px;display:flex;flex-direction:column;align-items:center}
+.distance-warning,.eye-chart,.result-card{width:100%;max-width:390px;background:var(--tc4);border-radius:22px;border:1px solid var(--tc5);box-shadow:0 2px 12px rgba(0,109,119,.08)}
+.distance-warning{background:var(--tc6);border:2px solid var(--tc7);padding:16px;text-align:center;margin-bottom:12px}
+.distance-warning .icon{font-size:2rem;display:block}.distance-warning .title{font-weight:700;color:var(--tc8);margin:4px 0}.distance-warning .desc{font-size:.86rem;color:var(--tc9);line-height:1.7}
+.distance-warning button{margin-top:10px;padding:10px 20px;background:var(--tc7);border:0;border-radius:16px;font-weight:700;color:var(--tc10);cursor:pointer}
+.eye-chart{height:330px;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;margin-bottom:12px;overflow:hidden}
+#letterDisplay{font-family:Arial,sans-serif;font-weight:900;color:var(--tc10);line-height:1;display:flex;align-items:center;justify-content:center;width:190px;height:190px;user-select:none;-webkit-user-select:none;transition:font-size .22s ease,transform .18s ease}
+.size-label{font-size:.84rem;color:var(--tc11);margin-top:8px}.info-text{font-size:.9rem;color:var(--tc12);margin-top:5px;min-height:25px}
+.direction-controls{width:100%;max-width:300px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 12px}
+.direction-controls button{height:58px;border:0;border-radius:15px;background:var(--tc13);color:var(--tc4);font-size:1.5rem;font-weight:800;cursor:pointer;touch-action:manipulation}
+.direction-controls button:active{transform:scale(.94)}.direction-controls button:disabled{background:var(--tc14);color:var(--tc15)}
+.controls{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;width:100%;max-width:390px}
+.controls button{padding:11px 15px;border:0;border-radius:15px;font-weight:700;font-size:.88rem;cursor:pointer;touch-action:manipulation;flex:1;min-width:110px}
+.btn-result{background:var(--tc7);color:var(--tc10)}.btn-reset{background:var(--tc16);color:var(--tc4)}
+.result-card{padding:16px;margin-top:12px;display:none}.result-card.show{display:block}
+.r-title{font-size:.92rem;font-weight:700;color:var(--tc13);text-align:center;border-bottom:2px solid var(--tc1);padding-bottom:7px;margin-bottom:8px}
+.result-item{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--tc17);font-size:.84rem}.result-item:last-child{border:0}
+.r-label{color:var(--tc12)}.r-value{font-weight:700;color:var(--tc10)}.good{color:var(--tc18)}
+.note{font-size:.78rem;color:var(--tc11);line-height:1.6;text-align:center;margin-top:8px}
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:var(--tc10);color:var(--tc4);padding:11px 20px;border-radius:50px;font-size:.88rem;z-index:100;display:none;max-width:90%;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.2)}
+.toast.show{display:block;animation:up .25s ease}@keyframes up{from{opacity:0;transform:translate(-50%,15px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(max-width:380px){.eye-chart{height:300px}#letterDisplay{width:165px;height:165px}.direction-controls button{height:52px}.controls button{min-width:100px;padding:10px 11px}}
+
+/* vision-test: --tc4 is on-accent (white), not a card surface */
+.distance-warning,
+.eye-chart,
+.result-card{
+  background:var(--surface) !important;
+  color:var(--text);
+  border-color:var(--line);
+}
+body.dark .distance-warning{
+  background:var(--surface-2) !important;
+}
+body.dark #letterDisplay,
+body.dark .r-value,
+body.dark .display-result,
+body.dark .r-title{
+  color:var(--text);
+}
+.top-bar,
+.top-bar h1,
+.back-home-btn{
+  color:#fff !important;
+}
+
+
+/* =========================================================
+   THEME FIX — readable cards in light and dark
+   Uses the shared tokens from app.css (--bg, --surface, --text…)
+========================================================= */
+
+body{
+  background:var(--bg, var(--tc1, #f2fbfa));
+  color:var(--text, #17343a);
+}
+
+.app{
+  color:var(--text, #17343a);
+}
+
+body.dark .app{
+  box-shadow:0 10px 45px rgba(0,0,0,.34);
+}
+
+body.dark .content,
+body.dark .section{
+  color:var(--text);
+}
+
+body.dark input,
+body.dark textarea,
+body.dark select{
+  color:var(--text);
+  caret-color:var(--primary);
+  background-color:var(--surface-2);
+  border-color:var(--line);
+}
+
+body.dark input::placeholder,
+body.dark textarea::placeholder{
+  color:var(--muted);
+  opacity:1;
+}
+
+body.dark .card,
+body.dark .box,
+body.dark .panel,
+body.dark .content-box,
+body.dark .info-card,
+body.dark .info-box,
+body.dark .result-card,
+body.dark .result-item,
+body.dark .result-row,
+body.dark .result-display,
+body.dark .display-box,
+body.dark .display-value,
+body.dark .text-display,
+body.dark .text-area-box,
+body.dark .history-box,
+body.dark .history-item,
+body.dark .input-card,
+body.dark .list-card,
+body.dark .list-item,
+body.dark .detail-item,
+body.dark .detail-panel,
+body.dark .info-row,
+body.dark .status-item,
+body.dark .empty-state,
+body.dark .no-result,
+body.dark .error-box,
+body.dark .header-card,
+body.dark .game-info,
+body.dark .color-info,
+body.dark .weather-card,
+body.dark .time-card,
+body.dark .forecast-item,
+body.dark .surah-item,
+body.dark .surah-header,
+body.dark .verse,
+body.dark .keyboard,
+body.dark .password-box,
+body.dark .file-info,
+body.dark .eye-chart,
+body.dark .distance-warning,
+body.dark .note,
+body.dark .stat-item,
+body.dark .number-item,
+body.dark .violation-item,
+body.dark .fine-item,
+body.dark .drug-item,
+body.dark .option-item,
+body.dark .lap-item,
+body.dark .accordion-item,
+body.dark .extra-times,
+body.dark .extra-item{
+  background-color:var(--surface);
+  color:var(--text);
+  border-color:var(--line);
+}
+
+body.dark .label,
+body.dark .r-label,
+body.dark .meta,
+body.dark .desc,
+body.dark .info-text,
+body.dark .size-label,
+body.dark .note,
+body.dark .e-label,
+body.dark .forecast-title,
+body.dark .history-empty,
+body.dark .empty-state,
+body.dark .loading,
+body.dark .translation,
+body.dark .s-en,
+body.dark .s-meta{
+  color:var(--muted);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible{
+  outline:3px solid color-mix(in srgb,var(--primary) 45%,transparent);
+  outline-offset:2px;
+}
+
+body.dark canvas,
+body.dark img,
+body.dark video,
+body.dark .map-image,
+body.dark .map-wrapper{
+  color-scheme:normal;
+}
+
+/* theme fix */
+.btn-result,
+#distanceConfirmBtn,
+.btn-next{color:#241b00 !important;}
+body.dark .direction-controls button{color:#eaf7f6 !important;}

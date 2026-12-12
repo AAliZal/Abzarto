@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+<title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+<link rel="stylesheet" href="../assets/css/app.css">
+
+  <link rel="stylesheet" href="../assets/css/religious_prayer_times.css">
+</head>
+
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت">←</a>
+    <h1>اوقات شرعی <small>| لحظه‌ای</small></h1>
+  </div>
+
+  <div class="content">
+
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <div id="loadingText">در حال دریافت موقعیت مکانی...</div>
+      <button class="retry-btn" type="button" id="fallbackBtn" style="display:none;margin-top:12px;">
+        🏙️ محاسبه با موقعیت تهران
+      </button>
+    </div>
+
+    <div class="error-box" id="errorBox">
+
+      <div class="error-title" id="errorTitle">
+        دریافت موقعیت ناموفق بود
+      </div>
+
+      <div class="error-text" id="errorText">
+        —
+      </div>
+
+      <button class="retry-btn" onclick="requestLocation()">
+        🔄 تلاش دوباره
+      </button>
+
+      <button class="retry-btn" type="button" id="fallbackBtn2" style="margin-top:8px;">
+        🏙️ محاسبه با موقعیت تهران
+      </button>
+
+    </div>
+
+    <div id="prayerData" style="display:none;">
+
+      <div class="header-card">
+
+        <div class="date" id="dateDisplay">—</div>
+
+        <div class="hijri" id="hijriDisplay">—</div>
+
+        <div class="location" id="locationDisplay">
+          📍 در حال دریافت...
+        </div>
+
+        <div class="location-status" id="locationStatus">
+          —
+        </div>
+
+      </div>
+
+      <div class="times-grid">
+
+        <div class="time-card">
+          <div class="label">اذان صبح</div>
+          <div class="time" id="fajr">—</div>
+        </div>
+
+        <div class="time-card">
+          <div class="label">طلوع</div>
+          <div class="time" id="sunrise">—</div>
+        </div>
+
+        <div class="time-card">
+          <div class="label">اذان ظهر</div>
+          <div class="time" id="dhuhr">—</div>
+        </div>
+
+        <div class="time-card">
+          <div class="label">عصر</div>
+          <div class="time" id="asr">—</div>
+        </div>
+
+        <div class="time-card">
+          <div class="label">غروب</div>
+          <div class="time" id="sunset">—</div>
+        </div>
+
+        <div class="time-card">
+          <div class="label">اذان مغرب</div>
+          <div class="time" id="maghrib">—</div>
+        </div>
+
+        <div class="time-card">
+          <div class="label">اذان عشا</div>
+          <div class="time" id="isha">—</div>
+        </div>
+
+      </div>
+
+      <div class="extra-times">
+
+        <div class="extra-item">
+          <span class="e-label">نیمه شب</span>
+          <span class="e-time" id="midnight">—</span>
+        </div>
+
+        <div class="extra-item">
+          <span class="e-label">اذان شب (تهجد)</span>
+          <span class="e-time" id="lastThird">—</span>
+        </div>
+
+        <div class="extra-item">
+          <span class="e-label">وقت اشراق</span>
+          <span class="e-time" id="ishraq">—</span>
+        </div>
+
+        <div class="extra-item">
+          <span class="e-label">وقت چاشت</span>
+          <span class="e-time" id="chast">—</span>
+        </div>
+
+      </div>
+
+      <div style="
+        text-align:center;
+        font-size:.6rem;
+        color:rgba(255,255,255,.2);
+        padding:8px 0;
+      ">
+        محاسبه شده با روش محاسباتی<br>
+        مرجع: مؤسسه ژئوفیزیک دانشگاه تهران
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+</div>
+
+<script>
+(function(){
+
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+const loading = $("loading");
+const loadingText = $("loadingText");
+const prayerData = $("prayerData");
+const errorBox = $("errorBox");
+const errorTitle = $("errorTitle");
+const errorText = $("errorText");
+const toast = $("toast");
+
+let position = null;
+let watchId = null;
+let toastTimer = null;
+
+
+/* =========================
+   پیام کوچک
+========================= */
+
+function showToast(message){
+
+  toast.textContent = message;
+  toast.classList.add("show");
+
+  clearTimeout(toastTimer);
+
+  toastTimer = setTimeout(()=>{
+    toast.classList.remove("show");
+  },3000);
+}
+
+
+/* =========================
+   توابع ریاضی
+========================= */
+
+const rad = x => x * Math.PI / 180;
+
+const deg = x => x * 180 / Math.PI;
+
+const clamp = (x,a,b) =>
+  Math.max(a,Math.min(b,x));
+
+const norm = x =>
+  ((x % 1440) + 1440) % 1440;
+
+
+/* =========================
+   محاسبه اوقات خورشیدی
+========================= */
+
+function sunTimes(date,lat,lon){
+
+  const start =
+    new Date(date.getFullYear(),0,0);
+
+  const day =
+    Math.floor((date-start)/86400000);
+
+  const gamma =
+    2*Math.PI/365*(day-1);
+
+  const eq =
+    229.18*(
+      0.000075+
+      0.001868*Math.cos(gamma)-
+      0.032077*Math.sin(gamma)-
+      0.014615*Math.cos(2*gamma)-
+      0.040849*Math.sin(2*gamma)
+    );
+
+  const decl =
+    0.006918-
+    0.399912*Math.cos(gamma)+
+    0.070257*Math.sin(gamma)-
+    0.006758*Math.cos(2*gamma)+
+    0.000907*Math.sin(2*gamma)-
+    0.002697*Math.cos(3*gamma)+
+    0.00148*Math.sin(3*gamma);
+
+  const tz =
+    -date.getTimezoneOffset()/60;
+
+  const solarNoon =
+    720-
+    4*lon-
+    eq+
+    tz*60;
+
+  function hourAngle(zenith){
+
+    const c =
+      (
+        Math.cos(rad(zenith))-
+        Math.sin(rad(lat))*Math.sin(decl)
+      ) /
+      (
+        Math.cos(rad(lat))*Math.cos(decl)
+      );
+
+    if(c < -1 || c > 1)
+      return null;
+
+    return deg(
+      Math.acos(
+        clamp(c,-1,1)
+      )
+    );
+  }
+
+  function event(zenith,rising){
+
+    const h = hourAngle(zenith);
+
+    if(h === null)
+      return null;
+
+    return solarNoon +
+      (rising ? -4*h : 4*h);
+  }
+
+  const sunrise =
+    event(90.833,true);
+
+  const sunset =
+    event(90.833,false);
+
+  const fajr =
+    event(107.7,true);
+
+  const maghrib =
+    event(94.5,false);
+
+  const isha =
+    event(104.5,false);
+
+  const shadowFactor = 2;
+
+  const angle =
+    deg(
+      Math.atan(
+        1 /
+        (
+          shadowFactor+
+          Math.tan(
+            Math.abs(
+              rad(lat)-decl
+            )
+          )
+        )
+      )
+    );
+
+  const asrZenith =
+    90-angle;
+
+  const asrHA =
+    hourAngle(asrZenith);
+
+  const asr =
+    asrHA === null
+      ? null
+      : solarNoon+4*asrHA;
+
+  return {
+    fajr,
+    sunrise,
+    dhuhr:solarNoon,
+    asr,
+    sunset,
+    maghrib,
+    isha
+  };
+}
+
+
+/* =========================
+   تبدیل زمان
+========================= */
+
+function fmt(minutes){
+
+  if(
+    minutes === null ||
+    !Number.isFinite(minutes)
+  ){
+    return "—";
+  }
+
+  minutes = norm(minutes);
+
+  let h =
+    Math.floor(minutes/60);
+
+  let m =
+    Math.round(minutes%60);
+
+  if(m === 60){
+    m = 0;
+    h = (h+1)%24;
+  }
+
+  return (
+    String(h).padStart(2,"0")+
+    ":"+
+    String(m).padStart(2,"0")
+  );
+}
+
+
+function add(a,b){
+
+  return a === null
+    ? null
+    : norm(a+b);
+
+}
+
+
+/* =========================
+   تاریخ قمری
+========================= */
+
+function hijri(date){
+
+  try{
+
+    return new Intl.DateTimeFormat(
+      "fa-IR-u-ca-islamic-umalqura",
+      {
+        year:"numeric",
+        month:"long",
+        day:"numeric"
+      }
+    ).format(date);
+
+  }catch(e){
+
+    return "در دسترس نیست";
+
+  }
+}
+
+
+function persianDate(date){
+
+  return new Intl.DateTimeFormat(
+    "fa-IR",
+    {
+      weekday:"long",
+      year:"numeric",
+      month:"long",
+      day:"numeric"
+    }
+  ).format(date);
+
+}
+
+
+/* =========================
+   نمایش خطا
+========================= */
+
+function showLocationError(title,message){
+
+  loading.style.display = "none";
+
+  prayerData.style.display = "none";
+
+  errorBox.classList.add("show");
+
+  errorTitle.textContent = title;
+
+  errorText.innerHTML = message;
+
+}
+
+
+/* =========================
+   تشخیص خطای GPS
+========================= */
+
+function handleLocationError(error){
+
+  
+
+
+  if(!error){
+
+    showLocationError(
+      "❌ دریافت موقعیت ناموفق بود",
+      "خطای نامشخصی در دریافت موقعیت مکانی رخ داد."
+    );
+
+    return;
+  }
+
+
+  switch(error.code){
+
+    case 1:
+
+      showLocationError(
+        "🔒 دسترسی به موقعیت رد شد",
+        "دسترسی Location برای این سایت یا برنامه فعال نیست.<br><br>"+
+        "در تنظیمات دستگاه، اجازه دسترسی به موقعیت مکانی را برای برنامه فعال کنید."
+      );
+
+      break;
+
+
+    case 2:
+
+      showLocationError(
+        "📡 موقعیت مکانی پیدا نشد",
+        "GPS یا سرویس مکان‌یابی دستگاه در دسترس نیست.<br><br>"+
+        "مکان‌یابی دستگاه را روشن کنید و دوباره امتحان کنید."
+      );
+
+      break;
+
+
+    case 3:
+
+      showLocationError(
+        "⏱️ زمان دریافت موقعیت تمام شد",
+        "دستگاه در زمان تعیین‌شده نتوانست موقعیت شما را پیدا کند.<br><br>"+
+        "GPS را روشن کنید و دوباره تلاش کنید."
+      );
+
+      break;
+
+
+    default:
+
+      showLocationError(
+        "❌ خطای موقعیت مکانی",
+        "دریافت موقعیت دستگاه با خطای ناشناخته مواجه شد."
+      );
+
+  }
+
+}
+
+
+/* =========================
+   بررسی قابلیت GPS
+========================= */
+
+function requestLocation(){
+
+  errorBox.classList.remove("show");
+
+  prayerData.style.display = "none";
+
+  loading.style.display = "block";
+
+  loadingText.textContent =
+    "در حال دریافت موقعیت مکانی...";
+
+
+  if(!window.isSecureContext){
+
+    showLocationError(
+      "🔐 اتصال امن لازم است",
+      "مرورگر اجازه دریافت موقعیت مکانی را در این صفحه نمی‌دهد.<br><br>"+
+      "برای نسخه سایت، صفحه را با <b>HTTPS</b> اجرا کنید."
+    );
+
+    return;
+  }
+
+
+  if(!navigator.geolocation){
+
+    showLocationError(
+      "❌ مکان‌یابی پشتیبانی نمی‌شود",
+      "مرورگر یا WebView این دستگاه از Geolocation API پشتیبانی نمی‌کند."
+    );
+
+    return;
+  }
+
+
+  navigator.geolocation.getCurrentPosition(
+
+    function(pos){
+
+      const lat =
+        Number(pos.coords.latitude);
+
+      const lon =
+        Number(pos.coords.longitude);
+
+
+      if(
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lon)
+      ){
+
+        handleLocationError({
+          code:2,
+          message:"مختصات نامعتبر"
+        });
+
+        return;
+      }
+
+
+      position = {
+        lat:lat,
+        lon:lon,
+        accuracy:
+          Number(pos.coords.accuracy)
+      };
+
+
+      
+
+
+
+      calculate(
+        lat,
+        lon,
+        pos.coords.accuracy
+      );
+
+
+      showToast(
+        "📍 موقعیت واقعی دستگاه دریافت شد"
+      );
+
+    },
+
+    function(error){
+
+      handleLocationError(error);
+
+    },
+
+    {
+      enableHighAccuracy:true,
+      timeout:20000,
+      maximumAge:0
+    }
+
+  );
+
+}
+
+
+/* =========================
+   محاسبه و نمایش
+========================= */
+
+function calculate(lat,lon,accuracy){
+
+  const now = new Date();
+
+  const t =
+    sunTimes(
+      now,
+      lat,
+      lon
+    );
+
+
+  $("dateDisplay").textContent =
+    persianDate(now);
+
+
+  $("hijriDisplay").textContent =
+    "قمری: "+hijri(now);
+
+
+  $("locationDisplay").textContent =
+    "📍 "+
+    lat.toFixed(5)+
+    "° , "+
+    lon.toFixed(5)+
+    "°";
+
+
+  if(
+    Number.isFinite(accuracy)
+  ){
+
+    $("locationStatus").textContent =
+      "دقت تقریبی GPS: "+
+      Math.round(accuracy)+
+      " متر";
+
+  }else{
+
+    $("locationStatus").textContent =
+      "موقعیت واقعی دستگاه";
+
+  }
+
+
+  [
+    "fajr",
+    "sunrise",
+    "dhuhr",
+    "asr",
+    "sunset",
+    "maghrib",
+    "isha"
+  ].forEach(key=>{
+
+    $(key).textContent =
+      fmt(t[key]);
+
+  });
+
+
+  /* نیمه شب */
+
+  const tomorrow =
+    new Date(now);
+
+  tomorrow.setDate(
+    now.getDate()+1
+  );
+
+
+  const next =
+    sunTimes(
+      tomorrow,
+      lat,
+      lon
+    );
+
+
+  if(
+    t.sunset !== null &&
+    next.fajr !== null
+  ){
+
+    let night =
+      norm(next.fajr)-
+      norm(t.sunset);
+
+    if(night<=0)
+      night+=1440;
+
+
+    $("midnight").textContent =
+      fmt(
+        t.sunset+
+        night/2
+      );
+
+
+    $("lastThird").textContent =
+      fmt(
+        t.sunset+
+        night*2/3
+      );
+
+  }else{
+
+    $("midnight").textContent="—";
+    $("lastThird").textContent="—";
+
+  }
+
+
+  $("ishraq").textContent =
+    fmt(
+      add(t.sunrise,15)
+    );
+
+
+  $("chast").textContent =
+    fmt(
+      add(t.sunrise,60)
+    );
+
+
+  /* نزدیک‌ترین زمان */
+
+  const nowMin =
+    now.getHours()*60+
+    now.getMinutes()+
+    now.getSeconds()/60;
+
+
+  let closest = null;
+
+  let diffBest = Infinity;
+
+
+  Object.keys(t).forEach(key=>{
+
+    const value = t[key];
+
+    if(value === null)
+      return;
+
+
+    let diff =
+      Math.abs(
+        norm(value)-nowMin
+      );
+
+
+    if(diff>720)
+      diff=1440-diff;
+
+
+    if(diff<diffBest){
+
+      diffBest=diff;
+      closest=key;
+
+    }
+
+  });
+
+
+  document
+    .querySelectorAll(".time-card")
+    .forEach(card=>{
+
+      card.classList.remove("highlight");
+
+      const tm =
+        card.querySelector(".time");
+
+      if(tm)
+        tm.classList.remove(
+          "highlight-text"
+        );
+
+    });
+
+
+  if(closest){
+
+    const element =
+      $(closest);
+
+    if(element){
+
+      const card =
+        element.closest(
+          ".time-card"
+        );
+
+      if(card)
+        card.classList.add(
+          "highlight"
+        );
+
+      element.classList.add(
+        "highlight-text"
+      );
+
+    }
+
+  }
+
+
+  loading.style.display = "none";
+
+  errorBox.classList.remove("show");
+
+  prayerData.style.display = "block";
+
+}
+
+
+/* =========================
+   بروزرسانی
+========================= */
+
+function updateLocation(){
+
+  if(!navigator.geolocation)
+    return;
+
+
+  navigator.geolocation.getCurrentPosition(
+
+    function(pos){
+
+      const lat =
+        Number(pos.coords.latitude);
+
+      const lon =
+        Number(pos.coords.longitude);
+
+
+      if(
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lon)
+      )
+        return;
+
+
+      position = {
+        lat,
+        lon,
+        accuracy:
+          Number(pos.coords.accuracy)
+      };
+
+
+      calculate(
+        lat,
+        lon,
+        pos.coords.accuracy
+      );
+
+    },
+
+    function(error){
+
+      
+
+
+      /*
+       اینجا صفحه را خراب نمی‌کنیم.
+       اگر قبلاً موقعیت داشتیم،
+       همان موقعیت قبلی باقی می‌ماند.
+      */
+
+    },
+
+    {
+      enableHighAccuracy:true,
+      timeout:15000,
+      maximumAge:60000
+    }
+
+  );
+
+}
+
+
+/* =========================
+   شروع
+========================= */
+
+window.requestLocation =
+  requestLocation;
+
+
+/* =========================
+   جایگزین تهران (وقتی GPS در دسترس نیست)
+========================= */
+
+const TEHRAN = { lat:35.6892, lon:51.3890 };
+
+function useTehranFallback(){
+
+  loading.style.display = "none";
+
+  errorBox.classList.remove("show");
+
+  calculate(
+    TEHRAN.lat,
+    TEHRAN.lon,
+    null
+  );
+
+  const loc =
+    document.getElementById("locationDisplay");
+
+  if(loc)
+    loc.textContent =
+      "📍 تهران (موقعیت پیش‌فرض)";
+
+  const st =
+    document.getElementById("locationStatus");
+
+  if(st)
+    st.textContent =
+      "GPS در دسترس نبود؛ اوقات شرعی تهران نمایش داده می‌شود.";
+
+  showToast("موقعیت تهران استفاده شد");
+}
+
+["fallbackBtn","fallbackBtn2"].forEach(function(id){
+
+  const btn = document.getElementById(id);
+
+  if(btn)
+    btn.addEventListener("click", useTehranFallback);
+
+});
+
+/* اگر بعد از ۱۰ ثانیه پاسخی نرسید، دکمه جایگزین را نشان بده */
+
+setTimeout(function(){
+
+  if(
+    loading.style.display !== "none" &&
+    !errorBox.classList.contains("show")
+  ){
+
+    const btn = document.getElementById("fallbackBtn");
+
+    if(btn) btn.style.display = "inline-block";
+
+    loadingText.textContent =
+      "موقعیت مکانی هنوز دریافت نشده است.";
+
+  }
+
+}, 10000);
+
+
+/*
+  شروع خودکار
+*/
+
+requestLocation();
+
+
+/*
+  هر 10 دقیقه موقعیت را بررسی کن
+*/
+
+setInterval(
+  updateLocation,
+  10*60*1000
+);
+
+
+/*
+  وقتی کاربر به برنامه برمی‌گردد
+*/
+
+document.addEventListener(
+  "visibilitychange",
+  function(){
+
+    if(!document.hidden){
+
+      if(position){
+
+        calculate(
+          position.lat,
+          position.lon,
+          position.accuracy
+        );
+
+        updateLocation();
+
+      }else{
+
+        requestLocation();
+
+      }
+
+    }
+
+  }
+);
+
+
+})();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

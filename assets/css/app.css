@@ -1,0 +1,866 @@
+/* =========================================================
+   TOOLS APP — GLOBAL DESIGN SYSTEM
+   Theme-safe foundation shared by every tool page.
+   Page CSS remains responsible for tool-specific visuals.
+========================================================= */
+
+:root{
+  --bg: #f2fbfa;
+  --surface: #ffffff;
+  --surface-2: #e8f6f4;
+  --primary: #087f8c;
+  --primary-strong: #075b65;
+  --primary-soft: #dff5f2;
+  --text: #17343a;
+  --text-soft: #456168;
+  --muted: #71878d;
+  --line: #d7e9e8;
+  --danger: #d9534f;
+  --success: #2aa876;
+  --warning: #c98a00;
+  --shadow: 0 4px 18px rgba(5,85,94,.08);
+  --app-max-width: 100%;
+  --radius: 16px;
+  color-scheme: light;
+}
+
+html,
+body{
+  width:100%;
+  min-height:100%;
+  margin:0;
+  padding:0;
+}
+
+html{
+  background:var(--bg);
+  color:var(--text);
+  scroll-behavior:auto;
+  background-color:var(--bg);
+  height:auto;
+  min-height:var(--app-height, 100dvh);
+}
+
+body{
+  min-height:var(--app-height, 100dvh);
+  background:var(--bg);
+  background-color:var(--bg);
+  color:var(--text);
+  overflow-x:hidden;
+  transition:background-color .25s ease,color .25s ease;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+
+body.dark{
+  --bg:#071a1f;
+  --surface:#0c252b;
+  --surface-2:#12343b;
+  --primary:#35b9bd;
+  --primary-strong:#70d7da;
+  --primary-soft:#153f45;
+  --text:#e8f8f7;
+  --text-soft:#c2dddd;
+  --muted:#89a7ab;
+  --line:#21434a;
+  --shadow:0 6px 24px rgba(0,0,0,.30);
+  --danger:#ff716b;
+  --success:#49c88e;
+  --warning:#f2c50e;
+  color-scheme:dark;
+}
+
+*,
+*::before,
+*::after{
+  box-sizing:border-box;
+}
+
+button,
+input,
+textarea,
+select{
+  font:inherit;
+}
+
+button{
+  -webkit-tap-highlight-color:transparent;
+}
+
+a{
+  color:var(--primary);
+}
+
+.app{
+  width:100%;
+  max-width:var(--app-max-width);
+  min-height:var(--app-height, 100dvh);
+  margin:0 auto;
+  position:relative;
+  overflow:visible;
+  background:var(--bg);
+  background-color:var(--bg);
+  color:var(--text);
+  transition:background-color .25s ease,color .25s ease,box-shadow .25s ease;
+}
+
+/* Shared settings UI */
+.settings-overlay{
+  color:var(--text);
+}
+
+.settings-panel,
+.settings-content,
+.settings-box{
+  background:var(--surface);
+  color:var(--text);
+  border-color:var(--line);
+}
+
+.setting-row{
+  border-color:var(--line);
+}
+
+.setting-text strong,
+.settings-title{
+  color:var(--text);
+}
+
+.setting-text span{
+  color:var(--muted);
+}
+
+/* Shared form controls: only when a page hasn't provided a stronger design. */
+.app input,
+.app textarea,
+.app select{
+  color:var(--text);
+  caret-color:var(--primary);
+}
+
+.app input::placeholder,
+.app textarea::placeholder{
+  color:var(--muted);
+  opacity:1;
+}
+
+.app input:focus,
+.app textarea:focus,
+.app select:focus{
+  outline:none;
+  border-color:var(--primary);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 16%,transparent);
+}
+
+/* Common utility surfaces */
+.app .card,
+.app .box,
+.app .panel,
+.app .content-box,
+.app .info-card,
+.app .result-card,
+.app .empty-state{
+  border-color:var(--line);
+}
+
+/* Theme-aware scrollbars */
+*{
+  scrollbar-width:thin;
+  scrollbar-color:var(--primary) var(--bg);
+}
+
+*::-webkit-scrollbar{
+  width:8px;
+  height:8px;
+}
+*::-webkit-scrollbar-track{
+  background:var(--bg);
+}
+*::-webkit-scrollbar-thumb{
+  background:var(--primary);
+  border-radius:999px;
+  border:2px solid var(--bg);
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion:reduce){
+  *,
+  *::before,
+  *::after{
+    scroll-behavior:auto !important;
+    transition-duration:0.01ms !important;
+    animation-duration:0.01ms !important;
+    animation-iteration-count:1 !important;
+  }
+}
+
+@media (min-width:600px){
+  body{
+    padding:20px 0;
+  }
+
+  .app{
+    min-height:calc(100vh - 40px);
+    border-radius:24px;
+    overflow:visible;
+    box-shadow:0 15px 60px rgba(0,0,0,.12);
+  }
+
+  body.dark .app{
+    box-shadow:0 15px 60px rgba(0,0,0,.48);
+  }
+}
+
+/* Theme transition overlay is intentionally subtle. */
+body.theme-changing::after{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:9999;
+  pointer-events:none;
+  background:radial-gradient(
+    circle at var(--theme-x,50%) var(--theme-y,50%),
+    rgba(53,185,189,.18),
+    transparent 55%
+  );
+  animation:themeFade .42s ease-out forwards;
+}
+
+@keyframes themeFade{
+  from{opacity:1}
+  to{opacity:0}
+}
+
+
+/* =========================================================
+   GLOBAL CARD / TEXT READABILITY
+========================================================= */
+
+body.dark{
+  color:var(--text);
+}
+
+.app,
+.app .content,
+.app .screen{
+  color:var(--text);
+}
+
+/* Hard-coded white cards become theme surfaces. */
+body.dark .app [style*="background:white"],
+body.dark .app [style*="background: white"],
+body.dark .app [style*="background:#fff"],
+body.dark .app [style*="background: #fff"]{
+  background:var(--surface) !important;
+  color:var(--text) !important;
+}
+
+body.dark .app .card,
+body.dark .app .box,
+body.dark .app .panel,
+body.dark .app .content-box,
+body.dark .app .info-card,
+body.dark .app .info-box,
+body.dark .app .result-card,
+body.dark .app .result-box,
+body.dark .app .input-card,
+body.dark .app .list-card,
+body.dark .app .display-box,
+body.dark .app .history-box,
+body.dark .app .password-box,
+body.dark .app .text-area-box,
+body.dark .app .weather-card,
+body.dark .app .time-card,
+body.dark .app .game-info,
+body.dark .app .color-info,
+body.dark .app .surah-item,
+body.dark .app .surah-header,
+body.dark .app .verse,
+body.dark .app .header-card,
+body.dark .app .extra-times,
+body.dark .app .eye-chart,
+body.dark .app .keyboard,
+body.dark .app .forecast-item,
+body.dark .app .detail-item,
+body.dark .app .detail-panel{
+  background:var(--surface);
+  color:var(--text);
+  border-color:var(--line);
+}
+
+body.dark .app .label,
+body.dark .app .muted,
+body.dark .app .hint,
+body.dark .app .meta,
+body.dark .app .sub,
+body.dark .app small{
+  color:var(--muted);
+}
+
+/* Keep headers / primary bars readable (white on teal). */
+.top-bar,
+.top-header,
+.home-hero{
+  color:#fff;
+}
+
+.top-bar h1,
+.top-header,
+.brand-name,
+.brand-sub{
+  color:inherit;
+}
+
+body.dark .app .tool-card{
+  background:var(--surface);
+  color:var(--text);
+  border-color:var(--line);
+}
+body.dark .app .tool-title{
+  color:var(--text);
+}
+body.dark .app .tool-file{
+  color:var(--muted);
+}
+
+
+
+/* =========================================================
+   TOAST (oval message at the bottom) — always readable
+========================================================= */
+.toast{
+  background:#17343a !important;
+  color:#ffffff !important;
+  text-shadow:none !important;
+}
+body.dark .toast{
+  background:#10282e !important;
+  color:#ffffff !important;
+}
+
+/* Do not force header small-print to muted gray. */
+body.dark .top-bar small,
+body.dark .top-header small,
+body.dark .home-hero small,
+body.dark .brand-sub{
+  color:rgba(255,255,255,.78) !important;
+}
+
+/* Primary action buttons keep white label on colored fill. */
+body.dark .btn-start,
+body.dark .btn-reset,
+body.dark .btn-lap,
+body.dark .btn-play,
+body.dark .btn-cut,
+body.dark .btn-add,
+body.dark .cam-btn.start,
+body.dark .cam-btn.stop,
+body.dark .cam-btn.upload,
+body.dark .btn-clear{
+  color:#ffffff !important;
+}
+
+body.dark .btn-pause,
+body.dark .btn-preview{
+  color:#17343a !important;
+}
+
+
+/* =========================================================
+   FLUID TYPE SCALE
+   Root size follows screen width. Child sizes use rem/% of this.
+========================================================= */
+html{
+  font-size:4.3vw;
+}
+@media (min-width:430px){
+  html{ font-size:3.8vw; }
+}
+@media (min-width:520px){
+  html{ font-size:112.5%; }
+}
+
+body,
+.app{
+  font-size:100%;
+}
+
+/* Keep the app column flexible on every device */
+:root{
+  --app-max-width:100%;
+}
+@media (min-width:520px){
+  :root{
+    --app-max-width:32.5rem;
+  }
+}
+
+
+.app-dialog-overlay{
+  position:fixed;inset:0;z-index:4000;display:flex;align-items:center;justify-content:center;
+  padding:1.2rem;background:rgba(7,26,31,.55);opacity:0;visibility:hidden;
+  transition:opacity .2s ease,visibility .2s ease;
+}
+.app-dialog-overlay.open{opacity:1;visibility:visible}
+.app-dialog{
+  width:min(22rem,100%);background:var(--surface,#fff);color:var(--text,#17343a);
+  border:1px solid var(--line,#d7e9e8);border-radius:1.3rem;padding:1.15rem 1.1rem 1rem;
+  box-shadow:0 18px 50px rgba(0,0,0,.22);
+}
+.app-dialog-title{font-weight:900;font-size:1.05rem;margin-bottom:.45rem}
+.app-dialog-text{line-height:1.9;color:var(--muted,#71878d);font-size:.95rem;white-space:pre-wrap}
+.app-dialog-field{margin-top:.75rem}
+.app-dialog-field input{
+  width:100%;border:1px solid var(--line,#d7e9e8);background:var(--surface-2,#e8f6f4);
+  color:var(--text);border-radius:.8rem;padding:.7rem .8rem;
+}
+.app-dialog-actions{display:flex;gap:.55rem;margin-top:1rem}
+.app-dialog-btn{flex:1;border:0;border-radius:.85rem;padding:.75rem .5rem;font-weight:800;cursor:pointer;font:inherit}
+.app-dialog-btn.main{background:var(--primary,#087f8c);color:#fff}
+.app-dialog-btn.ghost{background:transparent;color:var(--text,#17343a);border:1px solid var(--line,#d7e9e8)}
+body.dark .app-dialog{background:#0c252b;color:#e8f8f7;border-color:#21434a}
+body.dark .app-dialog-text{color:#b7c9cd}
+body.dark .app-dialog-field input{background:#12343b;color:#e8f8f7;border-color:#21434a}
+
+
+/* =========================================================
+   MUSIC MINI PLAYER
+========================================================= */
+
+.music-mini{
+  position:fixed;
+  right:1rem;
+  bottom:1rem;
+  z-index:3500;
+
+  width:3.3rem;
+  height:3.3rem;
+
+  pointer-events:none;
+}
+
+/* دکمه اصلی 🎵 */
+.music-mini-button{
+  position:absolute;
+  right:0;
+  bottom:0;
+
+  width:3.3rem;
+  height:3.3rem;
+
+  border:1px solid var(--line);
+  border-radius:50%;
+
+  background:var(--surface);
+  color:var(--text);
+
+  box-shadow:0 8px 25px rgba(0,0,0,.15);
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+
+  cursor:pointer;
+  pointer-events:auto;
+
+  padding:0;
+  margin:0;
+
+  transition:
+    transform .2s ease,
+    background-color .2s ease,
+    box-shadow .2s ease;
+}
+
+.music-mini-button:hover{
+  transform:scale(1.06);
+}
+
+.music-mini-button:active{
+  transform:scale(.94);
+}
+
+.music-mini-icon{
+  font-size:1.35rem;
+  line-height:1;
+}
+
+/* =========================================================
+   SLIDE PANEL
+========================================================= */
+
+.music-player-panel{
+  position:absolute;
+  right:0;
+  bottom:3.9rem;
+
+  width:15rem;
+
+  padding:.85rem;
+
+  border-radius:1.2rem;
+
+  background:var(--surface);
+  border:1px solid var(--line);
+
+  box-shadow:0 15px 40px rgba(0,0,0,.18);
+
+  opacity:0;
+  visibility:hidden;
+
+  transform:
+    translateY(.8rem)
+    scale(.96);
+
+  transform-origin:bottom right;
+
+  transition:
+    opacity .22s ease,
+    transform .22s ease,
+    visibility .22s ease;
+
+  pointer-events:none;
+}
+
+/* باز شدن پنل */
+.music-mini.expanded .music-player-panel{
+  opacity:1;
+  visibility:visible;
+
+  transform:
+    translateY(0)
+    scale(1);
+
+  pointer-events:auto;
+}
+
+/* =========================================================
+   MUSIC INFO
+========================================================= */
+
+.music-player-title{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+
+  gap:.15rem;
+
+  margin-bottom:.7rem;
+
+  text-align:center;
+}
+
+.music-player-title span{
+  font-weight:900;
+  color:var(--text);
+  font-size:.95rem;
+}
+
+.music-player-title small{
+  color:var(--muted);
+  font-size:.75rem;
+}
+
+/* =========================================================
+   CONTROLS
+========================================================= */
+
+.music-player-controls{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+
+  gap:.55rem;
+}
+
+.music-control{
+  width:2.65rem;
+  height:2.65rem;
+
+  border:1px solid var(--line);
+  border-radius:50%;
+
+  background:var(--surface-2);
+  color:var(--text);
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+
+  padding:0;
+  margin:0;
+
+  cursor:pointer;
+
+  font-size:1rem;
+
+  transition:
+    transform .15s ease,
+    background-color .15s ease;
+}
+
+.music-control:hover{
+  background:var(--primary-soft);
+  transform:scale(1.06);
+}
+
+.music-control:active{
+  transform:scale(.92);
+}
+
+/* Play / Pause */
+.music-control.music-play{
+  width:3.1rem;
+  height:3.1rem;
+
+  background:var(--primary);
+  color:#fff;
+
+  border-color:var(--primary);
+
+  font-size:1.1rem;
+}
+
+.music-control.music-play:hover{
+  background:var(--primary-strong);
+}
+
+/* Dark mode */
+body.dark .music-mini-button{
+  box-shadow:0 10px 30px rgba(0,0,0,.4);
+}
+
+body.dark .music-player-panel{
+  box-shadow:0 15px 45px rgba(0,0,0,.5);
+}
+
+/* Mobile */
+@media (max-width:430px){
+
+  .music-mini{
+    right:.75rem;
+    bottom:.75rem;
+
+    width:3.1rem;
+    height:3.1rem;
+  }
+
+  .music-mini-button{
+    width:3.1rem;
+    height:3.1rem;
+  }
+
+  .music-player-panel{
+    width:14rem;
+    bottom:3.7rem;
+  }
+}
+/* =========================================================
+   SHARED THEME LAYER — added for day / night consistency
+========================================================= */
+
+/* theme button inside a page top bar */
+.bar-theme{
+  margin-inline-start:auto;
+  flex:0 0 auto;
+  width:2.3rem;
+  height:2.3rem;
+  display:grid;
+  place-items:center;
+  border:1px solid rgba(255,255,255,.28);
+  border-radius:.75rem;
+  background:rgba(255,255,255,.16);
+  color:inherit;
+  font-size:1rem;
+  line-height:1;
+  cursor:pointer;
+  transition:transform .18s ease, background .18s ease;
+}
+.bar-theme:hover{ background:rgba(255,255,255,.26); }
+.bar-theme:active{ transform:scale(.92); }
+
+/* pages that have no top bar get a floating button */
+.theme-fab{
+  position:fixed;
+  top:calc(0.9rem + env(safe-area-inset-top));
+  left:.9rem;
+  z-index:900;
+  width:2.6rem;
+  height:2.6rem;
+  border:1px solid var(--line);
+  border-radius:.85rem;
+  background:var(--surface);
+  color:var(--text);
+  box-shadow:var(--shadow);
+}
+
+/* ---------- readable action buttons ---------- */
+/* green buttons: white text was below the readable level */
+.btn-start:not(.running),
+.btn-play,
+.btn-start:disabled,
+.btn-play:disabled{
+  color:#04301b !important;
+}
+
+/* yellow buttons: very light blue text was unreadable */
+.btn-result,
+.btn-next{
+  color:#241b00 !important;
+}
+
+/* ---------- dark mode leftovers ---------- */
+body.dark .laps-empty,
+body.dark .item-empty,
+body.dark .empty-state,
+body.dark .history-empty{
+  color:var(--muted) !important;
+}
+
+/* camera overlay label keeps white text in both themes */
+.camera-container .color-name{
+  color:#fff !important;
+}
+
+/* positive values on light cards need more contrast */
+body:not(.dark) .result-row .value.positive{
+  color:#0c7a42 !important;
+}
+
+/* inputs, selects and textareas inside cards keep the theme colors */
+body.dark select,
+body.dark option{
+  background-color:var(--surface-2);
+  color:var(--text);
+}
+
+/* hint texts that stayed dark in the night theme */
+body.dark .placeholder,
+body.dark .empty-state,
+body.dark .hint,
+body.dark .keywords-hint,
+body.dark .fortune-info{
+  color:var(--muted) !important;
+}
+
+/* =========================================================
+   IN-APP KEYBOARD (replaces system soft keyboard)
+========================================================= */
+.app-keyboard{
+  direction:ltr;
+  position:fixed;
+  left:0;
+  right:0;
+  bottom:0;
+  margin:0 auto;
+  max-width:var(--app-max-width,100%);
+  z-index:6000;
+  background:var(--surface);
+  color:var(--text);
+  border-top:1px solid var(--line);
+  padding:.4rem .3rem calc(.5rem + env(safe-area-inset-bottom));
+  box-shadow:0 -10px 30px rgba(0,0,0,.16);
+  transform:translateY(100%);
+  transition:transform .22s ease;
+  display:block;
+}
+.app-keyboard.open{
+  transform:translateY(0);
+}
+.kb-toolbar{
+  direction:ltr;
+  display:flex;
+  gap:.35rem;
+  margin-bottom:.35rem;
+  align-items:center;
+}
+.kb-toolbar .kb-key{
+  flex:0 0 auto;
+  min-width:2.6rem;
+}
+.kb-rows{
+  display:flex;
+  flex-direction:column;
+  gap:.3rem;
+}
+.kb-row{
+  direction:ltr;
+  display:flex;
+  gap:.3rem;
+  justify-content:center;
+}
+.kb-key{
+  flex:1 1 0;
+  min-width:0;
+  height:2.35rem;
+  border:1px solid var(--line);
+  border-radius:.55rem;
+  background:var(--surface-2);
+  color:var(--text);
+  font-size:.95rem;
+  line-height:1;
+  cursor:pointer;
+  display:grid;
+  place-items:center;
+  padding:0 .15rem;
+  user-select:none;
+  -webkit-user-select:none;
+  touch-action:manipulation;
+  transition:transform .1s ease, background-color .1s ease;
+}
+.kb-key:active{
+  transform:scale(.94);
+  background:var(--primary-soft);
+}
+.kb-key.kb-special{
+  background:var(--primary-soft);
+  color:var(--primary-strong);
+  border-color:var(--primary);
+  font-weight:700;
+}
+.kb-key.kb-active{
+  background:var(--primary);
+  color:#fff;
+}
+.kb-key.kb-space{
+  flex:3;
+  font-size:.85rem;
+}
+.kb-key.kb-backspace,
+.kb-key.kb-enter,
+.kb-key.kb-newline,
+.kb-key.kb-hide,
+.kb-key.kb-done,
+.kb-key.kb-mode,
+.kb-key.kb-lang,
+.kb-key.kb-shift{
+  min-width:2.4rem;
+}
+body.kb-open{
+  padding-bottom:17rem;
+}
+.kb-fab{
+  position:fixed;
+  right:.75rem;
+  bottom:1rem;
+  z-index:5900;
+  width:3rem;
+  height:3rem;
+  border-radius:50%;
+  border:1px solid var(--line);
+  background:var(--primary);
+  color:#fff;
+  font-size:1.2rem;
+  line-height:1;
+  box-shadow:0 6px 16px rgba(0,0,0,.25);
+  cursor:pointer;
+  display:grid;
+  place-items:center;
+  touch-action:manipulation;
+}
+body.kb-open .kb-fab{
+  display:none;
+}
+@media (min-width:520px){
+  body.kb-open{ padding-bottom:16rem; }
+}

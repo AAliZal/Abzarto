@@ -1,0 +1,504 @@
+/* ===== AUTO DARK MODE TOKENS (added) ===== */
+:root{
+  --tc1:#e8f7fa;
+  --tc2:#f9fcfe;
+  --tc3:#006d77;
+  --tc4:#0077b6;
+  --tc5:#e0eef2;
+  --tc6:#f8fcfe;
+  --tc7:#003049;
+  --tc8:#8a9cb0;
+  --tc9:#d4eef2;
+  --tc10:#eef3f8;
+  --tc11:#ffd700;
+  --tc12:#8a6d00;
+  --tc13:#ff6b6b;
+  --tc14:#fff;
+  --tc15:#ff9ff3;
+  --tc16:#6b3a6b;
+  --tc17:#54a0ff;
+  --tc18:#5f27cd;
+  --tc19:#1dd1a1;
+  --tc20:#4a6a7a;
+  --tc21:#2ecc71;
+  --tc22:#e74c3c;
+  --tc23:#f1c40f;
+}
+body.dark{
+  --tc1:#0b171b;
+  --tc2:#10242a;
+  --tc3:#0f6972;
+  --tc4:#35b9bd;
+  --tc5:#1e272a;
+  --tc6:#19272e;
+  --tc7:#c3e2f2;
+  --tc8:#1f262e;
+  --tc9:#1c292b;
+  --tc10:#1e242a;
+  --tc11:#f2ce0d;
+  --tc12:#dfb30c;
+  --tc13:#f54747;
+  --tc14:#262626;
+  --tc15:#30172d;
+  --tc16:#9a519a;
+  --tc17:#4794f5;
+  --tc18:#5e23d1;
+  --tc19:#19d5a3;
+  --tc20:#577f93;
+  --tc21:#2ad070;
+  --tc22:#eb4938;
+  --tc23:#f2c50e;
+}
+/* ========================================== */
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    }
+
+    body {
+      background: var(--tc1);
+      min-height: var(--app-height, 100dvh);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0;
+      margin: 0;
+    }
+
+    .app {
+      max-width: 480px;
+      width: 100%;
+      background: var(--tc2);
+      min-height: var(--app-height, 100dvh);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.06);
+    }
+
+    .top-bar {
+      background: var(--tc3);
+      color: white;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 3px 12px rgba(0, 109, 119, 0.25);
+      border-bottom: 2px solid var(--tc4);
+      min-height: 68px;
+    }
+
+    .back-home-btn {
+      background: rgba(255, 255, 255, 0.18);
+      border: none;
+      color: white;
+      font-size: 1.6rem;
+      width: 48px;
+      height: 48px;
+      border-radius: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.2s;
+      flex-shrink: 0;
+      backdrop-filter: blur(4px);
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      text-decoration: none;
+    }
+
+    .back-home-btn:active {
+      background: rgba(255, 255, 255, 0.35);
+      transform: scale(0.94);
+    }
+
+    .back-home-btn i {
+      font-style: normal;
+      font-weight: 300;
+      line-height: 1;
+    }
+
+    .top-bar h1 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      margin: 0;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .top-bar h1 small {
+      font-size: 0.6rem;
+      font-weight: 300;
+      opacity: 0.8;
+      margin-right: 6px;
+    }
+
+    .content {
+      flex: 1;
+      padding: 12px 12px 20px 12px;
+      overflow-y: auto;
+    }
+
+    /* ===== جستجو ===== */
+    .search-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .search-box input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 2px solid var(--tc5);
+      border-radius: 14px;
+      font-size: 0.9rem;
+      background: var(--tc6);
+      outline: none;
+      color: var(--tc7);
+      transition: 0.2s;
+    }
+
+    .search-box input:focus {
+      border-color: var(--tc4);
+      background:var(--surface);
+      box-shadow: 0 0 0 4px rgba(0, 119, 182, 0.08);
+    }
+
+    .search-box input::placeholder {
+      color: var(--tc8);
+    }
+
+    .search-box button {
+      padding: 10px 16px;
+      background: var(--tc3);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      font-size: 0.85rem;
+    }
+
+    .search-box button:active {
+      transform: scale(0.95);
+    }
+
+    /* ===== فیلتر ویتامین ===== */
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .filter-row button {
+      padding: 4px 12px;
+      border: 2px solid var(--tc9);
+      border-radius: 20px;
+      background:var(--surface);
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: var(--tc7);
+      cursor: pointer;
+      transition: 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .filter-row button:active {
+      transform: scale(0.95);
+    }
+
+    .filter-row button.active {
+      background: var(--tc3);
+      color: white;
+      border-color: var(--tc3);
+    }
+
+    /* ===== جدول ===== */
+    .table-container {
+      background:var(--surface);
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--tc9);
+      max-height: 500px;
+      overflow-y: auto;
+    }
+
+    .table-container table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    .table-container thead {
+      background: var(--tc3);
+      color: white;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    .table-container th {
+      padding: 10px 6px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 0.7rem;
+    }
+
+    .table-container td {
+      padding: 8px 6px;
+      text-align: center;
+      border-bottom: 1px solid var(--tc10);
+      color: var(--tc7);
+    }
+
+    .table-container tr:last-child td {
+      border-bottom: none;
+    }
+
+    .table-container .item-name {
+      font-weight: 600;
+      text-align: right;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .table-container .item-name .emoji {
+      font-size: 1.1rem;
+    }
+
+    .table-container .vitamin-badge {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 10px;
+      font-size: 0.55rem;
+      font-weight: 700;
+      margin: 1px 2px;
+    }
+
+    .vitamin-badge.a { background: var(--tc11); color: var(--tc12); }
+    .vitamin-badge.b { background: var(--tc13); color: var(--tc14); }
+    .vitamin-badge.c { background: var(--tc15); color: var(--tc16); }
+    .vitamin-badge.d { background: var(--tc17); color: var(--tc14); }
+    .vitamin-badge.e { background: var(--tc18); color: var(--tc14); }
+    .vitamin-badge.k { background: var(--tc19); color: var(--tc14); }
+    .vitamin-badge.other { background: var(--tc1); color: var(--tc20); }
+
+    .calorie-bar {
+      display: inline-block;
+      height: 6px;
+      border-radius: 4px;
+      background: var(--tc21);
+      min-width: 10px;
+      margin-right: 4px;
+    }
+
+    .calorie-bar.bg-red { background: var(--tc22); }
+    .calorie-bar.bg-yellow { background: var(--tc23); }
+
+    .empty-state {
+      text-align: center;
+      padding: 30px 20px;
+      color: var(--tc8);
+      font-size: 0.85rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--tc7);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 60px;
+      font-weight: 500;
+      font-size: 0.85rem;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+      z-index: 100;
+      display: none;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .toast.show {
+      display: block;
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+      0% { opacity: 0; transform: translateX(-50%) translateY(20px); }
+      100% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+
+    @media (max-width: 480px) {
+      .top-bar h1 { font-size: 0.95rem; }
+      .table-container { font-size: 0.7rem; }
+      .table-container th { font-size: 0.6rem; padding: 6px 3px; }
+      .table-container td { padding: 5px 3px; }
+      .filter-row button { font-size: 0.55rem; padding: 3px 8px; }
+    }
+
+    @media (max-width: 380px) {
+      .top-bar { padding: 10px 14px; min-height: 60px; }
+      .back-home-btn { width: 42px; height: 42px; font-size: 1.4rem; }
+      .table-container { font-size: 0.6rem; }
+      .table-container th { padding: 4px 2px; }
+      .table-container td { padding: 4px 2px; }
+    }
+
+    .table-container::-webkit-scrollbar {
+      width: 3px;
+    }
+    .table-container::-webkit-scrollbar-track {
+      background: var(--tc1);
+    }
+    .table-container::-webkit-scrollbar-thumb {
+      background: var(--tc4);
+      border-radius: 20px;
+    }
+
+/* =========================================================
+   THEME FIX — readable cards in light and dark
+   Uses the shared tokens from app.css (--bg, --surface, --text…)
+========================================================= */
+
+body{
+  background:var(--bg, var(--tc1, #f2fbfa));
+  color:var(--text, #17343a);
+}
+
+.app{
+  color:var(--text, #17343a);
+}
+
+body.dark .app{
+  box-shadow:0 10px 45px rgba(0,0,0,.34);
+}
+
+body.dark .content,
+body.dark .section{
+  color:var(--text);
+}
+
+body.dark input,
+body.dark textarea,
+body.dark select{
+  color:var(--text);
+  caret-color:var(--primary);
+  background-color:var(--surface-2);
+  border-color:var(--line);
+}
+
+body.dark input::placeholder,
+body.dark textarea::placeholder{
+  color:var(--muted);
+  opacity:1;
+}
+
+body.dark .card,
+body.dark .box,
+body.dark .panel,
+body.dark .content-box,
+body.dark .info-card,
+body.dark .info-box,
+body.dark .result-card,
+body.dark .result-item,
+body.dark .result-row,
+body.dark .result-display,
+body.dark .display-box,
+body.dark .display-value,
+body.dark .text-display,
+body.dark .text-area-box,
+body.dark .history-box,
+body.dark .history-item,
+body.dark .input-card,
+body.dark .list-card,
+body.dark .list-item,
+body.dark .detail-item,
+body.dark .detail-panel,
+body.dark .info-row,
+body.dark .status-item,
+body.dark .empty-state,
+body.dark .no-result,
+body.dark .error-box,
+body.dark .header-card,
+body.dark .game-info,
+body.dark .color-info,
+body.dark .weather-card,
+body.dark .time-card,
+body.dark .forecast-item,
+body.dark .surah-item,
+body.dark .surah-header,
+body.dark .verse,
+body.dark .keyboard,
+body.dark .password-box,
+body.dark .file-info,
+body.dark .eye-chart,
+body.dark .distance-warning,
+body.dark .note,
+body.dark .stat-item,
+body.dark .number-item,
+body.dark .violation-item,
+body.dark .fine-item,
+body.dark .drug-item,
+body.dark .option-item,
+body.dark .lap-item,
+body.dark .accordion-item,
+body.dark .extra-times,
+body.dark .extra-item{
+  background-color:var(--surface);
+  color:var(--text);
+  border-color:var(--line);
+}
+
+body.dark .label,
+body.dark .r-label,
+body.dark .meta,
+body.dark .desc,
+body.dark .info-text,
+body.dark .size-label,
+body.dark .note,
+body.dark .e-label,
+body.dark .forecast-title,
+body.dark .history-empty,
+body.dark .empty-state,
+body.dark .loading,
+body.dark .translation,
+body.dark .s-en,
+body.dark .s-meta{
+  color:var(--muted);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible{
+  outline:3px solid color-mix(in srgb,var(--primary) 45%,transparent);
+  outline-offset:2px;
+}
+
+body.dark canvas,
+body.dark img,
+body.dark video,
+body.dark .map-image,
+body.dark .map-wrapper{
+  color-scheme:normal;
+}

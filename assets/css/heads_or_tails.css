@@ -1,0 +1,577 @@
+/* ===== AUTO DARK MODE TOKENS (added) ===== */
+:root{
+  --tc1:#e8f7fa;
+  --tc2:#f9fcfe;
+  --tc3:#006d77;
+  --tc4:#0077b6;
+  --tc5:#f1c40f;
+  --tc6:#f39c12;
+  --tc7:#8a6d00;
+  --tc8:#bdc3c7;
+  --tc9:#7f8c8d;
+  --tc10:#2c3e50;
+  --tc11:#4a6a7a;
+  --tc12:#d4eef2;
+  --tc13:#003049;
+  --tc14:#2ecc71;
+  --tc15:#e74c3c;
+  --tc16:#004d55;
+  --tc17:#c0392b;
+}
+body.dark{
+  --tc1:#0b171b;
+  --tc2:#10242a;
+  --tc3:#0f6972;
+  --tc4:#35b9bd;
+  --tc5:#f2c50e;
+  --tc6:#f39c12;
+  --tc7:#dfb30c;
+  --tc8:#232729;
+  --tc9:#242828;
+  --tc10:#c8d1da;
+  --tc11:#577f93;
+  --tc12:#1c292b;
+  --tc13:#c3e2f2;
+  --tc14:#2ad070;
+  --tc15:#eb4938;
+  --tc16:#b9ebf0;
+  --tc17:#c43627;
+}
+/* ========================================== */
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    }
+
+    body {
+      background: var(--tc1);
+      min-height: var(--app-height, 100dvh);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0;
+      margin: 0;
+    }
+
+    .app {
+      max-width: 480px;
+      width: 100%;
+      background: var(--tc2);
+      min-height: var(--app-height, 100dvh);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.06);
+    }
+
+    .top-bar {
+      background: var(--tc3);
+      color: white;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 3px 12px rgba(0, 109, 119, 0.25);
+      border-bottom: 2px solid var(--tc4);
+      min-height: 68px;
+    }
+
+    .back-home-btn {
+      background: rgba(255, 255, 255, 0.18);
+      border: none;
+      color: white;
+      font-size: 1.6rem;
+      width: 48px;
+      height: 48px;
+      border-radius: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.2s;
+      flex-shrink: 0;
+      backdrop-filter: blur(4px);
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      text-decoration: none;
+    }
+
+    .back-home-btn:active {
+      background: rgba(255, 255, 255, 0.35);
+      transform: scale(0.94);
+    }
+
+    .back-home-btn i {
+      font-style: normal;
+      font-weight: 300;
+      line-height: 1;
+    }
+
+    .top-bar h1 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      margin: 0;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .top-bar h1 small {
+      font-size: 0.6rem;
+      font-weight: 300;
+      opacity: 0.8;
+      margin-right: 6px;
+    }
+
+    .content {
+      flex: 1;
+      padding: 16px 16px 30px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ===== سکه ===== */
+    .coin-container {
+      width: 200px;
+      height: 200px;
+      margin: 0 auto 20px auto;
+      perspective: 600px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .coin {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transition: transform 0.45s ease;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+    }
+
+    .coin.show-heads {
+      transform: rotateY(0deg);
+    }
+
+    .coin.show-tails {
+      transform: rotateY(180deg);
+    }
+
+    .coin.flipping {
+      animation: flipCoin 0.8s ease;
+    }
+
+    @keyframes flipCoin {
+      0% { transform: rotateY(0deg) scale(1); }
+      25% { transform: rotateY(360deg) scale(1.05); }
+      50% { transform: rotateY(720deg) scale(1.1); }
+      75% { transform: rotateY(1080deg) scale(1.05); }
+      100% { transform: rotateY(1440deg) scale(1); }
+    }
+
+    .coin .side {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 4rem;
+      font-weight: 700;
+      color: white;
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.15);
+      border: 4px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .coin .side.heads {
+      background: radial-gradient(ellipse at center, var(--tc5) 0%, var(--tc6) 100%);
+      color: var(--tc7);
+      transform: rotateY(0deg);
+    }
+
+    .coin .side.tails {
+      background: radial-gradient(ellipse at center, var(--tc8) 0%, var(--tc9) 100%);
+      color: var(--tc10);
+      transform: rotateY(180deg);
+    }
+
+    .coin .side .icon {
+      font-size: 5rem;
+      display: block;
+    }
+
+    .coin .side .label {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-top: 4px;
+      display: block;
+    }
+
+    /* ===== نتیجه ===== */
+    .result-display {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .result-display .value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--tc3);
+    }
+
+    .result-display .sub {
+      font-size: 0.85rem;
+      color: var(--tc11);
+    }
+
+    /* ===== حدس ===== */
+    .guess-section {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .guess-section button {
+      padding: 10px 24px;
+      border: 2px solid var(--tc12);
+      border-radius: 16px;
+      background:var(--surface);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--tc13);
+      cursor: pointer;
+      transition: 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .guess-section button:active {
+      transform: scale(0.95);
+    }
+
+    .guess-section button.active {
+      background: var(--tc3);
+      color: white;
+      border-color: var(--tc3);
+    }
+
+    .guess-section button.correct {
+      background: var(--tc14);
+      color: white;
+      border-color: var(--tc14);
+    }
+
+    .guess-section button.wrong {
+      background: var(--tc15);
+      color: white;
+      border-color: var(--tc15);
+    }
+
+    /* ===== آمار ===== */
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      width: 100%;
+      max-width: 350px;
+      margin-bottom: 12px;
+    }
+
+    .stat-item {
+      background:var(--surface);
+      border-radius: 16px;
+      padding: 10px 8px;
+      text-align: center;
+      border: 1px solid var(--tc12);
+    }
+
+    .stat-item .number {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--tc3);
+    }
+
+    .stat-item .label {
+      font-size: 0.6rem;
+      color: var(--tc11);
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      max-width: 350px;
+    }
+
+    .controls button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 16px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .controls button:active {
+      transform: scale(0.95);
+    }
+
+    .btn-flip {
+      background: var(--tc3);
+      color: white;
+      box-shadow: 0 4px 16px rgba(0, 109, 119, 0.25);
+    }
+    .btn-flip:active { background: var(--tc16); }
+    .btn-flip:disabled { opacity: 0.6; cursor: not-allowed; transform: none !important; }
+
+    .btn-reset {
+      background: var(--tc15);
+      color: white;
+    }
+    .btn-reset:active { background: var(--tc17); }
+
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--tc13);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 60px;
+      font-weight: 500;
+      font-size: 0.85rem;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+      z-index: 100;
+      display: none;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .toast.show {
+      display: block;
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+      0% { opacity: 0; transform: translateX(-50%) translateY(20px); }
+      100% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+
+    @media (max-width: 480px) {
+      .top-bar h1 { font-size: 0.95rem; }
+      .coin-container { width: 150px; height: 150px; }
+      .coin .side .icon { font-size: 3.5rem; }
+      .coin .side .label { font-size: 1rem; }
+      .result-display .value { font-size: 1.6rem; }
+      .guess-section button { padding: 8px 16px; font-size: 0.85rem; }
+      .stat-item .number { font-size: 1.2rem; }
+    }
+
+    @media (max-width: 380px) {
+      .top-bar { padding: 10px 14px; min-height: 60px; }
+      .back-home-btn { width: 42px; height: 42px; font-size: 1.4rem; }
+      .coin-container { width: 120px; height: 120px; }
+      .coin .side .icon { font-size: 2.8rem; }
+      .coin .side .label { font-size: 0.8rem; }
+    }
+
+/* =========================================================
+   THEME FIX — readable cards in light and dark
+   Uses the shared tokens from app.css (--bg, --surface, --text…)
+========================================================= */
+
+body{
+  background:var(--bg, var(--tc1, #f2fbfa));
+  color:var(--text, #17343a);
+}
+
+.app{
+  color:var(--text, #17343a);
+}
+
+body.dark .app{
+  box-shadow:0 10px 45px rgba(0,0,0,.34);
+}
+
+body.dark .content,
+body.dark .section{
+  color:var(--text);
+}
+
+body.dark input,
+body.dark textarea,
+body.dark select{
+  color:var(--text);
+  caret-color:var(--primary);
+  background-color:var(--surface-2);
+  border-color:var(--line);
+}
+
+body.dark input::placeholder,
+body.dark textarea::placeholder{
+  color:var(--muted);
+  opacity:1;
+}
+
+body.dark .card,
+body.dark .box,
+body.dark .panel,
+body.dark .content-box,
+body.dark .info-card,
+body.dark .info-box,
+body.dark .result-card,
+body.dark .result-item,
+body.dark .result-row,
+body.dark .result-display,
+body.dark .display-box,
+body.dark .display-value,
+body.dark .text-display,
+body.dark .text-area-box,
+body.dark .history-box,
+body.dark .history-item,
+body.dark .input-card,
+body.dark .list-card,
+body.dark .list-item,
+body.dark .detail-item,
+body.dark .detail-panel,
+body.dark .info-row,
+body.dark .status-item,
+body.dark .empty-state,
+body.dark .no-result,
+body.dark .error-box,
+body.dark .header-card,
+body.dark .game-info,
+body.dark .color-info,
+body.dark .weather-card,
+body.dark .time-card,
+body.dark .forecast-item,
+body.dark .surah-item,
+body.dark .surah-header,
+body.dark .verse,
+body.dark .keyboard,
+body.dark .password-box,
+body.dark .file-info,
+body.dark .eye-chart,
+body.dark .distance-warning,
+body.dark .note,
+body.dark .stat-item,
+body.dark .number-item,
+body.dark .violation-item,
+body.dark .fine-item,
+body.dark .drug-item,
+body.dark .option-item,
+body.dark .lap-item,
+body.dark .accordion-item,
+body.dark .extra-times,
+body.dark .extra-item{
+  background-color:var(--surface);
+  color:var(--text);
+  border-color:var(--line);
+}
+
+body.dark .label,
+body.dark .r-label,
+body.dark .meta,
+body.dark .desc,
+body.dark .info-text,
+body.dark .size-label,
+body.dark .note,
+body.dark .e-label,
+body.dark .forecast-title,
+body.dark .history-empty,
+body.dark .empty-state,
+body.dark .loading,
+body.dark .translation,
+body.dark .s-en,
+body.dark .s-meta{
+  color:var(--muted);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible{
+  outline:3px solid color-mix(in srgb,var(--primary) 45%,transparent);
+  outline-offset:2px;
+}
+
+body.dark canvas,
+body.dark img,
+body.dark video,
+body.dark .map-image,
+body.dark .map-wrapper{
+  color-scheme:normal;
+}
+
+/* SPECIFIC FIX coin */
+
+
+.coin .side{
+  color:#17343a !important;
+}
+.coin .side.heads{
+  background:radial-gradient(ellipse at center,#f1c40f 0%,#d68910 100%) !important;
+  color:#5a3b00 !important;
+}
+.coin.show-heads{
+  transform:rotateY(0deg) !important;
+}
+.coin.show-tails{
+  transform:rotateY(180deg) !important;
+}
+.coin.flipping.show-heads,
+.coin.flipping.show-tails{
+  transform:none !important;
+}
+.coin .side.tails{
+  background:radial-gradient(ellipse at center,#eef3f6 0%,#7b8a94 100%) !important;
+  color:#102027 !important;
+  transform:rotateY(180deg);
+  -webkit-transform:rotateY(180deg);
+}
+body.dark .coin .side.heads{
+  background:radial-gradient(ellipse at center,#f2c50e 0%,#b8860b 100%) !important;
+  color:#3a2a00 !important;
+}
+body.dark .coin .side.tails{
+  background:radial-gradient(ellipse at center,#c5d0d6 0%,#6d7b84 100%) !important;
+  color:#102027 !important;
+}
+.coin .side .label,
+.coin .side .icon{
+  color:inherit !important;
+}
+body.dark .result-display,
+body.dark .result-display .value,
+body.dark .result-display .sub,
+body.dark .stat-item,
+body.dark .stat-item .number,
+body.dark .guess-section button{
+  color:var(--text);
+}
+body.dark .stat-item .label,
+body.dark .result-display .sub{
+  color:var(--muted) !important;
+}

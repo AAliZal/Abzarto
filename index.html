@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a8f9c">
+<title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="assets/images/logo.png">
+<link rel="stylesheet" href="assets/css/app.css">
+<link rel="stylesheet" href="assets/css/index.css">
+</head>
+
+<body>
+<script>
+(function () {
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+<div class="app">
+
+  <!-- ================= HEADER ================= -->
+  <header class="hero">
+
+    <div class="hero-glow hero-glow-1"></div>
+    <div class="hero-glow hero-glow-2"></div>
+
+    <nav class="hero-bar">
+      <div class="brand">
+        <div class="brand-logo"><img src="assets/images/logo.png" alt="لوگوی ابزارتو"></div>
+        <div class="brand-text">
+          <strong>ابزارتو</strong>
+          <span>همه ابزارها در یک‌جا</span>
+        </div>
+      </div>
+
+      <div class="hero-actions">
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="تغییر تم روز و شب" title="حالت روز / شب">
+          <span id="themeIcon">🌙</span>
+        </button>
+        <button type="button" class="icon-btn" id="musicBtn" aria-label="روشن یا خاموش کردن موسیقی" title="موسیقی پس‌زمینه">
+          <span id="musicIcon">🎵</span>
+        </button>
+      </div>
+    </nav>
+
+    <div class="hero-main">
+      <p class="hero-kicker" id="greeting">سلام 👋</p>
+      <h1>هر کاری داری، <span>ابزارش اینجاست</span></h1>
+      <p class="hero-sub">۵۰ ابزار کاربردی؛ از محاسبه و تبدیل تا نقشه، سلامت و سرگرمی.</p>
+
+      <div class="clock-strip">
+        <div class="clock-time" id="clock">۰۰:۰۰</div>
+        <div class="clock-meta">
+          <span id="clockDate">—</span>
+          <span id="clockWeekday">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input id="search" type="search" placeholder="جست‌وجوی ابزار… مثلاً ماشین حساب" autocomplete="off" aria-label="جست‌وجوی ابزار">
+      <button type="button" class="search-clear" id="searchClear" aria-label="پاک کردن جست‌وجو">×</button>
+    </div>
+  </header>
+
+  <main class="page">
+
+    <!-- ================= QUICK ================= -->
+    <section class="quick" id="quickSection">
+      <div class="section-head">
+        <h2>دسترسی سریع</h2>
+        <button type="button" class="text-btn" id="clearRecent">پاک کردن</button>
+      </div>
+      <div class="quick-grid" id="quickGrid"></div>
+      <p class="quick-empty" id="quickEmpty">هنوز ابزاری باز نکردی. از پایین یکی را انتخاب کن.</p>
+    </section>
+
+    <!-- ================= FEATURED ================= -->
+    <a class="featured" id="featuredCard" href="pages/calculator.html">
+      <div class="featured-top">
+        <span class="featured-badge">✨ پیشنهاد امروز</span>
+        <span class="featured-icon" id="featuredIcon">🧮</span>
+      </div>
+      <h3 id="featuredTitle">ماشین حساب</h3>
+      <p id="featuredDesc">محاسبات روزمره، سریع و دقیق</p>
+      <span class="featured-go" aria-hidden="true">←</span>
+    </a>
+
+    <!-- ================= CATEGORIES ================= -->
+    <div class="chips" id="chips" role="tablist" aria-label="دسته‌بندی ابزارها"></div>
+
+    <!-- ================= TOOLS ================= -->
+    <section id="results" class="results" aria-live="polite"></section>
+
+    <div class="empty" id="empty" hidden>
+      <div class="empty-icon">🔍</div>
+      <h3>چیزی پیدا نشد</h3>
+      <p>عبارت کوتاه‌تری بنویس یا دسته را عوض کن.</p>
+    </div>
+
+  </main>
+
+  <footer class="foot">
+    <span>ابزارتو</span>
+    <span class="dot">•</span>
+    <span>نسخه ۱٫۰</span>
+  </footer>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script src="assets/js/index.js"></script>
+
+</body>
+</html>

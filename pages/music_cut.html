@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/music_cut.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>برش موسیقی <small>| ویرایش</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="upload-area" id="uploadArea">
+      <span class="icon">🎵</span>
+      <div class="text">برای انتخاب فایل صوتی کلیک کنید</div>
+      <div class="sub">MP3, WAV, M4A, OGG</div>
+      <input type="file" id="fileInput" accept="audio/*">
+    </div>
+
+    <div class="file-info" id="fileInfo">
+      <div class="row">
+        <span class="label">نام فایل</span>
+        <span class="value" id="fileName">—</span>
+      </div>
+      <div class="row">
+        <span class="label">مدت زمان</span>
+        <span class="value" id="fileDuration">—</span>
+      </div>
+      <div class="row">
+        <span class="label">فرمت</span>
+        <span class="value" id="fileFormat">—</span>
+      </div>
+    </div>
+
+    <div class="waveform-container">
+      <canvas id="waveform"></canvas>
+      <div class="playback-info">
+        <span id="currentTime">۰۰:۰۰</span>
+        <span id="totalTime">۰۰:۰۰</span>
+      </div>
+    </div>
+
+    <div class="cut-controls">
+      <div class="input-group">
+        <label>شروع (ثانیه)</label>
+        <input type="number" id="startTime" value="0" min="0" step="0.5">
+      </div>
+      <div class="input-group">
+        <label>پایان (ثانیه)</label>
+        <input type="number" id="endTime" value="10" min="0" step="0.5">
+      </div>
+      <button class="btn-play" id="playBtn">▶ پخش</button>
+      <button class="btn-preview" id="previewBtn">🎧 پیش‌نمایش برش</button>
+      <button class="btn-cut" id="cutBtn">✂️ برش و ذخیره</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== عناصر DOM =====
+    const fileInput = document.getElementById('fileInput');
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInfo = document.getElementById('fileInfo');
+    const fileName = document.getElementById('fileName');
+    const fileDuration = document.getElementById('fileDuration');
+    const fileFormat = document.getElementById('fileFormat');
+    const waveform = document.getElementById('waveform');
+    const ctx = waveform.getContext('2d');
+    const currentTime = document.getElementById('currentTime');
+    const totalTime = document.getElementById('totalTime');
+    const startTime = document.getElementById('startTime');
+    const endTime = document.getElementById('endTime');
+    const playBtn = document.getElementById('playBtn');
+    const previewBtn = document.getElementById('previewBtn');
+    const cutBtn = document.getElementById('cutBtn');
+    const toast = document.getElementById('toast');
+
+    let audioContext = null;
+    let audioBuffer = null;
+    let source = null;
+    let isPlaying = false;
+    let isPreviewing = false;
+    let animationId = null;
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2500);
+    }
+
+    // ===== فرمت زمان =====
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60);
+      const s = Math.floor(seconds % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    // ===== رسم ویوفرم =====
+    function drawWaveform(buffer) {
+      const data = buffer.getChannelData(0);
+      const width = waveform.width;
+      const height = waveform.height;
+      const step = Math.ceil(data.length / width);
+      const amp = height / 2;
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = '#0a1628';
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.strokeStyle = '#2ecc71';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+
+      for (let i = 0; i < width; i++) {
+        const min = Math.min(...data.slice(i * step, (i + 1) * step));
+        const max = Math.max(...data.slice(i * step, (i + 1) * step));
+        const minY = (min + 1) * amp;
+        const maxY = (max + 1) * amp;
+        ctx.moveTo(i, minY);
+        ctx.lineTo(i, maxY);
+      }
+      ctx.stroke();
+
+      // خط شروع و پایان برش
+      const duration = buffer.duration;
+      const start = parseFloat(startTime.value) || 0;
+      const end = Math.min(parseFloat(endTime.value) || duration, duration);
+      const startX = (start / duration) * width;
+      const endX = (end / duration) * width;
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.fillRect(0, 0, startX, height);
+      ctx.fillRect(endX, 0, width - endX, height);
+
+      ctx.strokeStyle = '#f1c40f';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(startX, 0);
+      ctx.lineTo(startX, height);
+      ctx.moveTo(endX, 0);
+      ctx.lineTo(endX, height);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // ===== بارگذاری فایل =====
+    function loadFile(file) {
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        try {
+          if (audioContext) {
+            audioContext.close();
+          }
+          audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+          const arrayBuffer = e.target.result;
+          audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+
+          // اطلاعات فایل
+          fileName.textContent = file.name;
+          fileDuration.textContent = formatTime(audioBuffer.duration);
+          fileFormat.textContent = file.type || 'audio/mpeg';
+          fileInfo.classList.add('show');
+
+          totalTime.textContent = formatTime(audioBuffer.duration);
+          endTime.value = Math.floor(audioBuffer.duration);
+          endTime.max = audioBuffer.duration;
+
+          // رسم ویوفرم
+          waveform.width = waveform.clientWidth * 2;
+          waveform.height = waveform.clientHeight * 2;
+          drawWaveform(audioBuffer);
+
+          showToast('🎵 فایل بارگذاری شد');
+        } catch (err) {
+          console.error('خطا:', err);
+          showToast('❌ خطا در بارگذاری فایل');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // ===== پخش =====
+    function togglePlay() {
+      if (!audioBuffer) {
+        showToast('⚠️ لطفاً ابتدا فایل را بارگذاری کنید');
+        return;
+      }
+
+      if (isPlaying) {
+        stopPlayback();
+        return;
+      }
+
+      if (audioContext.state === 'suspended') {
+        audioContext.resume();
+      }
+
+      source = audioContext.createBufferSource();
+      source.buffer = audioBuffer;
+      source.connect(audioContext.destination);
+
+      const start = parseFloat(startTime.value) || 0;
+      const duration = audioBuffer.duration;
+      const end = Math.min(parseFloat(endTime.value) || duration, duration);
+      const playDuration = end - start;
+
+      source.start(0, start, playDuration);
+      isPlaying = true;
+      playBtn.textContent = '⏹ توقف';
+      playBtn.classList.add('running');
+
+      source.onended = function() {
+        stopPlayback();
+      };
+
+      // بروزرسانی زمان
+      let startTime = audioContext.currentTime;
+      updatePlayback(startTime, start);
+    }
+
+    function stopPlayback() {
+      if (source) {
+        try {
+          source.stop();
+        } catch (e) {}
+        source = null;
+      }
+      isPlaying = false;
+      isPreviewing = false;
+      playBtn.textContent = '▶ پخش';
+      playBtn.classList.remove('running');
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+      }
+    }
+
+    function updatePlayback(startTime, offset) {
+      if (!isPlaying) return;
+      const elapsed = audioContext.currentTime - startTime + offset;
+      currentTime.textContent = formatTime(Math.min(elapsed, audioBuffer.duration));
+      animationId = requestAnimationFrame(() => updatePlayback(startTime, offset));
+    }
+
+    // ===== پیش‌نمایش برش =====
+    function previewCut() {
+      if (!audioBuffer) {
+        showToast('⚠️ لطفاً ابتدا فایل را بارگذاری کنید');
+        return;
+      }
+
+      if (isPreviewing) {
+        stopPlayback();
+        return;
+      }
+
+      if (audioContext.state === 'suspended') {
+        audioContext.resume();
+      }
+
+      const start = parseFloat(startTime.value) || 0;
+      const duration = audioBuffer.duration;
+      const end = Math.min(parseFloat(endTime.value) || duration, duration);
+      
+      if (start >= end) {
+        showToast('⚠️ زمان شروع باید از پایان کمتر باشد');
+        return;
+      }
+
+      const playDuration = end - start;
+      if (playDuration < 0.5) {
+        showToast('⚠️ مدت برش باید حداقل ۰.۵ ثانیه باشد');
+        return;
+      }
+
+      source = audioContext.createBufferSource();
+      source.buffer = audioBuffer;
+      source.connect(audioContext.destination);
+      
+      source.start(0, start, playDuration);
+      isPlaying = true;
+      isPreviewing = true;
+      playBtn.textContent = '⏹ توقف';
+      playBtn.classList.add('running');
+
+      source.onended = function() {
+        stopPlayback();
+        showToast('✅ پیش‌نمایش پایان یافت');
+      };
+    }
+
+    // ===== برش و ذخیره =====
+    function cutAndSave() {
+      if (!audioBuffer) {
+        showToast('⚠️ لطفاً ابتدا فایل را بارگذاری کنید');
+        return;
+      }
+
+      const start = parseFloat(startTime.value) || 0;
+      const duration = audioBuffer.duration;
+      const end = Math.min(parseFloat(endTime.value) || duration, duration);
+
+      if (start >= end) {
+        showToast('⚠️ زمان شروع باید از پایان کمتر باشد');
+        return;
+      }
+
+      const cutDuration = end - start;
+      if (cutDuration < 0.5) {
+        showToast('⚠️ مدت برش باید حداقل ۰.۵ ثانیه باشد');
+        return;
+      }
+
+      try {
+        // ایجاد بافر جدید برای بخش برش شده
+        const sampleRate = audioBuffer.sampleRate;
+        const channels = audioBuffer.numberOfChannels;
+        const startSample = Math.floor(start * sampleRate);
+        const endSample = Math.floor(end * sampleRate);
+        const cutLength = endSample - startSample;
+
+        const newBuffer = audioContext.createBuffer(channels, cutLength, sampleRate);
+
+        for (let ch = 0; ch < channels; ch++) {
+          const channelData = audioBuffer.getChannelData(ch);
+          const newData = newBuffer.getChannelData(ch);
+          for (let i = 0; i < cutLength; i++) {
+            newData[i] = channelData[startSample + i];
+          }
+        }
+
+        // تبدیل به WAV
+        const wavData = bufferToWav(newBuffer);
+        const blob = new Blob([wavData], { type: 'audio/wav' });
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.download = `برش_${Date.now()}.wav`;
+        link.href = url;
+        link.click();
+        URL.revokeObjectURL(url);
+
+        showToast(`✅ فایل برش خورده (${formatTime(cutDuration)}) ذخیره شد`);
+        if (navigator.vibrate) navigator.vibrate(30);
+
+      } catch (err) {
+        console.error('خطا:', err);
+        showToast('❌ خطا در برش فایل');
+      }
+    }
+
+    // ===== تبدیل Buffer به WAV =====
+    function bufferToWav(buffer) {
+      const numChannels = buffer.numberOfChannels;
+      const sampleRate = buffer.sampleRate;
+      const length = buffer.length * numChannels * 2;
+      const data = new ArrayBuffer(44 + length);
+      const view = new DataView(data);
+
+      // RIFF header
+      writeString(view, 0, 'RIFF');
+      view.setUint32(4, 36 + length, true);
+      writeString(view, 8, 'WAVE');
+      writeString(view, 12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * numChannels * 2, true);
+      view.setUint16(32, numChannels * 2, true);
+      view.setUint16(34, 16, true);
+      writeString(view, 36, 'data');
+      view.setUint32(40, length, true);
+
+      // داده‌های صوتی
+      const offset = 44;
+      for (let ch = 0; ch < numChannels; ch++) {
+        const channelData = buffer.getChannelData(ch);
+        for (let i = 0; i < buffer.length; i++) {
+          const sample = Math.max(-1, Math.min(1, channelData[i]));
+          const int16 = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+          view.setInt16(offset + (i * numChannels + ch) * 2, int16, true);
+        }
+      }
+
+      return data;
+    }
+
+    function writeString(view, offset, string) {
+      for (let i = 0; i < string.length; i++) {
+        view.setUint8(offset + i, string.charCodeAt(i));
+      }
+    }
+
+    // ===== رویدادها =====
+    uploadArea.addEventListener('click', function() {
+      fileInput.click();
+    });
+
+    fileInput.addEventListener('change', function(e) {
+      if (this.files.length > 0) {
+        loadFile(this.files[0]);
+      }
+    });
+
+    // کشیدن و رها کردن
+    uploadArea.addEventListener('dragover', function(e) {
+      e.preventDefault();
+      this.style.borderColor = '#006d77';
+      this.style.background = 'rgba(0,109,119,0.05)';
+    });
+
+    uploadArea.addEventListener('dragleave', function(e) {
+      e.preventDefault();
+      this.style.borderColor = '#d4eef2';
+      this.style.background = 'transparent';
+    });
+
+    uploadArea.addEventListener('drop', function(e) {
+      e.preventDefault();
+      this.style.borderColor = '#d4eef2';
+      this.style.background = 'transparent';
+      const files = e.dataTransfer.files;
+      if (files.length > 0 && files[0].type.startsWith('audio/')) {
+        loadFile(files[0]);
+      } else {
+        showToast('⚠️ لطفاً فایل صوتی انتخاب کنید');
+      }
+    });
+
+    playBtn.addEventListener('click', togglePlay);
+    previewBtn.addEventListener('click', previewCut);
+    cutBtn.addEventListener('click', cutAndSave);
+
+    // بروزرسانی ویوفرم با تغییر زمان
+    startTime.addEventListener('input', function() {
+      if (audioBuffer) drawWaveform(audioBuffer);
+    });
+
+    endTime.addEventListener('input', function() {
+      if (audioBuffer) drawWaveform(audioBuffer);
+    });
+
+    // ===== مقداردهی اولیه =====
+    // تنظیم اندازه ویوفرم
+    waveform.width = waveform.clientWidth * 2 || 800;
+    waveform.height = waveform.clientHeight * 2 || 200;
+
+    showToast('🎵 فایل صوتی را بارگذاری کنید');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

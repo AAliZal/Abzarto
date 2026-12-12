@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/note.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>یادداشت‌ها <small>| کار ها</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="notes">📝 یادداشت‌ها</button>
+      <button class="tab-btn" data-tab="tasks">✅ کار ها</button>
+    </div>
+
+    <!-- ===== برگه یادداشت‌ها ===== -->
+    <div class="tab-content active" id="tab-notes">
+      <div class="input-card">
+        <textarea id="noteInput" placeholder="یادداشت جدید بنویسید..."></textarea>
+        <div class="input-actions">
+          <button class="btn-add" id="addNoteBtn">➕ افزودن یادداشت</button>
+          <button class="btn-clear" id="clearNotesBtn">🗑️ حذف همه</button>
+        </div>
+      </div>
+      <div class="list-card">
+        <div class="list-header">
+          <span class="title">📋 یادداشت‌ها</span>
+          <span class="count" id="noteCount">۰</span>
+        </div>
+        <div class="items-list" id="notesList">
+          <div class="empty-state">هیچ یادداشتی وجود ندارد</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== برگه تسک‌ها ===== -->
+    <div class="tab-content" id="tab-tasks">
+      <div class="input-card">
+        <textarea id="taskInput" placeholder="کار جدید اضافه کنید..."></textarea>
+        <div class="input-actions">
+          <button class="btn-add" id="addTaskBtn">➕ افزودن کار</button>
+          <button class="btn-clear" id="clearTasksBtn">🗑️ حذف همه</button>
+        </div>
+      </div>
+      <div class="list-card">
+        <div class="list-header">
+          <span class="title">✅ کارها</span>
+          <span class="count" id="taskCount">۰</span>
+        </div>
+        <div class="items-list" id="tasksList">
+          <div class="empty-state">هیچ کاری وجود ندارد</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== کلیدهای ذخیره‌سازی =====
+    const STORAGE_NOTES = 'my_notes';
+    const STORAGE_TASKS = 'my_tasks';
+
+    // ===== عناصر DOM =====
+    const noteInput = document.getElementById('noteInput');
+    const taskInput = document.getElementById('taskInput');
+    const addNoteBtn = document.getElementById('addNoteBtn');
+    const addTaskBtn = document.getElementById('addTaskBtn');
+    const clearNotesBtn = document.getElementById('clearNotesBtn');
+    const clearTasksBtn = document.getElementById('clearTasksBtn');
+    const notesList = document.getElementById('notesList');
+    const tasksList = document.getElementById('tasksList');
+    const noteCount = document.getElementById('noteCount');
+    const taskCount = document.getElementById('taskCount');
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const toast = document.getElementById('toast');
+
+    let notes = [];
+    let tasks = [];
+
+    // ===== Toast =====
+    let toastTimer = null;
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2000);
+    }
+
+    // ===== ذخیره‌سازی =====
+    function saveNotes() {
+      try {
+        localStorage.setItem(STORAGE_NOTES, JSON.stringify(notes));
+      } catch (e) {
+        console.error('خطا در ذخیره یادداشت‌ها:', e);
+      }
+    }
+
+    function saveTasks() {
+      try {
+        localStorage.setItem(STORAGE_TASKS, JSON.stringify(tasks));
+      } catch (e) {
+        console.error('خطا در ذخیره کار ها:', e);
+      }
+    }
+
+    function loadNotes() {
+      try {
+        const data = localStorage.getItem(STORAGE_NOTES);
+        if (data) {
+          notes = JSON.parse(data);
+          if (!Array.isArray(notes)) notes = [];
+        } else {
+          notes = [];
+          saveNotes();
+        }
+      } catch (e) {
+        notes = [];
+        saveNotes();
+      }
+    }
+
+    function loadTasks() {
+      try {
+        const data = localStorage.getItem(STORAGE_TASKS);
+        if (data) {
+          tasks = JSON.parse(data);
+          if (!Array.isArray(tasks)) tasks = [];
+        } else {
+          tasks = [];
+          saveTasks();
+        }
+      } catch (e) {
+        tasks = [];
+        saveTasks();
+      }
+    }
+
+    // ===== رندر یادداشت‌ها =====
+    function renderNotes() {
+      if (notes.length === 0) {
+        notesList.innerHTML = '<div class="empty-state">هیچ یادداشتی وجود ندارد</div>';
+        noteCount.textContent = '۰';
+        return;
+      }
+
+      noteCount.textContent = notes.length;
+      let html = '';
+      notes.forEach((note, index) => {
+        html += `
+          <div class="item">
+            <span class="text">${escapeHtml(note)}</span>
+            <button class="delete-btn" data-type="note" data-index="${index}">✕</button>
+          </div>
+        `;
+      });
+      notesList.innerHTML = html;
+
+      // رویداد حذف
+      notesList.querySelectorAll('.delete-btn[data-type="note"]').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const index = parseInt(this.dataset.index);
+          notes.splice(index, 1);
+          saveNotes();
+          renderNotes();
+          showToast('🗑️ یادداشت حذف شد');
+          if (navigator.vibrate) navigator.vibrate(20);
+        });
+      });
+    }
+
+    // ===== رندر تسک‌ها =====
+    function renderTasks() {
+      if (tasks.length === 0) {
+        tasksList.innerHTML = '<div class="empty-state">هیچ کاری وجود ندارد</div>';
+        taskCount.textContent = '۰';
+        return;
+      }
+
+      taskCount.textContent = tasks.length;
+      let html = '';
+      tasks.forEach((task, index) => {
+        const doneClass = task.done ? 'done' : '';
+        const textClass = task.done ? 'done-text' : '';
+        const checkMark = task.done ? '✓' : '';
+        html += `
+          <div class="item">
+            <div class="checkbox ${doneClass}" data-type="task" data-index="${index}">${checkMark}</div>
+            <span class="text ${textClass}">${escapeHtml(task.text)}</span>
+            <button class="delete-btn" data-type="taskdel" data-index="${index}">✕</button>
+          </div>
+        `;
+      });
+      tasksList.innerHTML = html;
+
+      // رویداد تغییر وضعیت تسک
+      tasksList.querySelectorAll('.checkbox[data-type="task"]').forEach(el => {
+        el.addEventListener('click', function() {
+          const index = parseInt(this.dataset.index);
+          tasks[index].done = !tasks[index].done;
+          saveTasks();
+          renderTasks();
+          const status = tasks[index].done ? 'انجام شد ✅' : 'برگشت به حالت انجام نشده';
+          showToast(status);
+          if (navigator.vibrate) navigator.vibrate(20);
+        });
+      });
+
+      // رویداد حذف تسک
+      tasksList.querySelectorAll('.delete-btn[data-type="taskdel"]').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const index = parseInt(this.dataset.index);
+          tasks.splice(index, 1);
+          saveTasks();
+          renderTasks();
+          showToast('🗑️ کار حذف شد');
+          if (navigator.vibrate) navigator.vibrate(20);
+        });
+      });
+    }
+
+    // ===== توابع کمکی =====
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // ===== افزودن یادداشت =====
+    function addNote() {
+      const text = noteInput.value.trim();
+      if (!text) {
+        showToast('⚠️ لطفاً متن یادداشت را وارد کنید');
+        return;
+      }
+      notes.push(text);
+      saveNotes();
+      renderNotes();
+      noteInput.value = '';
+      noteInput.focus();
+      showToast('✅ یادداشت افزوده شد');
+      if (navigator.vibrate) navigator.vibrate(20);
+    }
+
+    // ===== افزودن تسک =====
+    function addTask() {
+      const text = taskInput.value.trim();
+      if (!text) {
+        showToast('⚠️ لطفاً متن کار را وارد کنید');
+        return;
+      }
+      tasks.push({ text: text, done: false });
+      saveTasks();
+      renderTasks();
+      taskInput.value = '';
+      taskInput.focus();
+      showToast('✅ کار افزوده شد');
+      if (navigator.vibrate) navigator.vibrate(20);
+    }
+
+    // ===== پاک کردن همه =====
+    function clearAllNotes() {
+      if (notes.length === 0) {
+        showToast('⚠️ هیچ یادداشتی برای حذف وجود ندارد');
+        return;
+      }
+      appConfirm('آیا از حذف همه یادداشت‌ها مطمئن هستید؟', 'حذف یادداشت‌ها').then(function(ok){
+        if (!ok) return;
+        notes = [];
+        saveNotes();
+        renderNotes();
+        showToast('🗑️ همه یادداشت‌ها حذف شدند');
+      });
+    }
+
+    function clearAllTasks() {
+      if (tasks.length === 0) {
+        showToast('⚠️ هیچ کاری برای حذف وجود ندارد');
+        return;
+      }
+      appConfirm('آیا از حذف همه کارها مطمئن هستید؟', 'حذف کارها').then(function(ok){
+        if (!ok) return;
+        tasks = [];
+        saveTasks();
+        renderTasks();
+        showToast('🗑️ همه کارها حذف شدند');
+      });
+    }
+
+    // ===== تغییر برگه =====
+    function switchTab(tabName) {
+      tabBtns.forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('active');
+        }
+      });
+      
+      document.querySelectorAll('.tab-content').forEach(el => {
+        el.classList.remove('active');
+      });
+      
+      document.getElementById(`tab-${tabName}`).classList.add('active');
+    }
+
+    // ===== میانبرهای صفحه کلید =====
+    document.addEventListener('keydown', function(e) {
+      // Ctrl+Enter برای افزودن یادداشت یا تسک
+      if (e.ctrlKey && e.key === 'Enter') {
+        e.preventDefault();
+        const activeTab = document.querySelector('.tab-content.active');
+        if (activeTab) {
+          if (activeTab.id === 'tab-notes') {
+            addNote();
+          } else if (activeTab.id === 'tab-tasks') {
+            addTask();
+          }
+        }
+      }
+    });
+
+    // ===== رویدادها =====
+    addNoteBtn.addEventListener('click', addNote);
+    addTaskBtn.addEventListener('click', addTask);
+
+    clearNotesBtn.addEventListener('click', clearAllNotes);
+    clearTasksBtn.addEventListener('click', clearAllTasks);
+
+    noteInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && e.shiftKey) {
+        // Shift+Enter برای خط جدید
+        return;
+      }
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        addNote();
+      }
+    });
+
+    taskInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && e.shiftKey) {
+        return;
+      }
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        addTask();
+      }
+    });
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', function() {
+        switchTab(this.dataset.tab);
+      });
+    });
+
+    // ===== مقداردهی اولیه =====
+    loadNotes();
+    loadTasks();
+    renderNotes();
+    renderTasks();
+    showToast('📝 یادداشت‌ها و کار های شما ذخیره می‌شوند');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

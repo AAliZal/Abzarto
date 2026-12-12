@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#087f8c">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+  <style>
+    :root{
+      --bg:#f2fbfa;
+      --surface:#ffffff;
+      --text:#17343a;
+      --muted:#71878d;
+      --primary:#087f8c;
+      --line:#d7e9e8;
+    }
+    body.dark{
+      --bg:#071a1f;
+      --surface:#0c252b;
+      --text:#e8f8f7;
+      --muted:#89a7ab;
+      --primary:#35b9bd;
+      --line:#21434a;
+    }
+    *{box-sizing:border-box}
+    html,body{
+      margin:0;
+      min-height:100%;
+      background:var(--bg);
+      color:var(--text);
+      font-family:Tahoma,Vazirmatn,sans-serif;
+    }
+    .wrap{
+      min-height:var(--app-height, 100dvh);
+      max-width:32.5rem;
+      margin:0 auto;
+      padding:calc(2rem + env(safe-area-inset-top)) 1.2rem calc(2rem + env(safe-area-inset-bottom));
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+    }
+    .card{
+      background:var(--surface);
+      border:1px solid var(--line);
+      border-radius:1.4rem;
+      padding:1.4rem 1.2rem 1.3rem;
+      text-align:center;
+    }
+    .code{
+      display:inline-block;
+      background:rgba(8,127,140,.12);
+      color:var(--primary);
+      border-radius:999px;
+      padding:.35rem .8rem;
+      font-weight:800;
+      font-size:.85rem;
+    }
+    .icon{
+      font-size:3rem;
+      margin:.7rem 0 .2rem;
+    }
+    h1{
+      margin:.2rem 0 0;
+      font-size:1.45rem;
+    }
+    p{
+      margin:.7rem auto 0;
+      max-width:22rem;
+      line-height:1.9;
+      color:var(--muted);
+      font-size:.95rem;
+    }
+    .actions{
+      display:flex;
+      gap:.6rem;
+      margin-top:1.2rem;
+    }
+    .actions a,
+    .actions button{
+      flex:1;
+      text-decoration:none;
+      border:0;
+      border-radius:.95rem;
+      padding:.85rem .7rem;
+      font-weight:800;
+      font-size:.95rem;
+      cursor:pointer;
+      font-family:inherit;
+    }
+    .btn-main{
+      background:var(--primary);
+      color:#fff;
+    }
+    .btn-ghost{
+      background:transparent;
+      color:var(--text);
+      border:1px solid var(--line);
+    }
+    .hint{
+      margin-top:1rem;
+      font-size:.8rem;
+      color:var(--muted);
+    }
+  </style>
+</head>
+<body>
+<script>
+(function(){
+  try {
+    if (localStorage.getItem("app_theme") === "dark") document.body.classList.add("dark");
+  } catch (_) {}
+})();
+</script>
+
+<div class="wrap">
+  <section class="card">
+    <span class="code" id="errCode">خطا</span>
+    <div class="icon" id="errIcon">⚠️</div>
+    <h1 id="errTitle">یک مشکل پیش آمد</h1>
+    <p id="errText">این صفحه الان در دسترس نیست. می‌توانی به خانه برگردی یا دوباره تلاش کنی.</p>
+    <div class="actions">
+      <a class="btn-main" href="../index.html">صفحه اصلی</a>
+      <button class="btn-ghost" type="button" id="retryBtn">تلاش دوباره</button>
+    </div>
+    <div class="hint" id="errHint"></div>
+  </section>
+</div>
+
+<script>
+(function(){
+  var params = new URLSearchParams(location.search);
+  var type = (params.get("type") || params.get("code") || "").toLowerCase();
+  var pages = {
+    "404": {
+      code: "۴۰۴",
+      icon: "🔎",
+      title: "صفحه پیدا نشد",
+      text: "این آدرس وجود ندارد یا جابه‌جا شده. از صفحه اصلی ابزار موردنظر را باز کن."
+    },
+    "offline": {
+      code: "آفلاین",
+      icon: "📡",
+      title: "اینترنت قطع است",
+      text: "اتصال برقرار نیست. بعد از وصل شدن دوباره تلاش کن."
+    },
+    "500": {
+      code: "۵۰۰",
+      icon: "🛠️",
+      title: "خطای داخلی",
+      text: "یک مشکل فنی پیش آمد. کمی بعد دوباره باز کن."
+    },
+    "timeout": {
+      code: "زمان‌تمام",
+      icon: "⏳",
+      title: "پاسخ نگرفتیم",
+      text: "سرور دیر جواب داد. دوباره تلاش کن."
+    }
+  };
+  var info = pages[type] || {
+    code: type && /^\d+$/.test(type) ? type : "خطا",
+    icon: "⚠️",
+    title: "یک مشکل پیش آمد",
+    text: "این صفحه الان در دسترس نیست. می‌توانی به خانه برگردی یا دوباره تلاش کنی."
+  };
+  document.getElementById("errCode").textContent = info.code;
+  document.getElementById("errIcon").textContent = info.icon;
+  document.getElementById("errTitle").textContent = info.title;
+  document.getElementById("errText").textContent = info.text;
+  document.title = info.title + " | ابزارتو";
+  document.getElementById("retryBtn").onclick = function(){
+    if (document.referrer && document.referrer !== location.href) {
+      history.back();
+    } else {
+      location.reload();
+    }
+  };
+  if (!navigator.onLine) {
+    document.getElementById("errHint").textContent = "دستگاه الان به اینترنت وصل نیست.";
+  }
+})();
+</script>
+<script src="../assets/js/app.js"></script>
+</body>
+</html>

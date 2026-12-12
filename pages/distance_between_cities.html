@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/distance_between_cities.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>فاصله شهرها <small>| ایران</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="card">
+      <div class="card-title">📍 انتخاب شهرها</div>
+
+      <div class="input-group">
+        <label>مبدأ</label>
+        <input type="text" id="fromInput" placeholder="نام شهر مبدأ..." autocomplete="off">
+        <div class="suggestions" id="fromSuggestions"></div>
+      </div>
+
+      <button class="swap-btn" id="swapBtn">⇄ جابجایی</button>
+
+      <div class="input-group">
+        <label>مقصد</label>
+        <input type="text" id="toInput" placeholder="نام شهر مقصد..." autocomplete="off">
+        <div class="suggestions" id="toSuggestions"></div>
+      </div>
+
+      <button class="calc-btn" id="calcBtn">🧮 محاسبه فاصله</button>
+    </div>
+
+    <div class="result-card" id="resultCard">
+      <div class="result-row">
+        <span class="label">مسافت</span>
+        <span class="value highlight" id="rDistance">—</span>
+      </div>
+      <div class="result-row">
+        <span class="label">زمان تقریبی رانندگی</span>
+        <span class="value" id="rTime">—</span>
+      </div>
+      <div class="result-row">
+        <span class="label">مبدأ</span>
+        <span class="value" id="rFrom">—</span>
+      </div>
+      <div class="result-row">
+        <span class="label">مقصد</span>
+        <span class="value" id="rTo">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== داده‌های شهرهای ایران =====
+    const cities = [
+      { name: 'تهران', province: 'تهران' },
+      { name: 'اصفهان', province: 'اصفهان' },
+      { name: 'شیراز', province: 'فارس' },
+      { name: 'مشهد', province: 'خراسان رضوی' },
+      { name: 'اهواز', province: 'خوزستان' },
+      { name: 'تبریز', province: 'آذربایجان شرقی' },
+      { name: 'کرج', province: 'البرز' },
+      { name: 'قم', province: 'قم' },
+      { name: 'رشت', province: 'گیلان' },
+      { name: 'ارومیه', province: 'آذربایجان غربی' },
+      { name: 'یزد', province: 'یزد' },
+      { name: 'کرمانشاه', province: 'کرمانشاه' },
+      { name: 'زاهدان', province: 'سیستان و بلوچستان' },
+      { name: 'همدان', province: 'همدان' },
+      { name: 'اراک', province: 'مرکزی' },
+      { name: 'بندرعباس', province: 'هرمزگان' },
+      { name: 'کرمان', province: 'کرمان' },
+      { name: 'اردبیل', province: 'اردبیل' },
+      { name: 'ساری', province: 'مازندران' },
+      { name: 'سنندج', province: 'کردستان' },
+      { name: 'خرم‌آباد', province: 'لرستان' },
+      { name: 'زنجان', province: 'زنجان' },
+      { name: 'گرگان', province: 'گلستان' },
+      { name: 'شهرکرد', province: 'چهارمحال و بختیاری' },
+      { name: 'بوشهر', province: 'بوشهر' },
+      { name: 'ایلام', province: 'ایلام' },
+      { name: 'بیرجند', province: 'خراسان جنوبی' },
+      { name: 'بجنورد', province: 'خراسان شمالی' },
+      { name: 'قزوین', province: 'قزوین' },
+      { name: 'کاشان', province: 'اصفهان' },
+      { name: 'نجف‌آباد', province: 'اصفهان' },
+      { name: 'آبادان', province: 'خوزستان' },
+      { name: 'دزفول', province: 'خوزستان' },
+      { name: 'شوشتر', province: 'خوزستان' },
+      { name: 'نیشابور', province: 'خراسان رضوی' },
+      { name: 'سبزوار', province: 'خراسان رضوی' },
+      { name: 'کاشمر', province: 'خراسان رضوی' },
+      { name: 'بابل', province: 'مازندران' },
+      { name: 'آمل', province: 'مازندران' },
+      { name: 'چالوس', province: 'مازندران' },
+      { name: 'نوشهر', province: 'مازندران' },
+      { name: 'رامسر', province: 'مازندران' },
+      { name: 'مراغه', province: 'آذربایجان شرقی' },
+      { name: 'میاندوآب', province: 'آذربایجان غربی' },
+      { name: 'خوی', province: 'آذربایجان غربی' },
+      { name: 'سنندج', province: 'کردستان' },
+      { name: 'سقز', province: 'کردستان' },
+      { name: 'شهرضا', province: 'اصفهان' },
+      { name: 'فولادشهر', province: 'اصفهان' },
+      { name: 'بروجرد', province: 'لرستان' },
+      { name: 'اسلامشهر', province: 'تهران' },
+      { name: 'ری', province: 'تهران' },
+      { name: 'شهریار', province: 'تهران' },
+      { name: 'قدس', province: 'تهران' },
+      { name: 'ملارد', province: 'تهران' },
+    ];
+
+    // ===== فاصله‌های تقریبی (بر اساس داده‌های جاده‌ای) =====
+    const distances = {
+      // تهران به سایر شهرها
+      'تهران-اصفهان': { distance: 440, time: 5.5 },
+      'تهران-شیراز': { distance: 930, time: 10.5 },
+      'تهران-مشهد': { distance: 900, time: 10 },
+      'تهران-اهواز': { distance: 790, time: 9 },
+      'تهران-تبریز': { distance: 620, time: 7.5 },
+      'تهران-کرج': { distance: 40, time: 1 },
+      'تهران-قم': { distance: 140, time: 2 },
+      'تهران-رشت': { distance: 320, time: 4.5 },
+      'تهران-ارومیه': { distance: 800, time: 9.5 },
+      'تهران-یزد': { distance: 630, time: 7.5 },
+      'تهران-کرمانشاه': { distance: 520, time: 6.5 },
+      'تهران-زاهدان': { distance: 1400, time: 16 },
+      'تهران-همدان': { distance: 350, time: 4.5 },
+      'تهران-اراک': { distance: 260, time: 3.5 },
+      'تهران-بندرعباس': { distance: 1250, time: 14 },
+      'تهران-کرمان': { distance: 1000, time: 11.5 },
+      'تهران-اردبیل': { distance: 650, time: 8 },
+      'تهران-ساری': { distance: 240, time: 3.5 },
+      'تهران-قزوین': { distance: 150, time: 2 },
+      'تهران-کاشان': { distance: 250, time: 3 },
+      'تهران-آبادان': { distance: 880, time: 10 },
+
+      // اصفهان به سایر شهرها
+      'اصفهان-شیراز': { distance: 490, time: 6 },
+      'اصفهان-مشهد': { distance: 900, time: 10 },
+      'اصفهان-اهواز': { distance: 520, time: 6.5 },
+      'اصفهان-تبریز': { distance: 900, time: 10.5 },
+      'اصفهان-یزد': { distance: 320, time: 4 },
+      'اصفهان-کرمان': { distance: 680, time: 8 },
+      'اصفهان-بندرعباس': { distance: 1000, time: 11.5 },
+
+      // شیراز به سایر شهرها
+      'شیراز-مشهد': { distance: 1400, time: 16 },
+      'شیراز-اهواز': { distance: 550, time: 7 },
+      'شیراز-بندرعباس': { distance: 600, time: 7.5 },
+      'شیراز-کرمان': { distance: 500, time: 6.5 },
+
+      // مشهد به سایر شهرها
+      'مشهد-یزد': { distance: 950, time: 11 },
+      'مشهد-زاهدان': { distance: 1100, time: 13 },
+
+      // سایر فاصله‌ها (محاسبه تقریبی)
+      'تبریز-ارومیه': { distance: 210, time: 3 },
+      'تبریز-اردبیل': { distance: 180, time: 2.5 },
+      'رشت-قزوین': { distance: 190, time: 2.5 },
+      'قزوین-کرج': { distance: 80, time: 1.5 },
+      'کرج-قم': { distance: 120, time: 1.5 },
+      'اراک-همدان': { distance: 140, time: 2 },
+      'اراک-قم': { distance: 120, time: 1.5 },
+      'همدان-کرمانشاه': { distance: 170, time: 2.5 },
+      'کرمانشاه-ارومیه': { distance: 350, time: 4.5 },
+      'اهواز-آبادان': { distance: 120, time: 2 },
+      'اهواز-دزفول': { distance: 150, time: 2 },
+      'بندرعباس-کرمان': { distance: 480, time: 6 },
+      'ساری-گرگان': { distance: 130, time: 2 },
+      'بابل-آمل': { distance: 40, time: 0.8 },
+    };
+
+    // ===== عناصر DOM =====
+    const fromInput = document.getElementById('fromInput');
+    const toInput = document.getElementById('toInput');
+    const fromSuggestions = document.getElementById('fromSuggestions');
+    const toSuggestions = document.getElementById('toSuggestions');
+    const swapBtn = document.getElementById('swapBtn');
+    const calcBtn = document.getElementById('calcBtn');
+    const resultCard = document.getElementById('resultCard');
+    const rDistance = document.getElementById('rDistance');
+    const rTime = document.getElementById('rTime');
+    const rFrom = document.getElementById('rFrom');
+    const rTo = document.getElementById('rTo');
+    const toast = document.getElementById('toast');
+
+    let selectedFrom = null;
+    let selectedTo = null;
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    // ===== جستجوی شهرها =====
+    function searchCities(query, suggestionsEl, inputEl) {
+      const q = query.trim().toLowerCase();
+      if (!q) {
+        suggestionsEl.classList.remove('show');
+        suggestionsEl.innerHTML = '';
+        return;
+      }
+
+      const results = cities.filter(c => 
+        c.name.includes(q) || 
+        c.province.includes(q)
+      ).slice(0, 8);
+
+      if (results.length === 0) {
+        suggestionsEl.innerHTML = `<div class="item" style="color:#8a9cb0;">نتیجه‌ای یافت نشد</div>`;
+        suggestionsEl.classList.add('show');
+        return;
+      }
+
+      let html = '';
+      results.forEach(c => {
+        html += `
+          <div class="item" data-name="${c.name}" data-province="${c.province}">
+            ${c.name} <span class="province">(${c.province})</span>
+          </div>
+        `;
+      });
+      suggestionsEl.innerHTML = html;
+      suggestionsEl.classList.add('show');
+
+      // رویداد کلیک
+      suggestionsEl.querySelectorAll('.item').forEach(el => {
+        el.addEventListener('click', function() {
+          const name = this.dataset.name;
+          inputEl.value = name;
+          suggestionsEl.classList.remove('show');
+          
+          if (inputEl === fromInput) {
+            selectedFrom = name;
+          } else {
+            selectedTo = name;
+          }
+          
+          // اگر هر دو انتخاب شدند، محاسبه خودکار
+          if (selectedFrom && selectedTo) {
+            calculateDistance();
+          }
+        });
+      });
+    }
+
+    // ===== محاسبه فاصله =====
+    function calculateDistance() {
+      if (!selectedFrom || !selectedTo) {
+        showToast('⚠️ هر دو شهر را انتخاب کنید');
+        return;
+      }
+
+      if (selectedFrom === selectedTo) {
+        showToast('⚠️ شهر مبدأ و مقصد نباید یکسان باشد');
+        return;
+      }
+
+      // پیدا کردن فاصله
+      const key1 = `${selectedFrom}-${selectedTo}`;
+      const key2 = `${selectedTo}-${selectedFrom}`;
+      let data = distances[key1] || distances[key2];
+
+      // اگر فاصله مستقیم پیدا نشد، جستجوی مشابه
+      if (!data) {
+        // جستجوی فاصله با هر کدام از شهرها
+        for (const [key, value] of Object.entries(distances)) {
+          const parts = key.split('-');
+          if (parts.includes(selectedFrom) && parts.includes(selectedTo)) {
+            data = value;
+            break;
+          }
+        }
+      }
+
+      if (!data) {
+        // تخمین فاصله با میانگین
+        const fromCity = cities.find(c => c.name === selectedFrom);
+        const toCity = cities.find(c => c.name === selectedTo);
+        
+        if (fromCity && toCity) {
+          // تخمین بر اساس استان‌ها
+          if (fromCity.province === toCity.province) {
+            data = { distance: 120, time: 2 };
+          } else {
+            data = { distance: 500, time: 6 };
+          }
+        } else {
+          data = { distance: 400, time: 5 };
+        }
+        showToast('⚠️ فاصله تقریبی تخمین زده شد');
+      }
+
+      // نمایش نتیجه
+      rDistance.textContent = `${data.distance.toLocaleString('fa-IR')} کیلومتر`;
+      rTime.textContent = `${data.time} ساعت`;
+      rFrom.textContent = selectedFrom;
+      rTo.textContent = selectedTo;
+      
+      resultCard.classList.add('show');
+      resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      showToast('✅ فاصله محاسبه شد');
+      if (navigator.vibrate) navigator.vibrate(20);
+    }
+
+    // ===== جابجایی =====
+    function swapCities() {
+      const temp = selectedFrom;
+      selectedFrom = selectedTo;
+      selectedTo = temp;
+      
+      fromInput.value = selectedFrom || '';
+      toInput.value = selectedTo || '';
+      
+      if (selectedFrom && selectedTo) {
+        calculateDistance();
+      }
+      showToast('⇄ جابجا شد');
+    }
+
+    // ===== رویدادها =====
+    fromInput.addEventListener('input', function() {
+      selectedFrom = null;
+      searchCities(this.value, fromSuggestions, this);
+    });
+
+    toInput.addEventListener('input', function() {
+      selectedTo = null;
+      searchCities(this.value, toSuggestions, this);
+    });
+
+    fromInput.addEventListener('blur', function() {
+      setTimeout(() => {
+        fromSuggestions.classList.remove('show');
+      }, 300);
+    });
+
+    toInput.addEventListener('blur', function() {
+      setTimeout(() => {
+        toSuggestions.classList.remove('show');
+      }, 300);
+    });
+
+    swapBtn.addEventListener('click', swapCities);
+    calcBtn.addEventListener('click', calculateDistance);
+
+    // ===== Enter =====
+    fromInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (fromSuggestions.querySelector('.item')) {
+          fromSuggestions.querySelector('.item').click();
+        }
+      }
+    });
+
+    toInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (toSuggestions.querySelector('.item')) {
+          toSuggestions.querySelector('.item').click();
+        }
+      }
+    });
+
+    // ===== مقداردهی اولیه =====
+    showToast('📍 دو شهر را انتخاب کنید');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,204 @@
+/* ===== AUTO DARK MODE TOKENS (added) ===== */
+:root{
+  --tc1:#0b2a32;
+  --tc2:#006d77;
+  --tc3:#fff;
+  --tc4:#0077b6;
+  --tc5:#072026;
+  --tc6:#000;
+}
+body.dark{
+  --tc1:#071a1f;
+  --tc2:#0e5c64;
+  --tc3:#ffffff;
+  --tc4:#35b9bd;
+  --tc5:#072026;
+  --tc6:#000000;
+}
+/* ========================================== */
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    html, body { height: 100%; background: var(--tc1); overflow: hidden; touch-action: none; }
+    .app { position: relative; width: 100%; height: 100%; margin: 0 auto; background: var(--tc1); }
+    .top-bar {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 20;
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 18px;
+      padding-top: calc(14px + env(safe-area-inset-top));
+      background: var(--tc2);
+      color: var(--tc3);
+      min-height: 68px;
+      box-shadow: 0 3px 12px rgba(0, 109, 119, 0.25);
+      border-bottom: 2px solid var(--tc4);
+    }
+    .back-home-btn {
+      width: 44px; height: 44px; border-radius: 22px; border: none;
+      background: rgba(255,255,255,.16); color: var(--tc3); font-size: 1.4rem;
+      display: flex; align-items: center; justify-content: center; text-decoration: none; flex-shrink: 0;
+    }
+    .top-bar h1 { font-size: 1.1rem; font-weight: 600; flex: 1; }
+    .top-bar h1 small { font-size: .68rem; font-weight: 300; opacity: .8; margin-right: 6px; }
+    video.cam {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; transform: scaleX(-1); background: var(--tc5);
+    }
+    .cam.rear { transform: none; }
+    .stage { position: absolute; inset: 0; display: flex; flex-direction: column; }
+    .readout {
+      position: absolute; top: 68px; left: 50%; transform: translateX(-50%);
+      z-index: 15; text-align: center; color: var(--tc3);
+      text-shadow: 0 2px 10px rgba(0,0,0,.55);
+      pointer-events: none;
+    }
+    .deg { font-size: clamp(2rem, 8vw, 3.4rem); font-weight: 800; letter-spacing: 1px; direction: ltr; unicode-bidi: isolate; }
+    .sub { font-size: .8rem; opacity: .9; margin-top: 2px; }
+    .board {
+      flex: 1; position: relative; width: 100%; height: 100%;
+    }
+    #p svg { width: 100%; height: 100%; display: block; }
+    .tools {
+      position: absolute; bottom: 0; left: 0; right: 0; z-index: 16;
+      padding: 10px 12px calc(14px + env(safe-area-inset-bottom));
+      display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+      background: linear-gradient(0deg, rgba(7,24,30,.92), transparent);
+    }
+    .tools button {
+      border: none; border-radius: 14px; padding: 10px 12px;
+      background: rgba(255,255,255,.14); color: var(--tc3); font-weight: 700; font-size: .82rem;
+      backdrop-filter: blur(8px);
+    }
+    .tools button.on { background: var(--tc2); }
+    .hint {
+      position: absolute; bottom: 78px; left: 16px; right: 16px; z-index: 14;
+      text-align: center; color: rgba(255,255,255,.85); font-size: .78rem;
+      text-shadow: 0 1px 6px var(--tc6);
+    }
+
+/* =========================================================
+   THEME FIX — readable cards in light and dark
+   Uses the shared tokens from app.css (--bg, --surface, --text…)
+========================================================= */
+
+body{
+  background:var(--bg, var(--tc1, #f2fbfa));
+  color:var(--text, #17343a);
+}
+
+.app{
+  color:var(--text, #17343a);
+}
+
+body.dark .app{
+  box-shadow:0 10px 45px rgba(0,0,0,.34);
+}
+
+body.dark .content,
+body.dark .section{
+  color:var(--text);
+}
+
+body.dark input,
+body.dark textarea,
+body.dark select{
+  color:var(--text);
+  caret-color:var(--primary);
+  background-color:var(--surface-2);
+  border-color:var(--line);
+}
+
+body.dark input::placeholder,
+body.dark textarea::placeholder{
+  color:var(--muted);
+  opacity:1;
+}
+
+body.dark .card,
+body.dark .box,
+body.dark .panel,
+body.dark .content-box,
+body.dark .info-card,
+body.dark .info-box,
+body.dark .result-card,
+body.dark .result-item,
+body.dark .result-row,
+body.dark .result-display,
+body.dark .display-box,
+body.dark .display-value,
+body.dark .text-display,
+body.dark .text-area-box,
+body.dark .history-box,
+body.dark .history-item,
+body.dark .input-card,
+body.dark .list-card,
+body.dark .list-item,
+body.dark .detail-item,
+body.dark .detail-panel,
+body.dark .info-row,
+body.dark .status-item,
+body.dark .empty-state,
+body.dark .no-result,
+body.dark .error-box,
+body.dark .header-card,
+body.dark .game-info,
+body.dark .color-info,
+body.dark .weather-card,
+body.dark .time-card,
+body.dark .forecast-item,
+body.dark .surah-item,
+body.dark .surah-header,
+body.dark .verse,
+body.dark .keyboard,
+body.dark .password-box,
+body.dark .file-info,
+body.dark .eye-chart,
+body.dark .distance-warning,
+body.dark .note,
+body.dark .stat-item,
+body.dark .number-item,
+body.dark .violation-item,
+body.dark .fine-item,
+body.dark .drug-item,
+body.dark .option-item,
+body.dark .lap-item,
+body.dark .accordion-item,
+body.dark .extra-times,
+body.dark .extra-item{
+  background-color:var(--surface);
+  color:var(--text);
+  border-color:var(--line);
+}
+
+body.dark .label,
+body.dark .r-label,
+body.dark .meta,
+body.dark .desc,
+body.dark .info-text,
+body.dark .size-label,
+body.dark .note,
+body.dark .e-label,
+body.dark .forecast-title,
+body.dark .history-empty,
+body.dark .empty-state,
+body.dark .loading,
+body.dark .translation,
+body.dark .s-en,
+body.dark .s-meta{
+  color:var(--muted);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible{
+  outline:3px solid color-mix(in srgb,var(--primary) 45%,transparent);
+  outline-offset:2px;
+}
+
+body.dark canvas,
+body.dark img,
+body.dark video,
+body.dark .map-image,
+body.dark .map-wrapper{
+  color-scheme:normal;
+}

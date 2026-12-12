@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/character_counter.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>شمارنده کاراکتر <small>| آنالیز متن</small></h1>
+  </div>
+
+  <div class="content">
+    <!-- ورودی متن -->
+    <div class="text-area-box">
+      <textarea id="textInput" placeholder="متن خود را اینجا بنویسید یا بچسبانید..."></textarea>
+    </div>
+
+    <!-- گزینه‌های شمارش -->
+    <div class="options-box">
+      <div class="options-title">⚙️ گزینه‌های شمارش</div>
+      <div class="options-grid">
+        <div class="option-item">
+          <input type="checkbox" id="optSpaces" checked>
+          <label for="optSpaces">شمارش فاصله</label>
+          <span class="badge">فاصله</span>
+        </div>
+        <div class="option-item">
+          <input type="checkbox" id="optNewlines" checked>
+          <label for="optNewlines">شمارش خط جدید</label>
+          <span class="badge">\n</span>
+        </div>
+        <div class="option-item">
+          <input type="checkbox" id="optTabs" checked>
+          <label for="optTabs">شمارش تب</label>
+          <span class="badge">Tab</span>
+        </div>
+        <div class="option-item">
+          <input type="checkbox" id="optPunctuation" checked>
+          <label for="optPunctuation">شمارش علائم</label>
+          <span class="badge">.,!؟</span>
+        </div>
+        <div class="option-item" style="grid-column: span 2;">
+          <input type="checkbox" id="optTrim" checked>
+          <label for="optTrim">حذف فاصله‌های اضافی ابتدا و انتها</label>
+          <span class="badge">Trim</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- نتایج -->
+    <div class="results-box">
+      <div class="results-title">📊 آمار متن</div>
+      <div class="results-grid">
+        <div class="result-item highlight">
+          <span class="number" id="charCount">0</span>
+          <span class="label">کاراکتر</span>
+        </div>
+        <div class="result-item">
+          <span class="number" id="wordCount">0</span>
+          <span class="label">کلمه</span>
+        </div>
+        <div class="result-item">
+          <span class="number" id="lineCount">0</span>
+          <span class="label">خط</span>
+        </div>
+        <div class="result-item">
+          <span class="number" id="letterCount">0</span>
+          <span class="label">حرف</span>
+        </div>
+        <div class="result-item">
+          <span class="number" id="spaceCount">0</span>
+          <span class="label">فاصله</span>
+        </div>
+        <div class="result-item">
+          <span class="number" id="punctuationCount">0</span>
+          <span class="label">علامت</span>
+        </div>
+      </div>
+
+      <!-- دکمه‌ها -->
+      <div class="action-row">
+        <button class="btn-clear" id="clearBtn">🗑️ پاک کردن</button>
+        <button class="btn-copy" id="copyBtn">📋 کپی متن</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== عناصر DOM =====
+    const textInput = document.getElementById('textInput');
+    const charCount = document.getElementById('charCount');
+    const wordCount = document.getElementById('wordCount');
+    const lineCount = document.getElementById('lineCount');
+    const letterCount = document.getElementById('letterCount');
+    const spaceCount = document.getElementById('spaceCount');
+    const punctuationCount = document.getElementById('punctuationCount');
+
+    const optSpaces = document.getElementById('optSpaces');
+    const optNewlines = document.getElementById('optNewlines');
+    const optTabs = document.getElementById('optTabs');
+    const optPunctuation = document.getElementById('optPunctuation');
+    const optTrim = document.getElementById('optTrim');
+
+    const clearBtn = document.getElementById('clearBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const toast = document.getElementById('toast');
+
+    // ===== Toast =====
+    let toastTimer = null;
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2000);
+    }
+
+    // ===== شمارش =====
+    function countText() {
+      let text = textInput.value;
+
+      // اعمال Trim در صورت انتخاب
+      if (optTrim.checked) {
+        text = text.trim();
+      }
+
+      // تنظیمات شمارش
+      const countSpaces = optSpaces.checked;
+      const countNewlines = optNewlines.checked;
+      const countTabs = optTabs.checked;
+      const countPunctuation = optPunctuation.checked;
+
+      // کاراکترها (همه)
+      let totalChars = text.length;
+
+      // حروف (فقط حروف الفبا و اعداد)
+      const letters = text.replace(/[^آ-یa-zA-Z0-9]/g, '');
+      const letterCountValue = letters.length;
+
+      // فاصله‌ها
+      let spaces = 0;
+      if (countSpaces) {
+        spaces = (text.match(/ /g) || []).length;
+      }
+
+      // خطوط جدید
+      let newlines = 0;
+      if (countNewlines) {
+        newlines = (text.match(/\n/g) || []).length;
+      }
+
+      // تب‌ها
+      let tabs = 0;
+      if (countTabs) {
+        tabs = (text.match(/\t/g) || []).length;
+      }
+
+      // علائم نگارشی (فارسی و انگلیسی)
+      let punctuation = 0;
+      if (countPunctuation) {
+        const punctRegex = /[،؛؟!.,:;؟!()<>«»"']/g;
+        punctuation = (text.match(punctRegex) || []).length;
+      }
+
+      // کلمات (بر اساس فاصله و خط جدید)
+      let wordText = text;
+      if (!countNewlines) {
+        wordText = wordText.replace(/\n/g, ' ');
+      }
+      if (!countSpaces) {
+        wordText = wordText.replace(/ /g, '');
+      }
+      const words = wordText.trim() ? wordText.trim().split(/\s+/).filter(w => w.length > 0) : [];
+      const wordCountValue = words.length;
+
+      // خطوط (بر اساس \n)
+      const lines = text ? text.split('\n') : [];
+      const lineCountValue = countNewlines ? lines.length : (text ? 1 : 0);
+
+      // بروزرسانی نمایش
+      charCount.textContent = totalChars;
+      wordCount.textContent = wordCountValue;
+      lineCount.textContent = lineCountValue;
+      letterCount.textContent = letterCountValue;
+      spaceCount.textContent = spaces + tabs; // ترکیب فاصله و تب
+      punctuationCount.textContent = punctuation;
+    }
+
+    // ===== رویدادها =====
+    textInput.addEventListener('input', countText);
+
+    // گزینه‌ها
+    [optSpaces, optNewlines, optTabs, optPunctuation, optTrim].forEach(opt => {
+      opt.addEventListener('change', countText);
+    });
+
+    // پاک کردن
+    clearBtn.addEventListener('click', function() {
+      textInput.value = '';
+      countText();
+      textInput.focus();
+      showToast('🗑️ متن پاک شد');
+      if (navigator.vibrate) navigator.vibrate(20);
+    });
+
+    // کپی متن
+    copyBtn.addEventListener('click', function() {
+      const text = textInput.value;
+      if (!text) {
+        showToast('⚠️ متنی برای کپی وجود ندارد');
+        return;
+      }
+
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('📋 متن کپی شد');
+        if (navigator.vibrate) navigator.vibrate(20);
+      }).catch(() => {
+        // راهکار جایگزین
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast('📋 متن کپی شد');
+      });
+    });
+
+    // ===== میانبر صفحه کلید =====
+    document.addEventListener('keydown', function(e) {
+      // Ctrl+Shift+C برای کپی
+      if (e.ctrlKey && e.shiftKey && (e.key === 'c' || e.key === 'C')) {
+        e.preventDefault();
+        copyBtn.click();
+      }
+      
+      // Ctrl+Shift+X برای پاک کردن
+      if (e.ctrlKey && e.shiftKey && (e.key === 'x' || e.key === 'X')) {
+        e.preventDefault();
+        clearBtn.click();
+      }
+    });
+
+    // ===== مقداردهی اولیه =====
+    countText();
+    showToast('📝 متن را وارد کنید تا آمار نمایش داده شود');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

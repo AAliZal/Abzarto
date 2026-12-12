@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/penalty_point.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>نمره منفی <small>| رانندگی</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="vehicle-selector" id="vehicleSelector">
+      <button class="vehicle-btn active" data-vehicle="personal">
+        <span class="icon">🚗</span> شخصی
+      </button>
+      <button class="vehicle-btn" data-vehicle="public">
+        <span class="icon">🚌</span> عمومی
+      </button>
+      <button class="vehicle-btn" data-vehicle="heavy">
+        <span class="icon">🚛</span> سنگین
+      </button>
+    </div>
+
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="جستجوی تخلف یا کد...">
+      <button id="searchBtn">🔍 جستجو</button>
+    </div>
+
+    <div class="violation-list" id="violationList"></div>
+
+    <div class="total-points" id="totalPoints">
+      <span class="label">مجموع نمره منفی</span>
+      <span class="value safe" id="pointsValue">۰</span>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== داده‌های نمره منفی بر اساس نوع وسیله =====
+const violations = [
+  // =========================
+  // شخصی
+  // =========================
+
+  { id: 1, violation: 'رانندگی در حالت مستی یا مصرف مواد مخدر', code: '۲۰۰۷', personal: 10, public: 0, heavy: 0 },
+  { id: 2, violation: 'سبقت غیرمجاز در راه‌های دوطرفه', code: '۲۰۰۳', personal: 5, public: 0, heavy: 0 },
+  { id: 3, violation: 'حرکات نمایشی (دور زدن درجا)', code: '۲۰۰۱', personal: 8, public: 0, heavy: 0 },
+  { id: 4, violation: 'حرکت مارپیچ', code: '۲۰۰۵', personal: 3, public: 0, heavy: 0 },
+  { id: 5, violation: 'تجاوز از سرعت مجاز (بیش از ۵۰ کیلومتر)', code: '۲۰۰۲', personal: 10, public: 0, heavy: 0 },
+  { id: 6, violation: 'عبور از چراغ قرمز', code: '۲۰۰۴', personal: 5, public: 0, heavy: 0 },
+  { id: 7, violation: 'استفاده از تلفن همراه حین رانندگی با سرعت بالای ۶۰ کیلومتر', code: '۲۰۱۴', personal: 3, public: 0, heavy: 0 },
+  { id: 8, violation: 'نصب پلاک غیرمجاز یا تغییر پلاک', code: '۲۰۲۱', personal: 0, public: 0, heavy: 0 },
+  { id: 9, violation: 'دور زدن در محل ممنوع', code: '۲۰۱۳', personal: 3, public: 0, heavy: 0 },
+  { id: 10, violation: 'تجاوز از سرعت مجاز (۳۰ تا ۵۰ کیلومتر)', code: '۲۰۰۸', personal: 5, public: 0, heavy: 0 },
+  { id: 11, violation: 'تجاوز به چپ از محور راه', code: '۲۰۱۰', personal: 5, public: 0, heavy: 0 },
+  { id: 12, violation: 'عبور از محل ممنوع (ورود ممنوع)', code: '۲۰۰۹', personal: 4, public: 0, heavy: 0 },
+  { id: 13, violation: 'عبور وسایل نقلیه از پیاده‌رو', code: '۲۰۱۱', personal: 5, public: 0, heavy: 0 },
+  { id: 14, violation: 'نبستن کمربند ایمنی', code: '۲۱۰۱', personal: 0, public: 0, heavy: 0 },
+  { id: 15, violation: 'پارک دوبل', code: '۲۰۲۹', personal: 0, public: 0, heavy: 0 },
+  { id: 16, violation: 'عدم رعایت حق تقدم', code: '۲۰۱۲', personal: 4, public: 0, heavy: 0 },
+  { id: 17, violation: 'پارک در محل ممنوع', code: '۲۱۴۳', personal: 0, public: 0, heavy: 0 },
+  { id: 18, violation: 'نداشتن بیمه شخص ثالث', code: '۳۰۰۱', personal: 0, public: 0, heavy: 0 },
+  { id: 19, violation: 'توقف در محل‌های اختصاصی معلولان', code: '۲۱۵۰', personal: 0, public: 0, heavy: 0 },
+  { id: 20, violation: 'حرکت با سرعت کمتر از حد مجاز', code: '۲۰۲۲', personal: 0, public: 0, heavy: 0 },
+  { id: 21, violation: 'سبقت از راست', code: '۲۰۱۶', personal: 0, public: 0, heavy: 0 },
+  { id: 22, violation: 'نقص فنی مؤثر یا نقص در سامانه روشنایی در شب', code: '۴۰۰۱', personal: 3, public: 0, heavy: 0 },
+  { id: 23, violation: 'شیشه دودی غیرمجاز', code: '۲۲۰۱', personal: 0, public: 0, heavy: 0 },
+
+  // =========================
+  // عمومی
+  // =========================
+
+  { id: 24, violation: 'رانندگی در حالت مستی یا مصرف مواد مخدر', code: '۲۰۰۷', personal: 0, public: 20, heavy: 0 },
+  { id: 25, violation: 'سبقت غیرمجاز در راه‌های دوطرفه', code: '۲۰۰۳', personal: 0, public: 10, heavy: 0 },
+  { id: 26, violation: 'عبور از چراغ قرمز', code: '۲۰۰۴', personal: 0, public: 10, heavy: 0 },
+  { id: 27, violation: 'تجاوز از سرعت مجاز (بیش از ۵۰ کیلومتر)', code: '۲۰۰۲', personal: 0, public: 15, heavy: 0 },
+  { id: 28, violation: 'استفاده از تلفن همراه حین رانندگی با سرعت بالای ۶۰ کیلومتر', code: '۲۰۱۴', personal: 0, public: 5, heavy: 0 },
+  { id: 29, violation: 'نقص فنی مؤثر یا نقص در سامانه روشنایی در شب', code: '۲۰۱۵', personal: 0, public: 6, heavy: 0 },
+  { id: 30, violation: 'نصب پلاک غیرمجاز یا تغییر پلاک', code: '۲۰۲۱', personal: 0, public: 0, heavy: 0 },
+  { id: 31, violation: 'دور زدن در محل ممنوع', code: '۲۰۱۳', personal: 0, public: 5, heavy: 0 },
+  { id: 32, violation: 'تجاوز از سرعت مجاز (۳۰ تا ۵۰ کیلومتر)', code: '۲۰۰۸', personal: 0, public: 10, heavy: 0 },
+  { id: 33, violation: 'تجاوز به چپ از محور راه', code: '۲۰۱۰', personal: 0, public: 9, heavy: 0 },
+  { id: 34, violation: 'عبور از محل ممنوع (ورود ممنوع)', code: '۲۰۰۹', personal: 0, public: 6, heavy: 0 },
+  { id: 35, violation: 'نبستن کمربند ایمنی', code: '۲۱۰۱', personal: 0, public: 0, heavy: 0 },
+  { id: 36, violation: 'عدم رعایت حق تقدم', code: '۲۰۱۲', personal: 0, public: 6, heavy: 0 },
+  { id: 37, violation: 'سبقت از راست', code: '۲۰۱۶', personal: 0, public: 0, heavy: 0 },
+  { id: 38, violation: 'نداشتن بیمه شخص ثالث', code: '۳۰۰۱', personal: 0, public: 0, heavy: 0 },
+
+  // =========================
+  // سنگین
+  // =========================
+
+  { id: 39, violation: 'رانندگی در حالت مستی یا مصرف مواد مخدر', code: '۲۰۰۷', personal: 0, public: 0, heavy: 20 },
+  { id: 40, violation: 'سبقت غیرمجاز در راه‌های دوطرفه', code: '۲۰۰۳', personal: 0, public: 0, heavy: 10 },
+  { id: 41, violation: 'عبور از چراغ قرمز', code: '۲۰۰۴', personal: 0, public: 0, heavy: 10 },
+  { id: 42, violation: 'تجاوز از سرعت مجاز (بیش از ۵۰ کیلومتر)', code: '۲۰۰۲', personal: 0, public: 0, heavy: 15 },
+  { id: 43, violation: 'نقص فنی مؤثر یا نقص در سامانه روشنایی در شب', code: '۲۰۱۵', personal: 0, public: 0, heavy: 6 },
+  { id: 44, violation: 'استفاده از تلفن همراه حین رانندگی با سرعت بالای ۶۰ کیلومتر', code: '۲۰۱۴', personal: 0, public: 0, heavy: 5 },
+  { id: 45, violation: 'نصب پلاک غیرمجاز یا تغییر پلاک', code: '۲۰۲۱', personal: 0, public: 0, heavy: 0 },
+  { id: 46, violation: 'دور زدن در محل ممنوع', code: '۲۰۱۳', personal: 0, public: 0, heavy: 5 },
+  { id: 47, violation: 'تجاوز از سرعت مجاز (۳۰ تا ۵۰ کیلومتر)', code: '۲۰۰۸', personal: 0, public: 0, heavy: 10 },
+  { id: 48, violation: 'تجاوز به چپ از محور راه', code: '۲۰۱۰', personal: 0, public: 0, heavy: 9 },
+  { id: 49, violation: 'عبور از محل ممنوع (ورود ممنوع)', code: '۲۰۰۹', personal: 0, public: 0, heavy: 6 },
+  { id: 50, violation: 'نبستن کمربند ایمنی', code: '۲۱۰۱', personal: 0, public: 0, heavy: 0 },
+  { id: 51, violation: 'عدم رعایت حق تقدم', code: '۲۰۱۲', personal: 0, public: 0, heavy: 6 },
+  { id: 52, violation: 'سبقت از راست', code: '۲۰۱۶', personal: 0, public: 0, heavy: 0 },
+  { id: 53, violation: 'نداشتن بیمه شخص ثالث', code: '۳۰۰۱', personal: 0, public: 0, heavy: 0 },
+  { id: 54, violation: 'بارگیری بیش از حد مجاز / عدم رعایت مقررات حمل بار', code: '۲۰۲۰', personal: 0, public: 0, heavy: 8 },
+  { id: 55, violation: 'استفاده از لاستیک نامناسب', code: '۷۰۰۱', personal: 0, public: 0, heavy: 0 }
+];
+
+    // ===== عناصر DOM =====
+    const violationList = document.getElementById('violationList');
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const vehicleSelector = document.getElementById('vehicleSelector');
+    const pointsValue = document.getElementById('pointsValue');
+    const toast = document.getElementById('toast');
+
+    let currentVehicle = 'personal';
+    let currentSearch = '';
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    function getPointClass(points) {
+      if (points >= 8) return 'high';
+      if (points >= 4) return 'medium';
+      return 'low';
+    }
+
+    function getVehicleTag(vehicle) {
+      const map = {
+        'personal': { label: 'شخصی', class: 'personal' },
+        'public': { label: 'عمومی', class: 'public' },
+        'heavy': { label: 'سنگین', class: 'heavy' }
+      };
+      return map[vehicle] || map.personal;
+    }
+
+    // ===== محاسبه مجموع نمره منفی =====
+    function calculateTotalPoints(filtered) {
+      let total = 0;
+      filtered.forEach(v => {
+        const points = v[currentVehicle] || 0;
+        total += points;
+      });
+      return total;
+    }
+
+    // ===== رندر تخلفات =====
+    function renderViolations() {
+      let filtered = violations;
+
+      // فیلتر بر اساس نوع وسیله
+      filtered = filtered.filter(v => {
+        const points = v[currentVehicle] || 0;
+        return points > 0;
+      });
+
+      // فیلتر جستجو
+      if (currentSearch.trim()) {
+        const q = currentSearch.trim().toLowerCase();
+        filtered = filtered.filter(v => 
+          v.violation.includes(q) || 
+          v.code.includes(q)
+        );
+      }
+
+      // مرتب‌سازی بر اساس نمره (بالا به پایین)
+      filtered.sort((a, b) => (b[currentVehicle] || 0) - (a[currentVehicle] || 0));
+
+      if (filtered.length === 0) {
+        violationList.innerHTML = '<div class="empty-state">🔍 هیچ تخلفی برای این نوع وسیله یافت نشد</div>';
+        updateTotalPoints([]);
+        return;
+      }
+
+      let html = '';
+      filtered.forEach(v => {
+        const points = v[currentVehicle] || 0;
+        const pointClass = getPointClass(points);
+        const vehicleInfo = getVehicleTag(currentVehicle);
+
+        html += `
+          <div class="violation-item">
+            <div class="header">
+              <span class="violation">${v.violation}</span>
+              <span class="code">کد ${v.code}</span>
+            </div>
+            <div class="points-row">
+              <span class="point-badge ${pointClass}">نمره منفی: ${points}</span>
+              <span class="vehicle-tag ${vehicleInfo.class}">${vehicleInfo.label}</span>
+            </div>
+          </div>
+        `;
+      });
+
+      violationList.innerHTML = html;
+      updateTotalPoints(filtered);
+    }
+
+    // ===== بروزرسانی مجموع نمره منفی =====
+    function updateTotalPoints(filtered) {
+      const total = calculateTotalPoints(filtered);
+      pointsValue.textContent = total;
+      
+      pointsValue.className = 'value';
+      if (total >= 30) {
+        pointsValue.classList.add('danger');
+      } else if (total >= 15) {
+        pointsValue.classList.add('warning');
+      } else {
+        pointsValue.classList.add('safe');
+      }
+    }
+
+    // ===== جستجو =====
+    function searchViolations() {
+      currentSearch = searchInput.value;
+      renderViolations();
+    }
+
+    // ===== رویدادها =====
+    searchBtn.addEventListener('click', searchViolations);
+    searchInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        searchViolations();
+      }
+    });
+
+    vehicleSelector.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', function() {
+        vehicleSelector.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        currentVehicle = this.dataset.vehicle;
+        renderViolations();
+        const label = this.textContent.trim();
+        showToast(`🚗 نمایش نمره منفی ${label}`);
+        if (navigator.vibrate) navigator.vibrate(20);
+      });
+    });
+
+    // ===== مقداردهی اولیه =====
+    renderViolations();
+    showToast('🚗 نمره منفی رانندگی بر اساس نوع وسیله');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

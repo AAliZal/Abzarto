@@ -1,0 +1,1259 @@
+/* ===== AUTO DARK MODE TOKENS (added) ===== */
+:root{
+  --tc1:#e8f7fa;
+  --tc2:#f9fcfe;
+  --tc3:#006d77;
+  --tc4:#0077b6;
+  --tc5:#003049;
+  --tc6:#607d88;
+  --tc7:#e74c3c;
+  --tc8:#e67e22;
+  --tc9:#9b59b6;
+  --tc10:#2ecc71;
+  --tc11:#f1c40f;
+  --tc12:#27ae60;
+  --tc13:#1abc9c;
+  --tc14:#3498db;
+  --tc15:#8e44ad;
+  --tc16:#2c3e50;
+  --tc17:#66808a;
+  --tc18:#d4eef2;
+  --tc19:#edf4f6;
+}
+body.dark{
+  --tc1:#0b171b;
+  --tc2:#10242a;
+  --tc3:#0f6972;
+  --tc4:#35b9bd;
+  --tc5:#c3e2f2;
+  --tc6:#d2dcdf;
+  --tc7:#eb4938;
+  --tc8:#eb7e1d;
+  --tc9:#9c57b8;
+  --tc10:#2ad070;
+  --tc11:#f2c50e;
+  --tc12:#27c369;
+  --tc13:#18d3ae;
+  --tc14:#3099df;
+  --tc15:#8f41b0;
+  --tc16:#c8d1da;
+  --tc17:#d3dbde;
+  --tc18:#1c292b;
+  --tc19:#1f2628;
+}
+/* ========================================== */
+
+
+/* =====================================================
+   RESET
+===================================================== */
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:
+        system-ui,
+        -apple-system,
+        "Segoe UI",
+        Roboto,
+        Arial,
+        sans-serif;
+}
+
+html,
+body{
+    width:100%;
+    min-height:100%;
+}
+
+body{
+    background:var(--tc1);
+    overflow-x:hidden;
+}
+
+
+/* =====================================================
+   APP
+===================================================== */
+
+.app{
+
+    width:100%;
+    max-width:30rem;
+
+    min-height:var(--app-height, 100dvh);
+
+    margin:0 auto;
+
+    background:var(--tc2);
+
+    display:flex;
+    flex-direction:column;
+
+    position:relative;
+
+    overflow-x:hidden;
+}
+
+
+/* =====================================================
+   TOP BAR
+===================================================== */
+
+.top-bar{
+
+    height:4.25rem;
+    min-height:4.25rem;
+
+    background:var(--tc3);
+
+    color:white;
+
+    display:flex;
+    align-items:center;
+
+    gap:0.75rem;
+
+    padding:0.625rem 0.875rem;
+
+    position:sticky;
+    top:0;
+
+    z-index:100;
+
+    box-shadow:
+        0 3px 12px rgba(0,109,119,.25);
+
+    border-bottom:
+        2px solid var(--tc4);
+}
+
+
+.back-home-btn{
+
+    width:2.875rem;
+    height:2.875rem;
+
+    flex-shrink:0;
+
+    border:none;
+
+    border-radius:50%;
+
+    background:
+        rgba(255,255,255,.18);
+
+    color:white;
+
+    font-size:1.5625rem;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    cursor:pointer;
+
+    text-decoration:none;
+
+    -webkit-tap-highlight-color:
+        transparent;
+}
+
+
+.back-home-btn:active{
+
+    transform:scale(.92);
+
+    background:
+        rgba(255,255,255,.32);
+}
+
+
+.top-bar h1{
+
+    flex:1;
+
+    font-size:1.125rem;
+
+    font-weight:700;
+
+    white-space:nowrap;
+}
+
+
+.top-bar h1 small{
+
+    font-size:0.75rem;
+
+    font-weight:400;
+
+    opacity:.75;
+
+}
+
+
+/* =====================================================
+   CONTENT
+===================================================== */
+
+.content{
+
+    flex:1;
+
+    width:100%;
+
+    padding:0.5rem 0 1.5625rem;
+
+    overflow-x:hidden;
+
+    overflow-y:auto;
+}
+
+
+/* =====================================================
+   TITLE
+===================================================== */
+
+.table-title{
+
+    padding:
+        0.4375rem 0.875rem 0.625rem;
+
+    text-align:right;
+}
+
+
+.table-title h2{
+
+    font-size:1.0625rem;
+
+    color:var(--tc5);
+
+}
+
+
+.table-title p{
+
+    margin-top:0.25rem;
+
+    color:var(--tc6);
+
+    font-size:0.75rem;
+
+    line-height:1.8;
+
+}
+
+
+/* =====================================================
+   مهم:
+   فضای جدول چرخیده
+===================================================== */
+
+.rotated-table-wrapper{
+
+    width:100%;
+
+    /*
+       ارتفاع فضای جدول روی صفحه عمودی
+    */
+
+    height:32.5rem;
+
+    position:relative;
+
+    overflow:hidden;
+
+    margin:0 auto;
+}
+
+
+/* =====================================================
+   لایه چرخان
+===================================================== */
+
+.rotated-table{
+
+    position:absolute;
+
+    width:32.5rem;
+
+    height:100%;
+
+    left:50%;
+    top:50%;
+
+    display:flex;
+
+    align-items:center;
+    justify-content:center;
+
+    transform:
+        translate(-50%,-50%)
+        rotate(90deg);
+
+    transform-origin:center center;
+}
+
+
+/* =====================================================
+   جدول اصلی
+===================================================== */
+
+.periodic-table{
+
+    direction:ltr;
+
+    display:grid;
+
+    grid-template-columns:
+        repeat(18, 27px);
+
+    grid-template-rows:
+        repeat(7, 27px);
+
+    gap:2px;
+
+    width:32.5rem;
+
+    height:12.5625rem;
+
+    flex-shrink:0;
+}
+
+
+/* =====================================================
+   ELEMENT
+===================================================== */
+
+.element{
+
+    width:1.6875rem;
+    height:1.6875rem;
+    min-width:1.6875rem;
+    overflow:hidden;
+
+    border-radius:0.25rem;
+
+    display:flex;
+
+    flex-direction:column;
+
+    align-items:center;
+    justify-content:center;
+
+    position:relative;
+
+    color:white;
+
+    cursor:pointer;
+
+    border:
+        1px solid
+        rgba(255,255,255,.18);
+
+    text-shadow:
+        0 1px 2px rgba(0,0,0,.35);
+
+    transition:
+        transform .12s,
+        filter .12s,
+        box-shadow .12s;
+
+    user-select:none;
+
+    -webkit-tap-highlight-color:
+        transparent;
+
+    touch-action:manipulation;
+}
+
+
+.element:active{
+
+    transform:scale(.88);
+
+    z-index:20;
+
+}
+
+
+.element:hover{
+
+    filter:brightness(1.08);
+
+    box-shadow:
+        0 3px 8px
+        rgba(0,0,0,.18);
+
+}
+
+
+/* =====================================================
+   شماره اتمی
+===================================================== */
+
+.element .number{
+
+    position:absolute;
+
+    top:2px;
+    left:0.1875rem;
+
+    font-size:0.58rem;
+    font-weight:600;
+    line-height:1;
+
+    opacity:.85;
+
+    direction:ltr;
+}
+
+
+/* =====================================================
+   SYMBOL
+===================================================== */
+
+.element .symbol{
+
+    font-size:0.68rem;
+    font-weight:800;
+    line-height:1;
+    margin-top:3px;
+
+}
+
+
+/* =====================================================
+   NAME
+===================================================== */
+
+.element .name{
+
+    display:none;
+
+}
+
+
+/* =====================================================
+   EMPTY
+===================================================== */
+
+.element.empty{
+
+    background:transparent!important;
+
+    border:none!important;
+
+    box-shadow:none!important;
+
+    pointer-events:none;
+
+}
+
+
+/* =====================================================
+   COLORS
+===================================================== */
+
+.alkali-metal{
+
+    background:var(--tc7);
+
+}
+
+.alkaline-earth{
+
+    background:var(--tc8);
+
+}
+
+.transition-metal{
+
+    background:var(--tc9);
+
+}
+
+.post-transition-metal{
+
+    background:var(--tc10);
+
+}
+
+.metalloid{
+
+    background:var(--tc11);
+
+    color:var(--tc5);
+
+    text-shadow:none;
+
+}
+
+.nonmetal{
+
+    background:var(--tc12);
+
+}
+
+.halogen{
+
+    background:var(--tc13);
+
+}
+
+.noble-gas{
+
+    background:var(--tc14);
+
+}
+
+.lanthanide{
+
+    background:var(--tc15);
+
+}
+
+.actinide{
+
+    background:var(--tc16);
+
+}
+
+
+/* =====================================================
+   HINT
+===================================================== */
+
+.rotate-hint{
+
+    text-align:center;
+
+    color:var(--tc17);
+
+    font-size:0.75rem;
+
+    margin-top:-2px;
+
+    margin-bottom:0.75rem;
+
+}
+
+
+/* =====================================================
+   F BLOCK
+===================================================== */
+
+.f-block{
+
+    margin-top:0.3125rem;
+
+}
+
+
+.f-title{
+
+    padding:
+        0.3125rem 0.875rem 0.5rem;
+
+    color:var(--tc3);
+
+    font-size:0.75rem;
+
+    font-weight:700;
+
+}
+
+
+/*
+   لانتانید / اکتینید
+*/
+
+.f-scroll{
+
+    width:100%;
+
+    overflow:hidden;
+
+    padding:
+        0 0.5rem 0.75rem;
+
+}
+
+
+.f-table{
+
+    direction:ltr;
+
+    display:grid;
+
+    grid-template-columns:
+        repeat(15,28px);
+
+    gap:2px;
+
+    width:max-content;
+
+    margin:0 auto;
+
+}
+
+
+.f-element{
+
+    width:1.75rem;
+    height:1.75rem;
+
+}
+
+
+/* =====================================================
+   LEGEND
+===================================================== */
+
+.legend{
+
+    display:flex;
+
+    gap:0.5rem;
+
+    padding:
+        0.3125rem 0.75rem 0.875rem;
+
+    overflow-x:auto;
+
+    scrollbar-width:none;
+
+}
+
+
+.legend::-webkit-scrollbar{
+
+    display:none;
+
+}
+
+
+.legend-item{
+
+    flex-shrink:0;
+
+    display:flex;
+
+    align-items:center;
+
+    gap:0.25rem;
+
+    color:var(--tc6);
+
+    font-size:0.75rem;
+
+    white-space:nowrap;
+
+}
+
+
+.legend-color{
+
+    width:0.625rem;
+    height:0.625rem;
+
+    border-radius:0.1875rem;
+
+}
+
+
+/* =====================================================
+   DETAIL PANEL
+===================================================== */
+
+.detail-panel{
+
+    background:var(--surface);
+
+    border:
+        1px solid var(--tc18);
+
+    border-radius:1.25rem;
+
+    margin:
+        0.3125rem 0.625rem 0.9375rem;
+
+    padding:0.9375rem;
+
+    box-shadow:
+        0 5px 25px
+        rgba(0,0,0,.08);
+
+    display:none;
+
+    animation:
+        detailIn .25s ease;
+
+}
+
+
+.detail-panel.show{
+
+    display:block;
+
+}
+
+
+@keyframes detailIn{
+
+    from{
+
+        opacity:0;
+
+        transform:
+            translateY(10px);
+
+    }
+
+    to{
+
+        opacity:1;
+
+        transform:
+            translateY(0);
+
+    }
+
+}
+
+
+/* =====================================================
+   DETAIL HEADER
+===================================================== */
+
+.detail-header{
+
+    display:flex;
+
+    align-items:center;
+
+    gap:0.75rem;
+
+    padding-bottom:0.75rem;
+
+    border-bottom:
+        2px solid var(--tc1);
+
+}
+
+
+.detail-symbol{
+
+    width:3.875rem;
+    height:3.875rem;
+
+    flex-shrink:0;
+
+    border-radius:1rem;
+
+    display:flex;
+
+    align-items:center;
+    justify-content:center;
+
+    color:white;
+
+    font-size:1.625rem;
+
+    font-weight:800;
+
+    text-shadow:
+        0 2px 4px rgba(0,0,0,.3);
+
+}
+
+
+.detail-info{
+
+    flex:1;
+
+    min-width:0;
+
+}
+
+
+.detail-info .name{
+
+    font-size:1.1875rem;
+
+    font-weight:800;
+
+    color:var(--tc5);
+
+}
+
+
+.detail-info .en-name{
+
+    font-size:0.75rem;
+
+    color:var(--tc6);
+
+    direction:ltr;
+
+    text-align:right;
+
+}
+
+
+.detail-info .number{
+
+    margin-top:0.1875rem;
+
+    font-size:0.75rem;
+
+    color:var(--tc6);
+
+}
+
+
+/* =====================================================
+   DETAIL GRID
+===================================================== */
+
+.detail-grid{
+
+    margin-top:0.75rem;
+
+    display:grid;
+
+    grid-template-columns:
+        1fr 1fr;
+
+    gap:
+        0.25rem 0.75rem;
+
+}
+
+
+.detail-item{
+
+    min-height:2rem;
+
+    display:flex;
+
+    align-items:center;
+
+    justify-content:space-between;
+
+    gap:0.5rem;
+
+    border-bottom:
+        1px solid var(--tc19);
+
+    font-size:0.75rem;
+
+}
+
+
+.detail-item .label{
+
+    color:var(--tc17);
+
+}
+
+
+.detail-item .value{
+
+    color:var(--tc5);
+
+    font-weight:700;
+
+    direction:ltr;
+
+    text-align:left;
+
+    max-width:60%;
+
+    overflow:hidden;
+
+    text-overflow:ellipsis;
+
+    white-space:nowrap;
+
+}
+
+
+/* =====================================================
+   CLOSE BUTTON
+===================================================== */
+
+.close-detail{
+
+    width:100%;
+
+    margin-top:0.8125rem;
+
+    padding:0.625rem;
+
+    border:none;
+
+    border-radius:0.8125rem;
+
+    background:var(--tc1);
+
+    color:var(--tc3);
+
+    font-weight:700;
+
+    cursor:pointer;
+
+}
+
+
+.close-detail:active{
+
+    transform:scale(.97);
+
+}
+
+
+/* =====================================================
+   TOAST
+===================================================== */
+
+.toast{
+
+    position:fixed;
+
+    left:50%;
+
+    bottom:1.25rem;
+
+    transform:
+        translateX(-50%);
+
+    background:var(--tc5);
+
+    color:white;
+
+    padding:
+        0.625rem 1.125rem;
+
+    border-radius:3.125rem;
+
+    font-size:0.75rem;
+
+    box-shadow:
+        0 8px 25px
+        rgba(0,0,0,.2);
+
+    display:none;
+
+    z-index:999;
+
+    max-width:90%;
+
+    text-align:center;
+
+}
+
+
+.toast.show{
+
+    display:block;
+
+    animation:
+        toastIn .25s ease;
+
+}
+
+
+@keyframes toastIn{
+
+    from{
+
+        opacity:0;
+
+        transform:
+            translateX(-50%)
+            translateY(10px);
+
+    }
+
+    to{
+
+        opacity:1;
+
+        transform:
+            translateX(-50%)
+            translateY(0);
+
+    }
+
+}
+
+
+/* =====================================================
+   RESPONSIVE
+===================================================== */
+
+@media(max-width:380px){
+
+    .rotated-table-wrapper{
+
+        height:28.75rem;
+
+    }
+
+    .rotated-table{
+
+        width:28.75rem;
+
+    }
+
+    .periodic-table{
+
+        width:28.75rem;
+
+        height:11.0625rem;
+
+        grid-template-columns:
+            repeat(18,24px);
+
+        grid-template-rows:
+            repeat(7,24px);
+
+        gap:2px;
+
+    }
+
+    .element{
+
+        width:1.5rem;
+        height:1.5rem;
+
+    }
+
+    .element .symbol{
+
+        font-size:0.75rem;
+
+    }
+
+    .element .number{
+
+        font-size:0.75rem;
+
+    }
+
+    .f-table{
+
+        grid-template-columns:
+            repeat(15,25px);
+
+    }
+
+    .f-element{
+
+        width:1.5625rem;
+        height:1.5625rem;
+
+    }
+
+}
+
+
+@media(min-width:481px){
+
+    .rotated-table-wrapper{
+
+        height:34.375rem;
+
+    }
+
+    .rotated-table{
+
+        width:34.375rem;
+
+    }
+
+    .periodic-table{
+
+        width:34.375rem;
+
+        height:13.4375rem;
+
+        grid-template-columns:
+            repeat(18,29px);
+
+        grid-template-rows:
+            repeat(7,29px);
+
+    }
+
+    .element{
+
+        width:1.8125rem;
+        height:1.8125rem;
+
+    }
+
+    .element .symbol{
+
+        font-size:0.75rem;
+
+    }
+
+}
+
+
+/* =====================================================
+   SCROLLBAR
+===================================================== */
+
+.content::-webkit-scrollbar{
+
+    width:0.25rem;
+
+}
+
+.content::-webkit-scrollbar-track{
+
+    background:var(--tc1);
+
+}
+
+.content::-webkit-scrollbar-thumb{
+
+    background:var(--tc4);
+
+    border-radius:1.25rem;
+
+}
+
+/* =========================================================
+   THEME FIX — readable cards in light and dark
+   Uses the shared tokens from app.css (--bg, --surface, --text…)
+========================================================= */
+
+body{
+  background:var(--bg, var(--tc1, #f2fbfa));
+  color:var(--text, #17343a);
+}
+
+.app{
+  color:var(--text, #17343a);
+}
+
+body.dark .app{
+  box-shadow:0 10px 45px rgba(0,0,0,.34);
+}
+
+body.dark .content,
+body.dark .section{
+  color:var(--text);
+}
+
+body.dark input,
+body.dark textarea,
+body.dark select{
+  color:var(--text);
+  caret-color:var(--primary);
+  background-color:var(--surface-2);
+  border-color:var(--line);
+}
+
+body.dark input::placeholder,
+body.dark textarea::placeholder{
+  color:var(--muted);
+  opacity:1;
+}
+
+body.dark .card,
+body.dark .box,
+body.dark .panel,
+body.dark .content-box,
+body.dark .info-card,
+body.dark .info-box,
+body.dark .result-card,
+body.dark .result-item,
+body.dark .result-row,
+body.dark .result-display,
+body.dark .display-box,
+body.dark .display-value,
+body.dark .text-display,
+body.dark .text-area-box,
+body.dark .history-box,
+body.dark .history-item,
+body.dark .input-card,
+body.dark .list-card,
+body.dark .list-item,
+body.dark .detail-item,
+body.dark .detail-panel,
+body.dark .info-row,
+body.dark .status-item,
+body.dark .empty-state,
+body.dark .no-result,
+body.dark .error-box,
+body.dark .header-card,
+body.dark .game-info,
+body.dark .color-info,
+body.dark .weather-card,
+body.dark .time-card,
+body.dark .forecast-item,
+body.dark .surah-item,
+body.dark .surah-header,
+body.dark .verse,
+body.dark .keyboard,
+body.dark .password-box,
+body.dark .file-info,
+body.dark .eye-chart,
+body.dark .distance-warning,
+body.dark .note,
+body.dark .stat-item,
+body.dark .number-item,
+body.dark .violation-item,
+body.dark .fine-item,
+body.dark .drug-item,
+body.dark .option-item,
+body.dark .lap-item,
+body.dark .accordion-item,
+body.dark .extra-times,
+body.dark .extra-item{
+  background-color:var(--surface);
+  color:var(--text);
+  border-color:var(--line);
+}
+
+body.dark .label,
+body.dark .r-label,
+body.dark .meta,
+body.dark .desc,
+body.dark .info-text,
+body.dark .size-label,
+body.dark .note,
+body.dark .e-label,
+body.dark .forecast-title,
+body.dark .history-empty,
+body.dark .empty-state,
+body.dark .loading,
+body.dark .translation,
+body.dark .s-en,
+body.dark .s-meta{
+  color:var(--muted);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible{
+  outline:3px solid color-mix(in srgb,var(--primary) 45%,transparent);
+  outline-offset:2px;
+}
+
+body.dark canvas,
+body.dark img,
+body.dark video,
+body.dark .map-image,
+body.dark .map-wrapper{
+  color-scheme:normal;
+}

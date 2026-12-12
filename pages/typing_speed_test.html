@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/typing_speed_test.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>تست تایپ <small>| سرعت</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="text-display" id="textDisplay"></div>
+
+    <input type="text" class="input-area" id="inputArea" placeholder="تایپ کنید..." disabled>
+
+    <div class="stats">
+      <div class="stat-item">
+        <div class="number" id="wpm">۰</div>
+        <div class="label">کلمه در دقیقه</div>
+      </div>
+      <div class="stat-item">
+        <div class="number" id="accuracy">۱۰۰%</div>
+        <div class="label">دقت</div>
+      </div>
+      <div class="stat-item">
+        <div class="number" id="time">۰</div>
+        <div class="label">زمان (ثانیه)</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-start" id="startBtn">▶ شروع</button>
+      <button class="btn-next" id="nextBtn">📄 متن بعدی</button>
+      <button class="btn-reset" id="resetBtn">↺ تنظیم مجدد</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== متون فارسی =====
+    const texts = [
+      'سلام خوبی امروز چطوری',
+      'علی به مدرسه رفت و کتاب خواند',
+      'ایران کشوری با تاریخ کهن است',
+      'پاییز فصل رنگارنگ و زیبایی است',
+      'امیدوارم روز خوبی داشته باشی',
+      'مادر مهربان همیشه در کنار ماست',
+      'بهار طبیعت را زنده می کند',
+      'باغ پر از گل و گیاه خوشبو بود',
+      'همیشه لبخند بزن و شاد باش',
+      'کتابخانه پر از کتاب های مفید بود',
+      'هوا خیلی سرد شده بود',
+      'دوستی با افراد خوب آرامش می آورد',
+      'سفر به شمال ایران لذت بخش است',
+      'آموزش و پرورش ستون پیشرفت جامعه است'
+    ];
+
+    // ===== عناصر DOM =====
+    const textDisplay = document.getElementById('textDisplay');
+    const inputArea = document.getElementById('inputArea');
+    const wpmEl = document.getElementById('wpm');
+    const accuracyEl = document.getElementById('accuracy');
+    const timeEl = document.getElementById('time');
+    const startBtn = document.getElementById('startBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const toast = document.getElementById('toast');
+
+    let currentText = '';
+    let charIndex = 0;
+    let startTime = null;
+    let timerInterval = null;
+    let elapsed = 0;
+    let isRunning = false;
+    let isFinished = false;
+    let totalChars = 0;
+    let correctChars = 0;
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    // ===== انتخاب متن تصادفی =====
+    function getRandomText() {
+      return texts[Math.floor(Math.random() * texts.length)];
+    }
+
+    // ===== نمایش متن =====
+    function renderText(text) {
+      textDisplay.innerHTML = '';
+      for (let i = 0; i < text.length; i++) {
+        const span = document.createElement('span');
+        span.className = 'char pending';
+        if (i === charIndex) span.className = 'char current';
+        span.textContent = text[i];
+        span.dataset.index = i;
+        textDisplay.appendChild(span);
+      }
+    }
+
+    // ===== بروزرسانی کاراکترها =====
+    function updateChars() {
+      const chars = textDisplay.querySelectorAll('.char');
+      chars.forEach((el, i) => {
+        el.className = 'char';
+        if (i < charIndex) {
+          const typed = inputArea.value[i] || '';
+          if (typed === currentText[i]) {
+            el.classList.add('correct');
+          } else {
+            el.classList.add('wrong');
+          }
+        } else if (i === charIndex) {
+          el.classList.add('current');
+        } else {
+          el.classList.add('pending');
+        }
+      });
+
+      // اسکرول به موقعیت فعلی
+      const currentEl = textDisplay.querySelector('.char.current');
+      if (currentEl) {
+        currentEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    }
+
+    // ===== بروزرسانی آمار =====
+    function updateStats() {
+      const chars = textDisplay.querySelectorAll('.char');
+      let correct = 0;
+      let wrong = 0;
+      chars.forEach((el, i) => {
+        if (i < charIndex) {
+          if (el.classList.contains('correct')) correct++;
+          else if (el.classList.contains('wrong')) wrong++;
+        }
+      });
+      correctChars = correct;
+      totalChars = correct + wrong;
+
+      const accuracy = totalChars > 0 ? Math.round((correct / totalChars) * 100) : 100;
+      accuracyEl.textContent = accuracy + '%';
+
+      if (isRunning && elapsed > 0) {
+        const words = totalChars / 5;
+        const minutes = elapsed / 60;
+        const wpm = Math.round(words / minutes);
+        wpmEl.textContent = wpm || 0;
+      }
+    }
+
+    // ===== تایمر =====
+    function startTimer() {
+      startTime = Date.now();
+      timerInterval = setInterval(() => {
+        elapsed = (Date.now() - startTime) / 1000;
+        timeEl.textContent = Math.floor(elapsed);
+        updateStats();
+      }, 100);
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      isRunning = false;
+    }
+
+    // ===== شروع تست =====
+    function startTest() {
+      if (isRunning) {
+        // توقف
+        stopTimer();
+        startBtn.textContent = '▶ شروع';
+        startBtn.classList.remove('running');
+        inputArea.disabled = true;
+        showToast('⏹ متوقف شد');
+        return;
+      }
+
+      if (isFinished) {
+        resetTest();
+        setTimeout(() => startTest(), 100);
+        return;
+      }
+
+      // شروع جدید
+      if (charIndex > 0 && !isFinished) {
+        // ادامه تست
+        isRunning = true;
+        startTimer();
+        startBtn.textContent = '⏹ توقف';
+        startBtn.classList.add('running');
+        inputArea.disabled = false;
+        inputArea.focus();
+        return;
+      }
+
+      // تست جدید
+      currentText = getRandomText();
+      charIndex = 0;
+      inputArea.value = '';
+      inputArea.disabled = false;
+      inputArea.focus();
+      renderText(currentText);
+      updateChars();
+
+      totalChars = 0;
+      correctChars = 0;
+      elapsed = 0;
+      timeEl.textContent = '۰';
+      wpmEl.textContent = '۰';
+      accuracyEl.textContent = '۱۰۰%';
+      isFinished = false;
+      isRunning = true;
+      startTimer();
+      startBtn.textContent = '⏹ توقف';
+      startBtn.classList.add('running');
+      showToast('⌨️ شروع تایپ!');
+    }
+
+    // ===== پایان تست =====
+    function finishTest() {
+      if (isFinished) return;
+      stopTimer();
+      isFinished = true;
+      isRunning = false;
+      inputArea.disabled = true;
+      startBtn.textContent = '▶ شروع';
+      startBtn.classList.remove('running');
+      
+      updateStats();
+      const words = totalChars / 5;
+      const minutes = elapsed / 60;
+      const wpm = minutes > 0 ? Math.round(words / minutes) : 0;
+      const accuracy = totalChars > 0 ? Math.round((correctChars / totalChars) * 100) : 100;
+      
+      showToast(`🎉 پایان! سرعت: ${wpm} کلمه در دقیقه، دقت: ${accuracy}%`);
+      if (navigator.vibrate) navigator.vibrate(30);
+    }
+
+    // ===== تنظیم مجدد =====
+    function resetTest() {
+      stopTimer();
+      isRunning = false;
+      isFinished = false;
+      charIndex = 0;
+      inputArea.value = '';
+      inputArea.disabled = true;
+      startBtn.textContent = '▶ شروع';
+      startBtn.classList.remove('running');
+      elapsed = 0;
+      timeEl.textContent = '۰';
+      wpmEl.textContent = '۰';
+      accuracyEl.textContent = '۱۰۰%';
+      
+      currentText = getRandomText();
+      renderText(currentText);
+      updateChars();
+      showToast('↺ تنظیم مجدد شد');
+    }
+
+    // ===== متن بعدی =====
+    function nextText() {
+      if (isRunning) {
+        showToast('⚠️ ابتدا تست را متوقف کنید');
+        return;
+      }
+      resetTest();
+      showToast('📄 متن جدید');
+    }
+
+    // ===== رویدادهای ورودی =====
+    inputArea.addEventListener('input', function() {
+      if (!isRunning) return;
+
+      const typed = this.value;
+      const lastChar = typed[typed.length - 1] || '';
+      const expected = currentText[charIndex] || '';
+
+      if (typed.length > charIndex) {
+        // کاراکتر جدید
+        if (lastChar === expected) {
+          charIndex++;
+          if (charIndex === currentText.length) {
+            finishTest();
+          }
+        } else {
+          // اشتباه
+          charIndex++;
+          // ویبره برای خطا
+          if (navigator.vibrate) navigator.vibrate(30);
+        }
+        updateChars();
+        updateStats();
+      } else if (typed.length < charIndex) {
+        // برگشت
+        charIndex = typed.length;
+        updateChars();
+        updateStats();
+      }
+    });
+
+    // ===== رویدادها =====
+    startBtn.addEventListener('click', startTest);
+    resetBtn.addEventListener('click', resetTest);
+    nextBtn.addEventListener('click', nextText);
+
+    // ===== مقداردهی اولیه =====
+    resetTest();
+    showToast('⌨️ برای شروع دکمه شروع را بزنید');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

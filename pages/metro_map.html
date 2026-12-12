@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/metro_map.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>نقشه مترو <small>| تهران</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="page-title">🚇 نقشه مترو تهران</div>
+
+    <div class="map-wrapper">
+      <div class="map-container" id="mapContainer">
+        <img id="mapImage" src="../assets/images/tehranMetro.png" alt="نقشه مترو تهران" 
+             onerror="this.parentElement.innerHTML='<div style=display:flex;align-items:center;justify-content:center;height:100%;color:#e74c3c;font-size:0.9rem;text-align:center;padding:20px;>❌ عکس یافت نشد<br>لطفاً فایل tehranMetro.png را در پوشه images قرار دهید</div>'">
+      </div>
+
+      <div class="zoom-controls">
+        <button class="btn-zoom-in" id="zoomInBtn">➕ بزرگ</button>
+        <button class="btn-reset" id="resetBtn">⟳ اصلی</button>
+        <button class="btn-zoom-out" id="zoomOutBtn">➖ کوچک</button>
+      </div>
+
+      <div class="zoom-status" id="zoomStatus">سطح زوم: ۱۰۰%</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    const mapContainer = document.getElementById('mapContainer');
+    const mapImage = document.getElementById('mapImage');
+    const zoomInBtn = document.getElementById('zoomInBtn');
+    const zoomOutBtn = document.getElementById('zoomOutBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const zoomStatus = document.getElementById('zoomStatus');
+    const toast = document.getElementById('toast');
+
+    let scale = 1;
+    let translateX = 0;
+    let translateY = 0;
+    const MIN_SCALE = 1;
+    const MAX_SCALE = 3;
+    const SCALE_STEP = 0.2;
+
+    let isDragging = false;
+    let startX = 0, startY = 0;
+    let startTranslateX = 0, startTranslateY = 0;
+    let lastPinchDistance = 0;
+
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    function updateTransform() {
+      mapImage.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+      const percent = Math.round(scale * 100);
+      zoomStatus.textContent = `سطح زوم: ${percent}%`;
+    }
+
+    function clampTranslate() {
+      const containerRect = mapContainer.getBoundingClientRect();
+      const imgWidth = mapImage.naturalWidth || 800;
+      const imgHeight = mapImage.naturalHeight || 600;
+      
+      const margin = 50;
+      const maxX = (imgWidth * scale - containerRect.width) / 2 + margin;
+      const maxY = (imgHeight * scale - containerRect.height) / 2 + margin;
+      
+      translateX = Math.max(-maxX, Math.min(maxX, translateX));
+      translateY = Math.max(-maxY, Math.min(maxY, translateY));
+    }
+
+    function zoomToCenter(newScale) {
+      scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, newScale));
+      clampTranslate();
+      updateTransform();
+    }
+
+    function zoomIn() {
+      const newScale = Math.min(scale + SCALE_STEP, MAX_SCALE);
+      zoomToCenter(newScale);
+      showToast(`🔍 بزرگنمایی ${Math.round(scale * 100)}%`);
+      if (navigator.vibrate) navigator.vibrate(10);
+    }
+
+    function zoomOut() {
+      const newScale = Math.max(scale - SCALE_STEP, MIN_SCALE);
+      zoomToCenter(newScale);
+      showToast(`🔍 کوچکنمایی ${Math.round(scale * 100)}%`);
+      if (navigator.vibrate) navigator.vibrate(10);
+    }
+
+    function resetZoom() {
+      scale = 1;
+      translateX = 0;
+      translateY = 0;
+      updateTransform();
+      showToast('↺ بازگشت به اندازه اصلی');
+      if (navigator.vibrate) navigator.vibrate(20);
+    }
+
+    // ===== کشیدن با موس =====
+    mapContainer.addEventListener('mousedown', function(e) {
+      if (e.button !== 0) return;
+      isDragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      startTranslateX = translateX;
+      startTranslateY = translateY;
+      this.style.cursor = 'grabbing';
+    });
+
+    document.addEventListener('mousemove', function(e) {
+      if (!isDragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      translateX = startTranslateX + dx;
+      translateY = startTranslateY + dy;
+      clampTranslate();
+      updateTransform();
+    });
+
+    document.addEventListener('mouseup', function() {
+      if (isDragging) {
+        isDragging = false;
+        mapContainer.style.cursor = 'grab';
+      }
+    });
+
+    // ===== کشیدن با لمس =====
+    let touchStartX = 0, touchStartY = 0;
+    let touchStartTranslateX = 0, touchStartTranslateY = 0;
+    let isTouching = false;
+
+    mapContainer.addEventListener('touchstart', function(e) {
+      if (e.touches.length === 1) {
+        const touch = e.touches[0];
+        isTouching = true;
+        touchStartX = touch.clientX;
+        touchStartY = touch.clientY;
+        touchStartTranslateX = translateX;
+        touchStartTranslateY = translateY;
+      } else if (e.touches.length === 2) {
+        const t1 = e.touches[0];
+        const t2 = e.touches[1];
+        const dx = t1.clientX - t2.clientX;
+        const dy = t1.clientY - t2.clientY;
+        lastPinchDistance = Math.sqrt(dx * dx + dy * dy);
+      }
+    }, { passive: true });
+
+    mapContainer.addEventListener('touchmove', function(e) {
+      if (e.touches.length === 1 && isTouching) {
+        e.preventDefault();
+        const touch = e.touches[0];
+        const dx = touch.clientX - touchStartX;
+        const dy = touch.clientY - touchStartY;
+        translateX = touchStartTranslateX + dx;
+        translateY = touchStartTranslateY + dy;
+        clampTranslate();
+        updateTransform();
+      } else if (e.touches.length === 2) {
+        e.preventDefault();
+        const t1 = e.touches[0];
+        const t2 = e.touches[1];
+        const dx = t1.clientX - t2.clientX;
+        const dy = t1.clientY - t2.clientY;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        
+        if (lastPinchDistance > 0) {
+          const delta = distance - lastPinchDistance;
+          if (delta > 3) {
+            zoomIn();
+          } else if (delta < -3) {
+            zoomOut();
+          }
+        }
+        lastPinchDistance = distance;
+      }
+    }, { passive: false });
+
+    mapContainer.addEventListener('touchend', function() {
+      isTouching = false;
+      lastPinchDistance = 0;
+    }, { passive: true });
+
+    // ===== دکمه‌ها =====
+    zoomInBtn.addEventListener('click', zoomIn);
+    zoomOutBtn.addEventListener('click', zoomOut);
+    resetBtn.addEventListener('click', resetZoom);
+
+    // ===== مقداردهی اولیه =====
+    updateTransform();
+    showToast('🚇 نقشه مترو تهران');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

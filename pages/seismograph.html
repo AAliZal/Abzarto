@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/seismograph.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت">←</a>
+    <h1>لرزه‌نگار <small>| شتاب‌سنج</small></h1>
+  </div>
+  <div class="content">
+    <div class="error-box" id="errorBox"><span id="errorText"></span></div>
+    <div class="seismograph"><canvas id="seismoCanvas"></canvas></div>
+    <div class="display-value">
+      <span class="number" id="magVal">۰٫۰۰</span>
+      <span class="unit">g</span>
+      <div class="label" id="statusLabel">برای شروع دکمه را بزنید</div>
+    </div>
+    <div class="info-box" id="infoBox">آماده است — دکمه شروع را بزن و گوشی را تکان بده.</div>
+    <div class="axes">
+      <div class="axis"><b id="vx">۰٫۰۰</b><span>محور X</span></div>
+      <div class="axis"><b id="vy">۰٫۰۰</b><span>محور Y</span></div>
+      <div class="axis"><b id="vz">۰٫۰۰</b><span>محور Z</span></div>
+    </div>
+    <div class="status-bar">
+      <div class="status-item"><span class="dot gray" id="statusDot"></span><span id="statusText">خاموش</span></div>
+      <div class="status-item" id="sensorStatus">سنسور: —</div>
+      <div class="status-item" id="alertStatus">آرام</div>
+    </div>
+    <div class="controls">
+      <button class="btn-start" id="startBtn">شروع</button>
+      <button class="btn-reset" id="resetBtn">پاک کردن</button>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+<script>
+(function () {
+  const FA = '۰۱۲۳۴۵۶۷۸۹';
+  const toFa = n => String(n).replace(/\d/g, d => FA[d]).replace('.', '٫');
+  const canvas = document.getElementById('seismoCanvas');
+  const ctx = canvas.getContext('2d');
+  const magVal = document.getElementById('magVal');
+  const statusLabel = document.getElementById('statusLabel');
+  const infoBox = document.getElementById('infoBox');
+  const statusDot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  const sensorStatus = document.getElementById('sensorStatus');
+  const alertStatus = document.getElementById('alertStatus');
+  const startBtn = document.getElementById('startBtn');
+  const errorBox = document.getElementById('errorBox');
+  const errorText = document.getElementById('errorText');
+  const toast = document.getElementById('toast');
+  const vxEl = document.getElementById('vx');
+  const vyEl = document.getElementById('vy');
+  const vzEl = document.getElementById('vz');
+
+  const G = 9.80665;
+  const MAX = 240;
+  const hx = [], hy = [], hz = [], hm = [];
+  let running = false;
+  let raf = 0;
+  let toastTimer = 0;
+  let waitTimer = 0;
+  let gotSample = false;
+  let gx = 0, gy = 0, gz = 0;
+  let gravityReady = false;
+  let cssW = 0, cssH = 0;
+
+  function showToast(m) {
+    toast.textContent = m;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+  }
+  function showError(m) {
+    errorText.textContent = m;
+    errorBox.classList.add('show');
+  }
+  function hideError() { errorBox.classList.remove('show'); }
+
+  function setStatus(text, color, src) {
+    statusText.textContent = text;
+    statusDot.className = 'dot ' + color;
+    if (src) sensorStatus.textContent = 'سنسور: ' + src;
+  }
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    cssW = rect.width;
+    cssH = rect.height;
+    canvas.width = Math.max(1, Math.round(rect.width * dpr));
+    canvas.height = Math.max(1, Math.round(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function levelOf(g) {
+    if (g < 0.02) return { t: 'آرام', c: '#2ecc71' };
+    if (g < 0.08) return { t: 'لرزش خیلی کم', c: '#f1c40f' };
+    if (g < 0.25) return { t: 'لرزش مشخص', c: '#e67e22' };
+    if (g < 0.6) return { t: 'لرزش زیاد', c: '#e74c3c' };
+    return { t: 'لرزش خیلی زیاد', c: '#c0392b' };
+  }
+
+  function push(ax, ay, az) {
+    const mg = Math.sqrt(ax * ax + ay * ay + az * az) / G;
+    hx.push(ax / G); hy.push(ay / G); hz.push(az / G); hm.push(mg);
+    if (hx.length > MAX) { hx.shift(); hy.shift(); hz.shift(); hm.shift(); }
+    magVal.textContent = toFa(mg.toFixed(3));
+    vxEl.textContent = toFa(ax.toFixed(2));
+    vyEl.textContent = toFa(ay.toFixed(2));
+    vzEl.textContent = toFa(az.toFixed(2));
+    const lv = levelOf(mg);
+    statusLabel.textContent = lv.t;
+    alertStatus.textContent = lv.t;
+    alertStatus.style.color = lv.c;
+    infoBox.textContent = 'شتاب خالص ' + toFa(mg.toFixed(3)) + ' g · گوشی را تکان دهید';
+  }
+
+  function drawTrace(arr, color, mid) {
+    if (arr.length < 2) return;
+    const w = cssW, h = cssH;
+    const step = w / (MAX - 1);
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < arr.length; i++) {
+      const x = i * step;
+      const y = mid - arr[i] * (h * 0.35);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, Math.max(2, Math.min(h - 2, y)));
+    }
+    ctx.stroke();
+  }
+
+  function draw() {
+    const w = cssW, h = cssH;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#001a2b';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(0,150,200,.25)';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(0, h / 2);
+    ctx.lineTo(w, h / 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    drawTrace(hx, '#ff6b6b', h / 2);
+    drawTrace(hy, '#2ecc71', h / 2);
+    drawTrace(hz, '#74b9ff', h / 2);
+    if (hm.length) {
+      const last = hm[hm.length - 1];
+      ctx.fillStyle = '#00ff88';
+      ctx.beginPath();
+      ctx.arc(Math.min(w - 4, (hm.length - 1) * (w / (MAX - 1))), h / 2 - last * (h * 0.35), 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function loop() {
+    if (!running) return;
+    draw();
+    raf = requestAnimationFrame(loop);
+  }
+
+  function motionSupported() {
+    return typeof window.DeviceMotionEvent !== 'undefined';
+  }
+  function isSecure() {
+    return window.isSecureContext || location.hostname === 'localhost';
+  }
+
+  function onMotion(ev) {
+    if (!running) return;
+    let ax = 0, ay = 0, az = 0;
+    const lin = ev.acceleration;
+    const grav = ev.accelerationIncludingGravity;
+    if (lin && lin.x != null && lin.y != null && lin.z != null) {
+      ax = lin.x; ay = lin.y; az = lin.z;
+    } else if (grav && grav.x != null) {
+      const a = gravityReady ? 0.92 : 0.6;
+      gx = a * gx + (1 - a) * grav.x;
+      gy = a * gy + (1 - a) * grav.y;
+      gz = a * gz + (1 - a) * grav.z;
+      gravityReady = true;
+      ax = grav.x - gx;
+      ay = grav.y - gy;
+      az = grav.z - gz;
+    } else {
+      return;
+    }
+    gotSample = true;
+    hideError();
+    setStatus('فعال', 'green', 'شتاب‌سنج');
+    push(ax, ay, az);
+  }
+
+  function stop() {
+    running = false;
+    gotSample = false;
+    gravityReady = false;
+    cancelAnimationFrame(raf);
+    clearTimeout(waitTimer);
+    window.removeEventListener('devicemotion', onMotion);
+    startBtn.textContent = 'شروع';
+    startBtn.classList.remove('active');
+    setStatus('خاموش', 'gray', 'خاموش');
+    srcReady();
+  }
+
+  function srcReady() {
+    if (!motionSupported()) setStatus('خاموش', 'gray', 'نیست');
+  }
+
+  async function start() {
+    hideError();
+    if (!motionSupported()) {
+      showError('این دستگاه شتاب‌سنج را در مرورگر پشتیبانی نمی‌کند.');
+      setStatus('پشتیبانی نمی‌شود', 'red', 'نیست');
+      return;
+    }
+    if (!isSecure() && typeof DeviceMotionEvent.requestPermission === 'function') {
+      showError('برای شتاب‌سنج باید صفحه با آدرس امن (https) باز شود.');
+      setStatus('نیاز به https', 'red', 'قفل');
+      return;
+    }
+
+    if (typeof DeviceMotionEvent.requestPermission === 'function') {
+      try {
+        const state = await DeviceMotionEvent.requestPermission();
+        if (state !== 'granted') {
+          showError('اجازه شتاب‌سنج داده نشد. بدون اجازه، لرزه‌نگار کار نمی‌کند.');
+          setStatus('بدون اجازه', 'red', 'رد شد');
+          return;
+        }
+      } catch (e) {
+        showError('این دستگاه اجازه شتاب‌سنج را پشتیبانی نمی‌کند.');
+        setStatus('پشتیبانی نمی‌شود', 'red', 'نیست');
+        return;
+      }
+    }
+
+    running = true;
+    gotSample = false;
+    startBtn.textContent = 'توقف';
+    startBtn.classList.add('active');
+    setStatus('در انتظار داده', 'yellow', 'شتاب‌سنج');
+    window.addEventListener('devicemotion', onMotion);
+    loop();
+    showToast('گوشی را تکان دهید');
+
+    waitTimer = setTimeout(function () {
+      if (running && !gotSample) {
+        showError('شتاب‌سنج داده‌ای نفرستاد. یا سنسور نیست، یا مرورگر اجازه نمی‌دهد.');
+        setStatus('بدون داده', 'red', 'بی‌پاسخ');
+        window.removeEventListener('devicemotion', onMotion);
+        running = false;
+        cancelAnimationFrame(raf);
+        startBtn.textContent = 'شروع';
+        startBtn.classList.remove('active');
+      }
+    }, 3500);
+  }
+
+  startBtn.addEventListener('click', function () {
+    if (running) { stop(); showToast('متوقف شد'); }
+    else start();
+  });
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    hx.length = hy.length = hz.length = hm.length = 0;
+    magVal.textContent = toFa((0).toFixed(3));
+    vxEl.textContent = vyEl.textContent = vzEl.textContent = toFa((0).toFixed(2));
+    draw();
+    showToast('نمودار پاک شد');
+  });
+
+  resizeCanvas();
+  draw();
+  window.addEventListener('resize', function () { resizeCanvas(); draw(); });
+
+  if (!motionSupported()) {
+    showError('این دستگاه شتاب‌سنج را پشتیبانی نمی‌کند.');
+    setStatus('پشتیبانی نمی‌شود', 'red', 'نیست');
+  } else {
+    setStatus('خاموش', 'gray', 'آماده');
+  }
+})();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

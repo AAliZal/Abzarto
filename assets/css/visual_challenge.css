@@ -1,0 +1,595 @@
+/* ===== THEME TOKENS ===== */
+:root{
+  --tc1:#e7f6f4;
+  --tc2:#17343a;
+  --tc3:#f7fcfb;
+  --tc4:#c98a00;
+  --tc5:#2aa876;
+  --tc6:#d9534f;
+  --tc7:#087f8c;
+  --ink:#17343a;
+  --muted-ink:#5c757c;
+  --faint-ink:#7b9197;
+  --page-bg:#e7f6f4;
+  --app-bg:#f7fcfb;
+  --card-bg:#ffffff;
+  --card-line:#d5e8e6;
+  --header-bg:#087f8c;
+  --header-ink:#ffffff;
+  --gold:#c98a00;
+}
+body.dark{
+  --tc1:#071a1f;
+  --tc2:#e8f8f7;
+  --tc3:#0c252b;
+  --tc4:#f2c50e;
+  --tc5:#49c88e;
+  --tc6:#ff716b;
+  --tc7:#35b9bd;
+  --ink:#e8f8f7;
+  --muted-ink:#9bb7bb;
+  --faint-ink:#7a9ea3;
+  --page-bg:#071a1f;
+  --app-bg:#0c252b;
+  --card-bg:#12343b;
+  --card-line:#21434a;
+  --header-bg:#0e5c64;
+  --header-ink:#ffffff;
+  --gold:#f2c50e;
+}
+/* ========================================== */
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    }
+
+    body {
+      background: var(--tc1);
+      min-height: var(--app-height, 100dvh);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0;
+      margin: 0;
+      color: var(--tc2);
+    }
+
+    .app {
+      max-width: 480px;
+      width: 100%;
+      min-height: var(--app-height, 100dvh);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: var(--tc3);
+    }
+
+    .top-bar {
+      background: rgba(0, 109, 119, 0.3);
+      backdrop-filter: blur(10px);
+      color: white;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      min-height: 68px;
+    }
+
+    .back-home-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      color: white;
+      font-size: 1.6rem;
+      width: 48px;
+      height: 48px;
+      border-radius: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.2s;
+      flex-shrink: 0;
+      backdrop-filter: blur(4px);
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      text-decoration: none;
+    }
+
+    .back-home-btn:active {
+      background: rgba(255, 255, 255, 0.2);
+      transform: scale(0.94);
+    }
+
+    .back-home-btn i {
+      font-style: normal;
+      font-weight: 300;
+      line-height: 1;
+    }
+
+    .top-bar h1 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      margin: 0;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .top-bar h1 small {
+      font-size: 0.6rem;
+      font-weight: 300;
+      opacity: 0.7;
+      margin-right: 6px;
+    }
+
+    .content {
+      flex: 1;
+      padding: 12px 12px 20px 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ===== اطلاعات ===== */
+    .game-info {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 400px;
+      margin-bottom: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      padding: 10px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .game-info .item {
+      text-align: center;
+    }
+
+    .game-info .item .label {
+      font-size: 0.6rem;
+      color: rgba(255, 255, 255, 0.4);
+      text-transform: uppercase;
+    }
+
+    .game-info .item .value {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--tc4);
+    }
+
+    .game-info .item .value.record {
+      color: var(--tc5);
+    }
+
+    /* ===== گرید مربع‌ها ===== */
+    .grid {
+      display: grid;
+      gap: 12px;
+      width: 100%;
+      max-width: 400px;
+      margin-bottom: 16px;
+      justify-content: center;
+    }
+
+    .grid-4 {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .grid-5 {
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    .grid-6 {
+      grid-template-columns: repeat(6, 1fr);
+    }
+
+    .grid-7 {
+      grid-template-columns: repeat(7, 1fr);
+    }
+
+    .grid-8 {
+      grid-template-columns: repeat(8, 1fr);
+    }
+
+    .grid-9 {
+      grid-template-columns: repeat(9, 1fr);
+    }
+
+    .grid-10 {
+      grid-template-columns: repeat(10, 1fr);
+    }
+
+    .square {
+      aspect-ratio: 1/1;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      border: 2px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .square:active {
+      transform: scale(0.92);
+    }
+
+    .square .hidden-label {
+      display: none;
+    }
+
+    .square.correct {
+      border-color: var(--tc5);
+      animation: pop 0.3s ease;
+    }
+
+    .square.wrong {
+      border-color: var(--tc6);
+      animation: shake 0.3s ease;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes shake {
+      0% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      50% { transform: translateX(10px); }
+      75% { transform: translateX(-10px); }
+      100% { transform: translateX(0); }
+    }
+
+    /* ===== مراحل ===== */
+    .level-info {
+      text-align: center;
+      font-size: 1rem;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.6);
+      margin-bottom: 8px;
+    }
+
+    .level-info span {
+      color: var(--tc4);
+    }
+
+    .status-msg {
+      text-align: center;
+      font-size: 0.9rem;
+      padding: 8px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 400px;
+      margin-top: 8px;
+      display: none;
+    }
+
+    .status-msg.show {
+      display: block;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .status-msg.success {
+      background: rgba(46, 204, 113, 0.2);
+      color: var(--tc5);
+      border: 1px solid rgba(46, 204, 113, 0.3);
+    }
+
+    .status-msg.fail {
+      background: rgba(231, 76, 60, 0.2);
+      color: var(--tc6);
+      border: 1px solid rgba(231, 76, 60, 0.3);
+    }
+
+    .status-msg .emoji {
+      font-size: 1.5rem;
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      0% { opacity: 0.4; transform: translateY(8px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ===== دکمه شروع مجدد ===== */
+    .restart-btn {
+      padding: 10px 30px;
+      background: var(--tc7);
+      color: white;
+      border: none;
+      border-radius: 16px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      margin-top: 8px;
+      display: none;
+    }
+
+    .restart-btn:active {
+      transform: scale(0.95);
+    }
+
+    .restart-btn.show {
+      display: inline-block;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.85);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 60px;
+      font-weight: 500;
+      font-size: 0.85rem;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+      z-index: 100;
+      display: none;
+      max-width: 90%;
+      text-align: center;
+      backdrop-filter: blur(10px);
+    }
+
+    .toast.show {
+      display: block;
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+      0% { opacity: 0; transform: translateX(-50%) translateY(20px); }
+      100% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+
+    @media (max-width: 480px) {
+      .top-bar h1 { font-size: 0.95rem; }
+      .grid { gap: 8px; }
+      .game-info .item .value { font-size: 1rem; }
+      .square { border-radius: 8px; }
+    }
+
+    @media (max-width: 380px) {
+      .top-bar { padding: 10px 14px; min-height: 60px; }
+      .back-home-btn { width: 42px; height: 42px; font-size: 1.4rem; }
+      .grid { gap: 5px; }
+      .square { border-radius: 6px; }
+    }
+
+    .content::-webkit-scrollbar {
+      width: 3px;
+    }
+    .content::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .content::-webkit-scrollbar-thumb {
+      background: var(--tc4);
+      border-radius: 20px;
+    }
+
+/* ---- light/dark surface overrides for originally-dark pages ---- */
+body{
+  background:var(--page-bg) !important;
+  color:var(--ink) !important;
+}
+.app{
+  background:var(--app-bg) !important;
+  color:var(--ink) !important;
+}
+.top-bar{
+  background:var(--header-bg) !important;
+  color:var(--header-ink) !important;
+  border-bottom-color:color-mix(in srgb,var(--header-ink) 18%,transparent) !important;
+}
+.back-home-btn{
+  color:var(--header-ink) !important;
+}
+.content,
+.level-info,
+.game-info,
+.surah-item,
+.surah-item .name,
+.arabic,
+.s-name,
+.weather-card,
+.weather-card .city,
+.weather-card .condition,
+.detail-item .value,
+.time-card .time,
+.extra-item .e-time,
+.header-card .date,
+.color-info .value{
+  color:var(--ink);
+}
+.game-info .item .label,
+.level-info,
+.surah-item .name .en,
+.surah-item .meta,
+.surah-item .number,
+.s-en,
+.s-meta,
+.translation,
+.verse-number,
+.loading,
+.empty-state,
+.error-state,
+.header-card .location,
+.header-card .hijri,
+.location-status,
+.time-card .label,
+.extra-item .e-label,
+.weather-card .date,
+.detail-item .label,
+.forecast-title,
+.forecast-item .day,
+.color-info .label{
+  color:var(--muted-ink) !important;
+}
+.game-info,
+.color-info,
+.weather-card,
+.detail-item,
+.forecast-item,
+.surah-item,
+.surah-header,
+.verse,
+.time-card,
+.extra-times,
+.search-box input{
+  background:var(--card-bg);
+  border-color:var(--card-line);
+  color:var(--ink);
+}
+.search-box input{
+  color:var(--ink) !important;
+}
+.search-box input::placeholder{
+  color:var(--faint-ink) !important;
+}
+
+
+/* =========================================================
+   THEME FIX — readable cards in light and dark
+   Uses the shared tokens from app.css (--bg, --surface, --text…)
+========================================================= */
+
+body{
+  background:var(--bg, var(--tc1, #f2fbfa));
+  color:var(--text, #17343a);
+}
+
+.app{
+  color:var(--text, #17343a);
+}
+
+body.dark .app{
+  box-shadow:0 10px 45px rgba(0,0,0,.34);
+}
+
+body.dark .content,
+body.dark .section{
+  color:var(--text);
+}
+
+body.dark input,
+body.dark textarea,
+body.dark select{
+  color:var(--text);
+  caret-color:var(--primary);
+  background-color:var(--surface-2);
+  border-color:var(--line);
+}
+
+body.dark input::placeholder,
+body.dark textarea::placeholder{
+  color:var(--muted);
+  opacity:1;
+}
+
+body.dark .card,
+body.dark .box,
+body.dark .panel,
+body.dark .content-box,
+body.dark .info-card,
+body.dark .info-box,
+body.dark .result-card,
+body.dark .result-item,
+body.dark .result-row,
+body.dark .result-display,
+body.dark .display-box,
+body.dark .display-value,
+body.dark .text-display,
+body.dark .text-area-box,
+body.dark .history-box,
+body.dark .history-item,
+body.dark .input-card,
+body.dark .list-card,
+body.dark .list-item,
+body.dark .detail-item,
+body.dark .detail-panel,
+body.dark .info-row,
+body.dark .status-item,
+body.dark .empty-state,
+body.dark .no-result,
+body.dark .error-box,
+body.dark .header-card,
+body.dark .game-info,
+body.dark .color-info,
+body.dark .weather-card,
+body.dark .time-card,
+body.dark .forecast-item,
+body.dark .surah-item,
+body.dark .surah-header,
+body.dark .verse,
+body.dark .keyboard,
+body.dark .password-box,
+body.dark .file-info,
+body.dark .eye-chart,
+body.dark .distance-warning,
+body.dark .note,
+body.dark .stat-item,
+body.dark .number-item,
+body.dark .violation-item,
+body.dark .fine-item,
+body.dark .drug-item,
+body.dark .option-item,
+body.dark .lap-item,
+body.dark .accordion-item,
+body.dark .extra-times,
+body.dark .extra-item{
+  background-color:var(--surface);
+  color:var(--text);
+  border-color:var(--line);
+}
+
+body.dark .label,
+body.dark .r-label,
+body.dark .meta,
+body.dark .desc,
+body.dark .info-text,
+body.dark .size-label,
+body.dark .note,
+body.dark .e-label,
+body.dark .forecast-title,
+body.dark .history-empty,
+body.dark .empty-state,
+body.dark .loading,
+body.dark .translation,
+body.dark .s-en,
+body.dark .s-meta{
+  color:var(--muted);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible{
+  outline:3px solid color-mix(in srgb,var(--primary) 45%,transparent);
+  outline-offset:2px;
+}
+
+body.dark canvas,
+body.dark img,
+body.dark video,
+body.dark .map-image,
+body.dark .map-wrapper{
+  color-scheme:normal;
+}

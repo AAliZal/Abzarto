@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/timer.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>زمان سنج <small>| تایمر</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="timer-display">
+      <div class="time" id="timerDisplay">00:00:00</div>
+      <div class="label">زمان باقی‌مانده</div>
+      <div class="status-text" id="statusText">⏸️ آماده</div>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-title">⏱️ تنظیم زمان</div>
+      <div class="time-inputs">
+        <div class="input-group">
+          <label>ساعت</label>
+          <input type="number" id="hoursInput" min="0" max="23" value="0">
+        </div>
+        <div class="input-group">
+          <label>دقیقه</label>
+          <input type="number" id="minutesInput" min="0" max="59" value="5">
+        </div>
+        <div class="input-group">
+          <label>ثانیه</label>
+          <input type="number" id="secondsInput" min="0" max="59" value="0">
+        </div>
+      </div>
+      <div class="presets">
+        <button data-h="0" data-m="1" data-s="0">۱ دقیقه</button>
+        <button data-h="0" data-m="5" data-s="0">۵ دقیقه</button>
+        <button data-h="0" data-m="10" data-s="0">۱۰ دقیقه</button>
+        <button data-h="0" data-m="15" data-s="0">۱۵ دقیقه</button>
+        <button data-h="0" data-m="30" data-s="0">۳۰ دقیقه</button>
+        <button data-h="1" data-m="0" data-s="0">۱ ساعت</button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-start" id="startBtn">▶ شروع</button>
+      <button class="btn-pause" id="pauseBtn">⏸ توقف</button>
+      <button class="btn-reset" id="resetBtn">↺ تنظیم</button>
+      <button class="btn-stop" id="stopBtn">⏹ توقف کامل</button>
+    </div>
+
+    <div class="history-box" id="historyBox">
+      <div class="history-title">📜 تاریخچه</div>
+      <div id="historyList">
+        <div class="history-empty">تاریخچه خالی است</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== عناصر DOM =====
+    const timerDisplay = document.getElementById('timerDisplay');
+    const statusText = document.getElementById('statusText');
+    const hoursInput = document.getElementById('hoursInput');
+    const minutesInput = document.getElementById('minutesInput');
+    const secondsInput = document.getElementById('secondsInput');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const historyList = document.getElementById('historyList');
+    const toast = document.getElementById('toast');
+
+    let totalSeconds = 0;
+    let remainingSeconds = 0;
+    let timerInterval = null;
+    let isRunning = false;
+    let isPaused = false;
+    let history = [];
+    let toastTimer = null;
+
+    // ===== صدا =====
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = ctx.createOscillator();
+        const gain = ctx.createGain();
+        oscillator.connect(gain);
+        gain.connect(ctx.destination);
+        oscillator.frequency.value = 800;
+        oscillator.type = 'sine';
+        gain.gain.value = 0.3;
+        oscillator.start();
+        setTimeout(() => {
+          oscillator.stop();
+          ctx.close();
+        }, 500);
+      } catch (e) {
+        
+      }
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    // ===== فرمت زمان =====
+    function formatTime(seconds) {
+      const h = Math.floor(seconds / 3600);
+      const m = Math.floor((seconds % 3600) / 60);
+      const s = seconds % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    // ===== بروزرسانی نمایش =====
+    function updateDisplay() {
+      timerDisplay.textContent = formatTime(remainingSeconds);
+      
+      if (remainingSeconds <= 10 && remainingSeconds > 0 && isRunning) {
+        timerDisplay.style.color = '#e74c3c';
+      } else if (remainingSeconds === 0 && !isRunning) {
+        timerDisplay.style.color = '';
+      } else {
+        timerDisplay.style.color = '';
+      }
+    }
+
+    // ===== شروع تایمر =====
+    function startTimer() {
+      if (isRunning && !isPaused) return;
+      
+      if (isPaused) {
+        isPaused = false;
+        isRunning = true;
+        startBtn.textContent = '⏹ متوقف';
+        startBtn.classList.add('running');
+        statusText.textContent = '▶ در حال اجرا...';
+        showToast('▶ ادامه داده شد');
+        timerInterval = setInterval(tick, 1000);
+        return;
+      }
+      
+      // تنظیم مجدد از ورودی‌ها
+      const hours = parseInt(hoursInput.value) || 0;
+      const minutes = parseInt(minutesInput.value) || 0;
+      const seconds = parseInt(secondsInput.value) || 0;
+      totalSeconds = hours * 3600 + minutes * 60 + seconds;
+      
+      if (totalSeconds <= 0) {
+        showToast('⚠️ لطفاً زمان معتبری وارد کنید');
+        return;
+      }
+      
+      remainingSeconds = totalSeconds;
+      isRunning = true;
+      isPaused = false;
+      startBtn.textContent = '⏹ متوقف';
+      startBtn.classList.add('running');
+      statusText.textContent = '▶ در حال اجرا...';
+      updateDisplay();
+      showToast('▶ تایمر شروع شد');
+      
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(tick, 1000);
+    }
+
+    // ===== تیک تایمر =====
+    function tick() {
+      remainingSeconds--;
+      updateDisplay();
+      
+      if (remainingSeconds <= 0) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        isRunning = false;
+        isPaused = false;
+        startBtn.textContent = '▶ شروع';
+        startBtn.classList.remove('running');
+        statusText.textContent = '🔔 زمان تمام شد!';
+        timerDisplay.style.color = '#e74c3c';
+        
+        // اضافه کردن به تاریخچه
+        addHistory(totalSeconds);
+        
+        // پخش صدا
+        playBeep();
+        showToast('⏰ زمان به پایان رسید!');
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]);
+      }
+    }
+
+    // ===== توقف موقت =====
+    function pauseTimer() {
+      if (!isRunning || isPaused) return;
+      isPaused = true;
+      isRunning = true;
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      startBtn.textContent = '▶ ادامه';
+      startBtn.classList.remove('running');
+      statusText.textContent = '⏸ متوقف شده';
+      showToast('⏸ تایمر متوقف شد');
+    }
+
+    // ===== تنظیم مجدد =====
+    function resetTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      isRunning = false;
+      isPaused = false;
+      startBtn.textContent = '▶ شروع';
+      startBtn.classList.remove('running');
+      statusText.textContent = '⏸️ آماده';
+      
+      const hours = parseInt(hoursInput.value) || 0;
+      const minutes = parseInt(minutesInput.value) || 0;
+      const seconds = parseInt(secondsInput.value) || 0;
+      remainingSeconds = hours * 3600 + minutes * 60 + seconds;
+      updateDisplay();
+      timerDisplay.style.color = '';
+      showToast('↺ تنظیم مجدد شد');
+    }
+
+    // ===== توقف کامل =====
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      isRunning = false;
+      isPaused = false;
+      startBtn.textContent = '▶ شروع';
+      startBtn.classList.remove('running');
+      statusText.textContent = '⏹ متوقف شد';
+      remainingSeconds = 0;
+      updateDisplay();
+      timerDisplay.style.color = '';
+      showToast('⏹ تایمر متوقف شد');
+    }
+
+    // ===== تاریخچه =====
+    function addHistory(seconds) {
+      const timeStr = formatTime(seconds);
+      const now = new Date();
+      const time = now.toLocaleTimeString('fa-IR');
+      history.push({ time: timeStr, date: time });
+      if (history.length > 20) history.shift();
+      renderHistory();
+      saveHistory();
+    }
+
+    function renderHistory() {
+      historyList.replaceChildren();
+      if (history.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'history-empty';
+        empty.textContent = 'تاریخچه خالی است';
+        historyList.appendChild(empty);
+        return;
+      }
+
+      history.slice().reverse().forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'history-item';
+        const time = document.createElement('span');
+        time.className = 'h-time';
+        time.textContent = item.time;
+        const date = document.createElement('span');
+        date.textContent = item.date;
+        row.append(time, date);
+        historyList.appendChild(row);
+      });
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem('timer_history', JSON.stringify(history));
+      } catch (e) {}
+    }
+
+    function loadHistory() {
+      try {
+        const data = localStorage.getItem('timer_history');
+        if (data) {
+          const savedHistory = JSON.parse(data);
+          history = Array.isArray(savedHistory)
+            ? savedHistory.filter(item => item && typeof item.time === 'string' && item.time.length <= 24 && typeof item.date === 'string' && item.date.length <= 48).slice(-20)
+            : [];
+        }
+      } catch (e) {
+        history = [];
+      }
+      renderHistory();
+    }
+
+    // ===== دکمه‌های preset =====
+    document.querySelectorAll('.presets button').forEach(btn => {
+      btn.addEventListener('click', function() {
+        if (isRunning) {
+          showToast('⚠️ لطفاً ابتدا تایمر را متوقف کنید');
+          return;
+        }
+        hoursInput.value = this.dataset.h;
+        minutesInput.value = this.dataset.m;
+        secondsInput.value = this.dataset.s;
+        resetTimer();
+        showToast(`⏱️ ${this.textContent} تنظیم شد`);
+      });
+    });
+
+    // ===== رویدادها =====
+    startBtn.addEventListener('click', startTimer);
+    pauseBtn.addEventListener('click', pauseTimer);
+    resetBtn.addEventListener('click', resetTimer);
+    stopBtn.addEventListener('click', stopTimer);
+
+    // ===== ورودی‌ها =====
+    [hoursInput, minutesInput, secondsInput].forEach(input => {
+      input.addEventListener('change', function() {
+        if (isRunning) {
+          showToast('⚠️ در حین اجرا نمی‌توانید زمان را تغییر دهید');
+          return;
+        }
+        let val = parseInt(this.value) || 0;
+        const max = parseInt(this.max) || 59;
+        val = Math.min(max, Math.max(0, val));
+        this.value = val;
+        resetTimer();
+      });
+    });
+
+    // ===== مقداردهی اولیه =====
+    loadHistory();
+    resetTimer();
+    showToast('⏱️ زمان را تنظیم کنید');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

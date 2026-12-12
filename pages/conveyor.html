@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/conveyor.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+<div class="app">
+  <video class="cam" id="cam" autoplay playsinline muted></video>
+  <div class="stage">
+    <div class="top-bar">
+      <a class="back-home-btn" href="../index.html" aria-label="بازگشت">←</a>
+      <h1>نقاله <small>| اندازه‌گیری زاویه</small></h1>
+    </div>
+    <div class="readout">
+      <div class="deg" id="deg">۰°</div>
+      <div class="sub" id="sub">از خط پایه</div>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="hint">خط سبز را با انگشت بچرخانید</div>
+    <div class="tools">
+      <button id="btnCam">دوربین</button>
+      <button id="btnFlip">چرخش نقاله</button>
+      <button id="btnMode" class="on">۱۸۰ درجه</button>
+      <button id="btnSnap">قفل ۵°</button>
+      <button id="btnReset">صفر</button>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  const FA = '۰۱۲۳۴۵۶۷۸۹';
+  const toFa = n => String(n).replace(/\d/g, d => FA[d]);
+  const board = document.getElementById('board');
+  const degEl = document.getElementById('deg');
+  const subEl = document.getElementById('sub');
+  const cam = document.getElementById('cam');
+
+  let angle = 45;
+  let mode180 = true;
+  let flipped = false;
+  let snap = false;
+  let camOn = false;
+  let stream = null;
+  let dragging = false;
+
+  function size() {
+    return { w: board.clientWidth || window.innerWidth, h: board.clientHeight || window.innerHeight };
+  }
+
+  function geometry() {
+    const { w, h } = size();
+    const cx = w * 0.5;
+    const topReserve = h * 0.18;
+    const botReserve = h * 0.16;
+    const usableH = Math.max(h - topReserve - botReserve, h * 0.7);
+    if (mode180) {
+      const cy = flipped ? topReserve + usableH * 0.06 : h - botReserve;
+      const r = Math.min(w * 0.48, usableH * 0.92);
+      return { w, h, cx, cy, r };
+    }
+    const cy = topReserve + usableH * 0.52;
+    const r = Math.min(w * 0.46, usableH * 0.42);
+    return { w, h, cx, cy, r };
+  }
+
+  function polar(cx, cy, r, deg) {
+    const rad = (flipped ? (90 - deg) : (180 - deg)) * Math.PI / 180;
+    return [cx + r * Math.cos(rad), cy + (flipped ? 1 : -1) * r * Math.sin(rad)];
+  }
+
+  function draw() {
+    const g = geometry();
+    const { cx, cy, r, w, h } = g;
+    const max = mode180 ? 180 : 360;
+    let ticks = '';
+    let nums = '';
+    const start = 0;
+    const end = max;
+    for (let d = start; d <= end; d++) {
+      const long = d % 10 === 0;
+      const mid = d % 5 === 0;
+      const len = long ? r * 0.085 : mid ? r * 0.055 : r * 0.03;
+      const a1 = polar(cx, cy, r, d);
+      const a2 = polar(cx, cy, r - len, d);
+      ticks += '<line x1="'+a1[0]+'" y1="'+a1[1]+'" x2="'+a2[0]+'" y2="'+a2[1]+'" stroke="'+(long?'#d7f4f6':'#9ad4db')+'" stroke-width="'+(long?r*0.008:r*0.004)+'" />';
+      if (long && d !== 180 && d !== 360) {
+        const p = polar(cx, cy, r - r * 0.145, d);
+        const label = mode180 ? d : (d % 360);
+        nums += '<text x="'+p[0]+'" y="'+p[1]+'" text-anchor="middle" dominant-baseline="middle" fill="#e8fdff" font-size="'+(r*0.055)+'" font-weight="700">'+toFa(label)+'</text>';
+      }
+    }
+    const baseA = polar(cx, cy, r, 0);
+    const baseB = polar(cx, cy, r, mode180 ? 180 : 180);
+    const arm = polar(cx, cy, r, angle);
+    const inner = polar(cx, cy, r * 0.22, angle);
+
+    const arcPath = describeArc(cx, cy, r * 0.34, 0, angle);
+    const svg = '<svg viewBox="0 0 '+w+' '+h+'" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">' +
+      '<defs><filter id="s"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-opacity=".35"/></filter></defs>' +
+      '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="rgba(0,40,48,.38)" stroke="#7fe0e8" stroke-width="'+(r*0.012)+'" filter="url(#s)"/>' +
+      (mode180 ? '<path d="'+semi(cx,cy,r)+'" fill="rgba(0,80,90,.18)" />' : '') +
+      ticks + nums +
+      '<line x1="'+baseA[0]+'" y1="'+baseA[1]+'" x2="'+baseB[0]+'" y2="'+baseB[1]+'" stroke="#fff" stroke-width="'+(r*0.012)+'" opacity=".85"/>' +
+      '<path d="'+arcPath+'" fill="rgba(46,204,113,.22)" stroke="#2ecc71" stroke-width="'+(r*0.01)+'"/>' +
+      '<line x1="'+cx+'" y1="'+cy+'" x2="'+arm[0]+'" y2="'+arm[1]+'" stroke="#2ecc71" stroke-width="'+(r*0.016)+'" stroke-linecap="round"/>' +
+      '<circle cx="'+cx+'" cy="'+cy+'" r="'+(r*0.035)+'" fill="#2ecc71" stroke="#fff" stroke-width="'+(r*0.01)+'"/>' +
+      '<circle cx="'+arm[0]+'" cy="'+arm[1]+'" r="'+(r*0.05)+'" fill="#2ecc71" stroke="#fff" stroke-width="'+(r*0.01)+'"/>' +
+      '<circle cx="'+inner[0]+'" cy="'+inner[1]+'" r="'+(r*0.016)+'" fill="#fff"/>' +
+      '</svg>';
+    board.innerHTML = svg;
+    degEl.textContent = toFa(formatAngle(angle)) + '°';
+    subEl.textContent = mode180 ? 'نقاله ۱۸۰ درجه' : 'نقاله ۳۶۰ درجه';
+  }
+
+  function formatAngle(a) {
+    const v = Math.round(a * 10) / 10;
+    return Number.isInteger(v) ? v : v.toFixed(1);
+  }
+
+  function polarDeg(from, to, rSign) {
+    return 0;
+  }
+
+  function describeArc(cx, cy, r, startDeg, endDeg) {
+    if (Math.abs(endDeg - startDeg) < 0.4) {
+      const p = polar(cx, cy, r, startDeg);
+      return 'M '+cx+' '+cy+' L '+p[0]+' '+p[1]+' Z';
+    }
+    const s = polar(cx, cy, r, startDeg);
+    const e = polar(cx, cy, r, endDeg);
+    const delta = ((endDeg - startDeg) % 360 + 360) % 360;
+    const large = delta > 180 ? 1 : 0;
+    const sweep = flipped ? 0 : 1;
+    return 'M '+cx+' '+cy+' L '+s[0]+' '+s[1]+' A '+r+' '+r+' 0 '+large+' '+sweep+' '+e[0]+' '+e[1]+' Z';
+  }
+
+  function semi(cx, cy, r) {
+    const a = polar(cx, cy, r, 0);
+    const b = polar(cx, cy, r, 180);
+    const sweep = flipped ? 0 : 1;
+    return 'M '+a[0]+' '+a[1]+' A '+r+' '+r+' 0 0 '+sweep+' '+b[0]+' '+b[1]+' L '+cx+' '+cy+' Z';
+  }
+
+  function eventAngle(ev) {
+    const rect = board.getBoundingClientRect();
+    const t = ev.touches ? ev.touches[0] : ev;
+    const x = t.clientX - rect.left;
+    const y = t.clientY - rect.top;
+    const g = geometry();
+    const dx = x - g.cx;
+    const dy = y - g.cy;
+    let deg;
+    if (flipped) {
+      deg = 90 - Math.atan2(dy, dx) * 180 / Math.PI;
+    } else {
+      deg = 180 - Math.atan2(-dy, dx) * 180 / Math.PI;
+    }
+    deg = ((deg % 360) + 360) % 360;
+    if (mode180) {
+      if (deg > 180 && deg < 270) deg = 180;
+      if (deg >= 270) deg = 0;
+    }
+    if (snap) deg = Math.round(deg / 5) * 5;
+    return deg;
+  }
+
+  function onDown(e) { dragging = true; angle = eventAngle(e); draw(); }
+  function onMove(e) { if (!dragging) return; e.preventDefault(); angle = eventAngle(e); draw(); }
+  function onUp() { dragging = false; }
+
+  board.addEventListener('pointerdown', onDown);
+  window.addEventListener('pointermove', onMove, { passive: false });
+  window.addEventListener('pointerup', onUp);
+  board.addEventListener('touchstart', onDown, { passive: true });
+  window.addEventListener('touchmove', onMove, { passive: false });
+  window.addEventListener('touchend', onUp);
+
+  document.getElementById('btnReset').onclick = () => { angle = 0; draw(); };
+  document.getElementById('btnSnap').onclick = function () {
+    snap = !snap; this.classList.toggle('on', snap);
+  };
+  document.getElementById('btnMode').onclick = function () {
+    mode180 = !mode180;
+    this.textContent = mode180 ? '۱۸۰ درجه' : '۳۶۰ درجه';
+    this.classList.add('on');
+    if (mode180 && angle > 180) angle = 180;
+    draw();
+  };
+  document.getElementById('btnFlip').onclick = () => { flipped = !flipped; draw(); };
+
+  async function toggleCam() {
+    const btn = document.getElementById('btnCam');
+    if (camOn) {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      cam.srcObject = null;
+      camOn = false;
+      btn.classList.remove('on');
+      return;
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false
+      });
+      cam.srcObject = stream;
+      cam.classList.add('rear');
+      camOn = true;
+      btn.classList.add('on');
+    } catch (err) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        cam.srcObject = stream;
+        cam.classList.remove('rear');
+        camOn = true;
+        btn.classList.add('on');
+      } catch (e2) {
+        btn.textContent = 'بدون دوربین';
+      }
+    }
+  }
+  document.getElementById('btnCam').onclick = toggleCam;
+
+  window.addEventListener('resize', draw);
+  draw();
+})();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

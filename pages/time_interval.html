@@ -1,0 +1,1743 @@
+<!DOCTYPE html>
+
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+
+    <link rel="stylesheet" href="../assets/css/time_interval.css">
+
+</head>
+
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+
+  <div class="top-bar">
+    <a href="../index.html"
+       class="back-home-btn"
+       aria-label="بازگشت به صفحه اصلی">←</a>
+
+<h1>
+  فاصله زمانی
+  <small>| شمسی • میلادی • قمری</small>
+</h1>
+
+  </div>
+
+  <div class="content">
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="diff">
+    📅 تفاوت دو تاریخ
+  </button>
+
+  <button class="tab-btn" data-tab="now">
+    🕐 از تاریخ تا الان
+  </button>
+</div>
+
+<!-- ===================== دو تاریخ ===================== -->
+
+<div class="tab-content active" id="tab-diff">
+
+  <div class="date-card">
+
+    <div class="title">📅 تاریخ اول</div>
+
+    <div class="calendar-type" id="calType1">
+      <button class="active" data-cal="shamsi">شمسی</button>
+      <button data-cal="miladi">میلادی</button>
+      <button data-cal="ghamari">قمری</button>
+    </div>
+
+    <div class="date-row">
+      <select id="d1_year"></select>
+      <select id="d1_month"></select>
+      <select id="d1_day"></select>
+    </div>
+
+  </div>
+
+
+  <div class="date-card">
+
+    <div class="title">📅 تاریخ دوم</div>
+
+    <div class="calendar-type" id="calType2">
+      <button class="active" data-cal="shamsi">شمسی</button>
+      <button data-cal="miladi">میلادی</button>
+      <button data-cal="ghamari">قمری</button>
+    </div>
+
+    <div class="date-row">
+      <select id="d2_year"></select>
+      <select id="d2_month"></select>
+      <select id="d2_day"></select>
+    </div>
+
+    <button class="calc-btn" id="calcDiffBtn">
+      🧮 محاسبه فاصله
+    </button>
+
+  </div>
+
+</div>
+
+
+<!-- ===================== تا الان ===================== -->
+
+<div class="tab-content" id="tab-now">
+
+  <div class="date-card">
+
+    <div class="title">📅 تاریخ مورد نظر</div>
+
+    <div class="calendar-type" id="calTypeNow">
+      <button class="active" data-cal="shamsi">شمسی</button>
+      <button data-cal="miladi">میلادی</button>
+      <button data-cal="ghamari">قمری</button>
+    </div>
+
+    <div class="date-row">
+      <select id="n_year"></select>
+      <select id="n_month"></select>
+      <select id="n_day"></select>
+    </div>
+
+    <button class="calc-btn" id="calcNowBtn">
+      🧮 محاسبه تا الان
+    </button>
+
+  </div>
+
+</div>
+
+
+<!-- ===================== نتیجه ===================== -->
+
+<div class="result-card" id="resultCard">
+
+  <div class="result-title" id="resultTitle">
+    📊 نتیجه محاسبه
+  </div>
+
+  <div id="resultContent"></div>
+
+</div>
+
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+</div>
+
+<script>
+(function () {
+
+  "use strict";
+
+
+  /* =========================================================
+     تبدیل تقویم‌ها
+     ========================================================= */
+
+  const MONTHS = {
+
+    shamsi: [
+      "فروردین",
+      "اردیبهشت",
+      "خرداد",
+      "تیر",
+      "مرداد",
+      "شهریور",
+      "مهر",
+      "آبان",
+      "آذر",
+      "دی",
+      "بهمن",
+      "اسفند"
+    ],
+
+    miladi: [
+      "ژانویه",
+      "فوریه",
+      "مارس",
+      "آوریل",
+      "مه",
+      "ژوئن",
+      "ژوئیه",
+      "آگوست",
+      "سپتامبر",
+      "اکتبر",
+      "نوامبر",
+      "دسامبر"
+    ],
+
+    ghamari: [
+      "محرم",
+      "صفر",
+      "ربیع‌الاول",
+      "ربیع‌الثانی",
+      "جمادی‌الاول",
+      "جمادی‌الثانی",
+      "رجب",
+      "شعبان",
+      "رمضان",
+      "شوال",
+      "ذی‌القعده",
+      "ذی‌الحجه"
+    ]
+
+  };
+
+
+  /*
+   * تبدیل میلادی <-> روز ژولیوسی
+   */
+
+  function gregorianToJD(y, m, d) {
+
+    if (m <= 2) {
+      y--;
+      m += 12;
+    }
+
+    const A = Math.floor(y / 100);
+
+    const B =
+      2 -
+      A +
+      Math.floor(A / 4);
+
+    return Math.floor(
+      365.25 * (y + 4716)
+    ) +
+      Math.floor(
+        30.6001 * (m + 1)
+      ) +
+      d +
+      B -
+      1524.5;
+  }
+
+
+  function jdToGregorian(jd) {
+
+    const Z = Math.floor(jd + .5);
+
+    const A =
+      Z < 2299161
+        ? Z
+        : Z +
+          1 +
+          Math.floor(
+            (Z - 1867216.25) / 36524.25
+          ) -
+          Math.floor(
+            (Z - 1867216.25) / 36524.25 / 4
+          );
+
+    const B = A + 1524;
+
+    const C =
+      Math.floor(
+        (B - 122.1) / 365.25
+      );
+
+    const D =
+      Math.floor(
+        365.25 * C
+      );
+
+    const E =
+      Math.floor(
+        (B - D) / 30.6001
+      );
+
+    const day =
+      B -
+      D -
+      Math.floor(30.6001 * E);
+
+    const month =
+      E < 14 ? E - 1 : E - 13;
+
+    const year =
+      month > 2 ? C - 4716 : C - 4715;
+
+    return {
+      year,
+      month,
+      day
+    };
+  }
+
+
+  /* =========================================================
+     تقویم جلالی
+     ========================================================= */
+
+  function jalaliToJD(jy, jm, jd) {
+
+    const epBase = jy - (jy >= 0 ? 474 : 473);
+    const epYear = 474 + mod(epBase, 2820);
+
+    return jd +
+      (jm <= 7
+        ? (jm - 1) * 31
+        : (jm - 1) * 30 + 6) +
+      Math.floor(
+        (epYear * 682 - 110) / 2816
+      ) +
+      (epYear - 1) * 365 +
+      Math.floor(epBase / 2820) * 1029983 +
+      (1948320.5 - 1);
+  }
+
+
+  function jdToJalali(jd) {
+
+    jd = Math.floor(jd) + .5;
+
+    const depoch = jd - jalaliToJD(475, 1, 1);
+
+    const cycle = Math.floor(depoch / 1029983);
+
+    const cyear = mod(depoch, 1029983);
+
+    let ycycle;
+
+    if (cyear === 1029982) {
+      ycycle = 2820;
+    } else {
+
+      const aux1 = Math.floor(cyear / 366);
+      const aux2 = mod(cyear, 366);
+
+      ycycle =
+        Math.floor(
+          (2134 * aux1 +
+           2816 * aux2 +
+           2815) / 1028522
+        ) +
+        aux1 +
+        1;
+    }
+
+    let jy =
+      ycycle +
+      2820 * cycle +
+      474;
+
+    if (jy <= 0) {
+      jy--;
+    }
+
+    const yday =
+      jd -
+      jalaliToJD(jy, 1, 1) +
+      1;
+
+    const jm =
+      yday <= 186
+        ? Math.ceil(yday / 31)
+        : Math.ceil((yday - 6) / 30);
+
+    const jdDay =
+      jd -
+      jalaliToJD(jy, jm, 1) +
+      1;
+
+    return {
+      year: jy,
+      month: jm,
+      day: jdDay
+    };
+  }
+
+
+  function mod(a, b) {
+    return ((a % b) + b) % b;
+  }
+
+
+  /* =========================================================
+     تقویم قمری محاسباتی
+     ========================================================= */
+
+  function islamicToJD(y, m, d) {
+
+    return d +
+      Math.ceil(29.5 * (m - 1)) +
+      (y - 1) * 354 +
+      Math.floor(
+        (3 + 11 * y) / 30
+      ) +
+      1948439.5;
+  }
+
+
+  function jdToIslamic(jd) {
+
+    jd = Math.floor(jd) + .5;
+
+    const y =
+      Math.floor(
+        (30 * (jd - 1948439.5) + 10646)
+        / 10631
+      );
+
+    const m =
+      Math.min(
+        12,
+        Math.ceil(
+          (jd - (29 + islamicToJD(y, 1, 1))) / 29.5
+        ) + 1
+      );
+
+    const d =
+      jd -
+      islamicToJD(y, m, 1) +
+      1;
+
+    return {
+      year: y,
+      month: m,
+      day: d
+    };
+  }
+
+
+  /* =========================================================
+     تبدیل هر تقویم به JD
+     ========================================================= */
+
+  function dateToJD(cal, y, m, d) {
+
+    if (cal === "miladi") {
+      return gregorianToJD(y, m, d);
+    }
+
+    if (cal === "shamsi") {
+      return jalaliToJD(y, m, d);
+    }
+
+    return islamicToJD(y, m, d);
+  }
+
+
+  function jdToDate(cal, jd) {
+
+    if (cal === "miladi") {
+      return jdToGregorian(jd);
+    }
+
+    if (cal === "shamsi") {
+      return jdToJalali(jd);
+    }
+
+    return jdToIslamic(jd);
+  }
+
+
+  /* =========================================================
+     اعتبارسنجی
+     ========================================================= */
+
+  function daysInMonth(cal, year, month) {
+
+    if (cal === "miladi") {
+
+      return new Date(
+        year,
+        month,
+        0
+      ).getDate();
+
+    }
+
+    if (cal === "shamsi") {
+
+      if (month <= 6) {
+        return 31;
+      }
+
+      if (month <= 11) {
+        return 30;
+      }
+
+      const start =
+        jalaliToJD(year, 1, 1);
+
+      const next =
+        jalaliToJD(year + 1, 1, 1);
+
+      return Math.round(next - start) - 336;
+    }
+
+    const current =
+      islamicToJD(year, month, 1);
+
+    const next =
+      month === 12
+        ? islamicToJD(year + 1, 1, 1)
+        : islamicToJD(year, month + 1, 1);
+
+    return Math.round(next - current);
+  }
+
+
+  function isValidDate(cal, y, m, d) {
+
+    if (!Number.isInteger(y) ||
+        !Number.isInteger(m) ||
+        !Number.isInteger(d)) {
+      return false;
+    }
+
+    if (m < 1 || m > 12) {
+      return false;
+    }
+
+    return d >= 1 &&
+           d <= daysInMonth(cal, y, m);
+  }
+
+
+  /* =========================================================
+     تبدیل تاریخ
+     ========================================================= */
+
+  function convertDate(date, targetCal) {
+
+    return jdToDate(
+      targetCal,
+      dateToJD(
+        date.cal,
+        date.year,
+        date.month,
+        date.day
+      )
+    );
+  }
+
+
+  function formatDate(cal, date) {
+
+    return (
+      date.day +
+      " " +
+      MONTHS[cal][date.month - 1] +
+      " " +
+      date.year
+    );
+  }
+
+
+  /* =========================================================
+     محاسبه فاصله واقعی
+     ========================================================= */
+
+  function compareDates(a, b) {
+
+    return dateToJD(
+      a.cal,
+      a.year,
+      a.month,
+      a.day
+    ) -
+    dateToJD(
+      b.cal,
+      b.year,
+      b.month,
+      b.day
+    );
+  }
+
+
+  /*
+   * این تابع به جای تقسیم روزها بر 365 و 30،
+   * سال و ماه واقعی تقویم تاریخ اول را محاسبه می‌کند.
+   */
+
+  function calendarDifference(start, end) {
+
+    let a = start;
+    let b = end;
+
+    let sign = 1;
+
+    if (compareDates(a, b) > 0) {
+      a = end;
+      b = start;
+      sign = -1;
+    }
+
+    const cal = a.cal;
+
+    /*
+     * هر دو تاریخ را به همان تقویم تاریخ شروع
+     * تبدیل می‌کنیم.
+     */
+
+    let s = {
+      year: a.year,
+      month: a.month,
+      day: a.day
+    };
+
+    const e = convertDate(b, cal);
+
+    let years = 0;
+    let months = 0;
+
+    /*
+     * سال‌ها
+     */
+
+    while (true) {
+
+      const candidate = {
+        cal,
+        year: s.year + 1,
+        month: s.month,
+        day: Math.min(
+          s.day,
+          daysInMonth(
+            cal,
+            s.year + 1,
+            s.month
+          )
+        )
+      };
+
+      if (
+        dateToJD(
+          cal,
+          candidate.year,
+          candidate.month,
+          candidate.day
+        ) <=
+        dateToJD(
+          cal,
+          e.year,
+          e.month,
+          e.day
+        )
+      ) {
+
+        s = candidate;
+        years++;
+
+      } else {
+        break;
+      }
+    }
+
+
+    /*
+     * ماه‌ها
+     */
+
+    while (true) {
+
+      let ny = s.year;
+      let nm = s.month + 1;
+
+      if (nm > 12) {
+        nm = 1;
+        ny++;
+      }
+
+      const candidate = {
+        cal,
+        year: ny,
+        month: nm,
+        day: Math.min(
+          s.day,
+          daysInMonth(cal, ny, nm)
+        )
+      };
+
+      if (
+        dateToJD(
+          cal,
+          candidate.year,
+          candidate.month,
+          candidate.day
+        ) <=
+        dateToJD(
+          cal,
+          e.year,
+          e.month,
+          e.day
+        )
+      ) {
+
+        s = candidate;
+        months++;
+
+      } else {
+        break;
+      }
+    }
+
+
+    const startJD =
+      dateToJD(
+        cal,
+        s.year,
+        s.month,
+        s.day
+      );
+
+    const endJD =
+      dateToJD(
+        cal,
+        e.year,
+        e.month,
+        e.day
+      );
+
+    const days =
+      Math.max(
+        0,
+        Math.round(endJD - startJD)
+      );
+
+    return {
+      sign,
+      years,
+      months,
+      days,
+      totalDays: Math.round(
+        Math.abs(
+          dateToJD(start.cal, start.year, start.month, start.day) -
+          dateToJD(end.cal, end.year, end.month, end.day)
+        )
+      )
+    };
+  }
+
+
+  /* =========================================================
+     فاصله با زمان
+     ========================================================= */
+
+  function differenceDateTime(from, to) {
+
+    let start = from.getTime();
+    let end = to.getTime();
+
+    let sign = 1;
+
+    if (start > end) {
+      [start, end] = [end, start];
+      sign = -1;
+    }
+
+    let totalSeconds =
+      Math.floor(
+        (end - start) / 1000
+      );
+
+    const seconds =
+      totalSeconds % 60;
+
+    totalSeconds =
+      Math.floor(totalSeconds / 60);
+
+    const minutes =
+      totalSeconds % 60;
+
+    totalSeconds =
+      Math.floor(totalSeconds / 60);
+
+    const hours =
+      totalSeconds % 24;
+
+    const totalDays =
+      Math.floor(totalSeconds / 24);
+
+    /*
+     * برای سال/ماه/روز، ابتدا تاریخ‌ها را
+     * در تقویم شمسی مقایسه می‌کنیم.
+     */
+
+    const sDate = {
+      cal: "miladi",
+      year: from.getFullYear(),
+      month: from.getMonth() + 1,
+      day: from.getDate()
+    };
+
+    const eDate = {
+      cal: "miladi",
+      year: to.getFullYear(),
+      month: to.getMonth() + 1,
+      day: to.getDate()
+    };
+
+    const dateDiff =
+      calendarDifference(
+        sDate,
+        eDate
+      );
+
+    return {
+      sign,
+      years: dateDiff.years,
+      months: dateDiff.months,
+      days: dateDiff.days,
+      hours,
+      minutes,
+      seconds,
+      totalDays
+    };
+  }
+
+
+  /* =========================================================
+     فارسی‌سازی عدد
+     ========================================================= */
+
+  function faNumber(value) {
+
+    return String(value)
+      .replace(/\d/g, d =>
+        "۰۱۲۳۴۵۶۷۸۹"[d]
+      );
+  }
+
+
+  function unit(value, singular, plural) {
+
+    return (
+      faNumber(value) +
+      " " +
+      (value === 1 ? singular : plural)
+    );
+  }
+
+
+  function buildDuration(diff) {
+
+    const parts = [];
+
+    if (diff.years) {
+      parts.push(
+        unit(diff.years, "سال", "سال")
+      );
+    }
+
+    if (diff.months) {
+      parts.push(
+        unit(diff.months, "ماه", "ماه")
+      );
+    }
+
+    if (diff.days) {
+      parts.push(
+        unit(diff.days, "روز", "روز")
+      );
+    }
+
+    if (diff.hours) {
+      parts.push(
+        unit(diff.hours, "ساعت", "ساعت")
+      );
+    }
+
+    if (diff.minutes) {
+      parts.push(
+        unit(diff.minutes, "دقیقه", "دقیقه")
+      );
+    }
+
+    if (diff.seconds) {
+      parts.push(
+        unit(diff.seconds, "ثانیه", "ثانیه")
+      );
+    }
+
+    return parts.length
+      ? parts.join(" و ")
+      : "۰ ثانیه";
+  }
+
+
+  /* =========================================================
+     DOM
+     ========================================================= */
+
+  const resultCard =
+    document.getElementById("resultCard");
+
+  const resultTitle =
+    document.getElementById("resultTitle");
+
+  const resultContent =
+    document.getElementById("resultContent");
+
+  const toast =
+    document.getElementById("toast");
+
+  let toastTimer;
+
+
+  function showToast(message) {
+
+    toast.textContent = message;
+
+    toast.classList.add("show");
+
+    clearTimeout(toastTimer);
+
+    toastTimer =
+      setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2200);
+  }
+
+
+  function showResult(title, html) {
+
+    resultTitle.textContent = title;
+
+    resultContent.innerHTML = html;
+
+    resultCard.classList.add("show");
+
+    resultCard.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest"
+    });
+  }
+
+
+  /* =========================================================
+     Selectها
+     ========================================================= */
+
+  function getCalendar(containerId) {
+
+    return document.querySelector(
+      `#${containerId} .active`
+    ).dataset.cal;
+  }
+
+
+  function populate(prefix, cal, selectedDate) {
+
+    const year =
+      document.getElementById(prefix + "_year");
+
+    const month =
+      document.getElementById(prefix + "_month");
+
+    const day =
+      document.getElementById(prefix + "_day");
+
+
+    year.innerHTML = "";
+    month.innerHTML = "";
+    day.innerHTML = "";
+
+
+    /*
+     * محدوده سال متناسب با تقویم
+     */
+
+    let minYear;
+    let maxYear;
+
+    if (cal === "shamsi") {
+      minYear = 1200;
+      maxYear = 1600;
+    }
+    else if (cal === "miladi") {
+      minYear = 1900;
+      maxYear = 2200;
+    }
+    else {
+      minYear = 1300;
+      maxYear = 1600;
+    }
+
+
+    for (let y = minYear; y <= maxYear; y++) {
+
+      const option =
+        document.createElement("option");
+
+      option.value = y;
+      option.textContent = faNumber(y);
+
+      year.appendChild(option);
+    }
+
+
+    MONTHS[cal].forEach((name, index) => {
+
+      const option =
+        document.createElement("option");
+
+      option.value = index + 1;
+      option.textContent =
+        faNumber(index + 1) +
+        " - " +
+        name;
+
+      month.appendChild(option);
+    });
+
+
+    const y =
+      selectedDate?.year || minYear;
+
+    const m =
+      selectedDate?.month || 1;
+
+    year.value = y;
+    month.value = m;
+
+    updateDays(prefix, cal);
+
+    if (selectedDate) {
+      day.value = selectedDate.day;
+    }
+  }
+
+
+  function updateDays(prefix, cal) {
+
+    const year =
+      parseInt(
+        document.getElementById(prefix + "_year").value
+      );
+
+    const month =
+      parseInt(
+        document.getElementById(prefix + "_month").value
+      );
+
+    const day =
+      document.getElementById(prefix + "_day");
+
+    const old =
+      parseInt(day.value) || 1;
+
+    const max =
+      daysInMonth(
+        cal,
+        year,
+        month
+      );
+
+    day.innerHTML = "";
+
+    for (let d = 1; d <= max; d++) {
+
+      const option =
+        document.createElement("option");
+
+      option.value = d;
+      option.textContent = faNumber(d);
+
+      day.appendChild(option);
+    }
+
+    day.value =
+      Math.min(old, max);
+  }
+
+
+  function getSelectedDate(prefix, cal) {
+
+    return {
+      cal,
+      year: parseInt(
+        document.getElementById(prefix + "_year").value
+      ),
+      month: parseInt(
+        document.getElementById(prefix + "_month").value
+      ),
+      day: parseInt(
+        document.getElementById(prefix + "_day").value
+      )
+    };
+  }
+
+
+  /* =========================================================
+     نتیجه دو تاریخ
+     ========================================================= */
+
+  function calculateTwoDates() {
+
+    const cal1 =
+      getCalendar("calType1");
+
+    const cal2 =
+      getCalendar("calType2");
+
+    const date1 =
+      getSelectedDate("d1", cal1);
+
+    const date2 =
+      getSelectedDate("d2", cal2);
+
+
+    if (
+      !isValidDate(
+        date1.cal,
+        date1.year,
+        date1.month,
+        date1.day
+      ) ||
+      !isValidDate(
+        date2.cal,
+        date2.year,
+        date2.month,
+        date2.day
+      )
+    ) {
+
+      showToast("⚠️ تاریخ واردشده معتبر نیست");
+
+      return;
+    }
+
+
+    const diff =
+      calendarDifference(
+        date1,
+        date2
+      );
+
+
+    const first =
+      dateToJD(
+        date1.cal,
+        date1.year,
+        date1.month,
+        date1.day
+      );
+
+    const second =
+      dateToJD(
+        date2.cal,
+        date2.year,
+        date2.month,
+        date2.day
+      );
+
+
+    const earlier =
+      first <= second
+        ? date1
+        : date2;
+
+    const later =
+      first <= second
+        ? date2
+        : date1;
+
+
+    const duration =
+      buildDuration(diff);
+
+
+    const direction =
+      first === second
+        ? "دو تاریخ برابر هستند"
+        : first < second
+          ? "تاریخ دوم بعد از تاریخ اول است"
+          : "تاریخ دوم قبل از تاریخ اول است";
+
+
+    showResult(
+      "📊 فاصله زمانی بین دو تاریخ",
+
+      `
+        <div class="summary">
+          <div class="big">
+            ${duration}
+          </div>
+
+          <div>
+            ${direction}
+          </div>
+        </div>
+
+        <div class="result-item">
+          <span class="r-label">فاصله کل به روز</span>
+          <span class="r-value">
+            ${faNumber(diff.totalDays)} روز
+          </span>
+        </div>
+
+        <div class="result-item">
+          <span class="r-label">سال</span>
+          <span class="r-value">${faNumber(diff.years)}</span>
+        </div>
+
+        <div class="result-item">
+          <span class="r-label">ماه</span>
+          <span class="r-value">${faNumber(diff.months)}</span>
+        </div>
+
+        <div class="result-item">
+          <span class="r-label">روز</span>
+          <span class="r-value">${faNumber(diff.days)}</span>
+        </div>
+
+        <div class="date-conversions">
+
+          <div class="date-conversions-title">
+            📅 تاریخ قدیمی‌تر
+          </div>
+
+          <div>
+            ${formatDate(
+              earlier.cal,
+              earlier
+            )}
+          </div>
+
+        </div>
+
+        <div class="date-conversions">
+
+          <div class="date-conversions-title">
+            📅 تاریخ جدیدتر
+          </div>
+
+          <div>
+            ${formatDate(
+              later.cal,
+              later
+            )}
+          </div>
+
+        </div>
+      `
+    );
+
+    showToast("✅ فاصله زمانی محاسبه شد");
+
+    if (navigator.vibrate) {
+      navigator.vibrate(20);
+    }
+  }
+
+
+  /* =========================================================
+     از تاریخ تا الان
+     ========================================================= */
+
+  function calculateToNow() {
+
+    const cal =
+      getCalendar("calTypeNow");
+
+    const input =
+      getSelectedDate("n", cal);
+
+
+    if (
+      !isValidDate(
+        input.cal,
+        input.year,
+        input.month,
+        input.day
+      )
+    ) {
+
+      showToast("⚠️ تاریخ واردشده معتبر نیست");
+
+      return;
+    }
+
+
+    /*
+     * تاریخ انتخاب‌شده در ابتدای روز
+     */
+
+    const jd =
+      dateToJD(
+        input.cal,
+        input.year,
+        input.month,
+        input.day
+      );
+
+
+    const greg =
+      jdToGregorian(jd);
+
+
+    /*
+     * استفاده از زمان واقعی سیستم
+     */
+
+    const selectedDate =
+      new Date(
+        greg.year,
+        greg.month - 1,
+        greg.day,
+        0,
+        0,
+        0,
+        0
+      );
+
+
+    const now =
+      new Date();
+
+
+    const isPast =
+      selectedDate.getTime() <=
+      now.getTime();
+
+
+    const diff =
+      differenceDateTime(
+        selectedDate,
+        now
+      );
+
+
+    const duration =
+      buildDuration(diff);
+
+
+    const direction =
+      isPast
+        ? "از این تاریخ تا الان گذشته است"
+        : "تا رسیدن به این تاریخ باقی مانده است";
+
+
+    const shamsi =
+      convertDate(input, "shamsi");
+
+    const miladi =
+      convertDate(input, "miladi");
+
+    const ghamari =
+      convertDate(input, "ghamari");
+
+
+    showResult(
+
+      isPast
+        ? "🕐 فاصله از تاریخ تا الان"
+        : "🕐 فاصله تا تاریخ انتخاب‌شده",
+
+      `
+        <div class="summary">
+
+          <div class="big">
+            ${duration}
+          </div>
+
+          <div>
+            ${direction}
+          </div>
+
+        </div>
+
+        <div class="result-item">
+          <span class="r-label">سال</span>
+          <span class="r-value">
+            ${faNumber(diff.years)}
+          </span>
+        </div>
+
+        <div class="result-item">
+          <span class="r-label">ماه</span>
+          <span class="r-value">
+            ${faNumber(diff.months)}
+          </span>
+        </div>
+
+        <div class="result-item">
+          <span class="r-label">روز</span>
+          <span class="r-value">
+            ${faNumber(diff.days)}
+          </span>
+        </div>
+
+        <div class="result-item">
+          <span class="r-label">ساعت</span>
+          <span class="r-value">
+            ${faNumber(diff.hours)}
+          </span>
+        </div>
+
+        <div class="result-item">
+          <span class="r-label">دقیقه</span>
+          <span class="r-value">
+            ${faNumber(diff.minutes)}
+          </span>
+        </div>
+
+        <div class="result-item">
+          <span class="r-label">ثانیه</span>
+          <span class="r-value">
+            ${faNumber(diff.seconds)}
+          </span>
+        </div>
+
+
+        <div class="result-item">
+          <span class="r-label">فاصله کل</span>
+          <span class="r-value">
+            ${faNumber(diff.totalDays)} روز
+          </span>
+        </div>
+
+
+        <div class="date-conversions">
+
+          <div class="date-conversions-title">
+            📅 همان تاریخ در تقویم‌های مختلف
+          </div>
+
+          <div>
+            شمسی:
+            ${formatDate("shamsi", shamsi)}
+          </div>
+
+          <div>
+            میلادی:
+            ${formatDate("miladi", miladi)}
+          </div>
+
+          <div>
+            قمری:
+            ${formatDate("ghamari", ghamari)}
+          </div>
+
+        </div>
+      `
+    );
+
+
+    showToast(
+      isPast
+        ? "✅ فاصله تا الان محاسبه شد"
+        : "✅ فاصله تا تاریخ محاسبه شد"
+    );
+
+    if (navigator.vibrate) {
+      navigator.vibrate(20);
+    }
+  }
+
+
+  /* =========================================================
+     تغییر تقویم
+     ========================================================= */
+
+  function setupCalendar(
+    containerId,
+    prefix,
+    defaultDate
+  ) {
+
+    const container =
+      document.getElementById(containerId);
+
+
+    container
+      .querySelectorAll("button")
+      .forEach(button => {
+
+        button.addEventListener(
+          "click",
+          () => {
+
+            container
+              .querySelectorAll("button")
+              .forEach(b =>
+                b.classList.remove("active")
+              );
+
+            button.classList.add("active");
+
+            const cal =
+              button.dataset.cal;
+
+            /*
+             * تاریخ فعلی را تا حد امکان
+             * در تقویم جدید حفظ می‌کنیم.
+             */
+
+            let selected = null;
+
+            try {
+
+              const oldCal =
+                prefix === "n"
+                  ? getCalendar("calTypeNow")
+                  : prefix === "d1"
+                    ? getCalendar("calType1")
+                    : getCalendar("calType2");
+
+              const old =
+                getSelectedDate(
+                  prefix,
+                  oldCal
+                );
+
+              selected =
+                convertDate(
+                  old,
+                  cal
+                );
+
+            } catch (e) {
+              selected = defaultDate;
+            }
+
+            populate(
+              prefix,
+              cal,
+              selected
+            );
+
+          }
+        );
+
+      });
+
+
+    document
+      .getElementById(prefix + "_year")
+      .addEventListener(
+        "change",
+        () => {
+
+          updateDays(
+            prefix,
+            getCalendar(containerId)
+          );
+
+        }
+      );
+
+
+    document
+      .getElementById(prefix + "_month")
+      .addEventListener(
+        "change",
+        () => {
+
+          updateDays(
+            prefix,
+            getCalendar(containerId)
+          );
+
+        }
+      );
+  }
+
+
+  /* =========================================================
+     تب‌ها
+     ========================================================= */
+
+  document
+    .querySelectorAll(".tab-btn")
+    .forEach(button => {
+
+      button.addEventListener(
+        "click",
+        () => {
+
+          document
+            .querySelectorAll(".tab-btn")
+            .forEach(b =>
+              b.classList.remove("active")
+            );
+
+          document
+            .querySelectorAll(".tab-content")
+            .forEach(t =>
+              t.classList.remove("active")
+            );
+
+          button.classList.add("active");
+
+          document
+            .getElementById(
+              "tab-" + button.dataset.tab
+            )
+            .classList.add("active");
+
+          resultCard.classList.remove("show");
+        }
+      );
+
+    });
+
+
+  /* =========================================================
+     مقداردهی اولیه
+     ========================================================= */
+
+  const today =
+    new Date();
+
+  const todayGregorian = {
+    year: today.getFullYear(),
+    month: today.getMonth() + 1,
+    day: today.getDate()
+  };
+
+
+  const todayShamsi =
+    jdToJalali(
+      gregorianToJD(
+        todayGregorian.year,
+        todayGregorian.month,
+        todayGregorian.day
+      )
+    );
+
+
+  const todayIslamic =
+    jdToIslamic(
+      gregorianToJD(
+        todayGregorian.year,
+        todayGregorian.month,
+        todayGregorian.day
+      )
+    );
+
+
+  /*
+   * تاریخ اول:
+   * ۱۴۰۰/۰۱/۰۱
+   */
+
+  populate(
+    "d1",
+    "shamsi",
+    {
+      year: 1400,
+      month: 1,
+      day: 1
+    }
+  );
+
+
+  /*
+   * تاریخ دوم:
+   * امروز
+   */
+
+  populate(
+    "d2",
+    "shamsi",
+    todayShamsi
+  );
+
+
+  /*
+   * تاریخ تب «تا الان»:
+   * امروز
+   */
+
+  populate(
+    "n",
+    "shamsi",
+    todayShamsi
+  );
+
+
+  setupCalendar(
+    "calType1",
+    "d1",
+    { year: 1400, month: 1, day: 1 }
+  );
+
+  setupCalendar(
+    "calType2",
+    "d2",
+    todayShamsi
+  );
+
+  setupCalendar(
+    "calTypeNow",
+    "n",
+    todayShamsi
+  );
+
+
+  document
+    .getElementById("calcDiffBtn")
+    .addEventListener(
+      "click",
+      calculateTwoDates
+    );
+
+
+  document
+    .getElementById("calcNowBtn")
+    .addEventListener(
+      "click",
+      calculateToNow
+    );
+
+
+  /*
+   * محاسبه با Enter
+   */
+
+  document.addEventListener(
+    "keydown",
+    event => {
+
+      if (event.key === "Enter") {
+
+        const activeTab =
+          document.querySelector(
+            ".tab-content.active"
+          );
+
+        if (activeTab.id === "tab-diff") {
+          calculateTwoDates();
+        }
+        else {
+          calculateToNow();
+        }
+
+      }
+
+    }
+  );
+
+
+})();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,713 @@
+/* =========================================================
+   COMPASS PAGE
+   ========================================================= */
+
+
+/* =========================================================
+   COLOR TOKENS
+   ========================================================= */
+
+:root {
+  --tc1: #e8f7fa;
+  --tc2: #f9fcfe;
+  --tc3: #006d77;
+  --tc4: #0077b6;
+  --tc5: #003049;
+  --tc6: #4a6a7a;
+  --tc7: #d4eef2;
+  --tc8: #2ecc71;
+  --tc9: #e74c3c;
+  --tc10: #f1c40f;
+  --tc11: #95a5a6;
+  --tc12: #005a8c;
+  --tc13: #c0392b;
+  --tc14: #fff0ee;
+  --tc15: #a93226;
+}
+
+
+/* =========================================================
+   DARK MODE
+   ========================================================= */
+
+body.dark {
+  --tc1: #0b171b;
+  --tc2: #10242a;
+  --tc3: #0f6972;
+  --tc4: #35b9bd;
+  --tc5: #c3e2f2;
+  --tc6: #577f93;
+  --tc7: #1c292b;
+  --tc8: #2ad070;
+  --tc9: #eb4938;
+  --tc10: #f2c50e;
+  --tc11: #23292a;
+  --tc12: #0c93df;
+  --tc13: #c43627;
+  --tc14: #301a17;
+  --tc15: #c33627;
+}
+
+
+/* =========================================================
+   RESET
+   ========================================================= */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    "Helvetica Neue",
+    sans-serif;
+}
+
+
+html,
+body {
+  width: 100%;
+  min-height: 100%;
+}
+
+
+body {
+  background:
+    var(--bg, var(--tc1));
+
+  color:
+    var(--text, #17343a);
+
+  min-height: var(--app-height, 100dvh);
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  padding: 0;
+  margin: 0;
+
+  overflow-x: hidden;
+
+  overscroll-behavior: none;
+}
+
+
+/* =========================================================
+   APP
+   ========================================================= */
+
+.app {
+  max-width: 480px;
+  width: 100%;
+
+  min-height: var(--app-height, 100dvh);
+
+  background:
+    var(--surface, var(--tc2));
+
+  color:
+    var(--text, #17343a);
+
+  display: flex;
+  flex-direction: column;
+
+  position: relative;
+
+  box-shadow:
+    0 0 30px rgba(0, 0, 0, 0.06);
+}
+
+
+body.dark .app {
+  box-shadow:
+    0 10px 45px rgba(0, 0, 0, 0.34);
+}
+
+
+/* =========================================================
+   TOP BAR
+   ========================================================= */
+
+.top-bar {
+  background: var(--tc3);
+  color: white;
+
+  padding: 14px 18px;
+
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  position: sticky;
+  top: 0;
+
+  z-index: 20;
+
+  box-shadow:
+    0 3px 12px rgba(0, 109, 119, 0.25);
+
+  border-bottom:
+    2px solid var(--tc4);
+
+  min-height: 68px;
+}
+
+
+.back-home-btn {
+  background:
+    rgba(255, 255, 255, 0.18);
+
+  border: none;
+
+  color: white;
+
+  font-size: 1.6rem;
+
+  width: 48px;
+  height: 48px;
+
+  border-radius: 40px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  cursor: pointer;
+
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
+
+  flex-shrink: 0;
+
+  backdrop-filter: blur(4px);
+
+  -webkit-tap-highlight-color:
+    transparent;
+
+  touch-action:
+    manipulation;
+
+  text-decoration:
+    none;
+}
+
+
+.back-home-btn:active {
+  background:
+    rgba(255, 255, 255, 0.35);
+
+  transform:
+    scale(0.94);
+}
+
+
+.back-home-btn i {
+  font-style: normal;
+  font-weight: 300;
+  line-height: 1;
+}
+
+
+.top-bar h1 {
+  font-size: 1.3rem;
+
+  font-weight: 600;
+
+  letter-spacing: 0.3px;
+
+  margin: 0;
+
+  flex: 1;
+
+  display: flex;
+  align-items: center;
+
+  gap: 6px;
+}
+
+
+.top-bar h1 small {
+  font-size: 0.7rem;
+
+  font-weight: 300;
+
+  opacity: 0.8;
+
+  margin-right: 6px;
+}
+
+
+/* =========================================================
+   CONTENT
+   ========================================================= */
+
+.content {
+  flex: 1;
+
+  padding:
+    16px 16px 30px 16px;
+
+  overflow-y: auto;
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+}
+
+
+/* =========================================================
+   COMPASS CONTAINER
+   ========================================================= */
+
+.compass-container {
+  position: relative;
+
+  width: min(88vw, 420px);
+
+  height: min(88vw, 420px);
+
+  max-width: 420px;
+  max-height: 420px;
+
+  margin: 0 auto;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  touch-action: none;
+
+  user-select: none;
+  -webkit-user-select: none;
+
+  -webkit-tap-highlight-color:
+    transparent;
+
+  overflow: hidden;
+
+  contain: layout paint;
+}
+
+
+/* =========================================================
+   SVG
+   ========================================================= */
+
+#compassSvg {
+  width: 100%;
+  height: 100%;
+
+  display: block;
+
+  overflow: hidden;
+
+  max-width: 100%;
+  max-height: 100%;
+
+  touch-action: none;
+
+  user-select: none;
+  -webkit-user-select: none;
+
+  transform:
+    translateZ(0);
+
+  -webkit-transform:
+    translateZ(0);
+}
+
+
+/* =========================================================
+   IMPORTANT
+   عقربه فقط توسط JavaScript می‌چرخد.
+   هیچ transform در CSS قرار ندهید.
+   ========================================================= */
+
+#rotatingGroup {
+  will-change: transform;
+}
+
+
+/* =========================================================
+   جلوگیری از تداخل لمس
+   ========================================================= */
+
+#compassSvg text,
+#compassSvg line,
+#compassSvg polygon,
+#compassSvg circle {
+  pointer-events: none;
+}
+
+
+/* =========================================================
+   INFO
+   ========================================================= */
+
+.info-display {
+  text-align: center;
+
+  margin-top: 12px;
+
+  direction: ltr;
+}
+
+
+.info-display .heading {
+  font-size: 2.8rem;
+
+  font-weight: 700;
+
+  color:
+    var(--tc3);
+}
+
+
+.info-display .direction {
+  font-size: 1.4rem;
+
+  font-weight: 600;
+
+  color:
+    var(--tc5);
+
+  margin-top: 2px;
+}
+
+
+.info-display .sub {
+  font-size: 0.85rem;
+
+  color:
+    var(--tc6);
+
+  margin-top: 4px;
+}
+
+
+/* =========================================================
+   STATUS
+   ========================================================= */
+
+.status-bar {
+  display: flex;
+
+  gap: 12px;
+
+  margin-top: 12px;
+
+  flex-wrap: wrap;
+
+  justify-content: center;
+}
+
+
+.status-bar .status-item {
+  background:
+    var(--surface, var(--tc2));
+
+  padding:
+    6px 14px;
+
+  border-radius: 40px;
+
+  border:
+    1px solid var(--tc7);
+
+  font-size: 0.8rem;
+
+  color:
+    var(--tc6);
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 6px;
+}
+
+
+.status-bar .status-item .dot {
+  width: 10px;
+  height: 10px;
+
+  border-radius: 50%;
+
+  display: inline-block;
+
+  flex-shrink: 0;
+}
+
+
+.dot.green {
+  background:
+    var(--tc8);
+}
+
+
+.dot.red {
+  background:
+    var(--tc9);
+}
+
+
+.dot.yellow {
+  background:
+    var(--tc10);
+}
+
+
+.dot.gray {
+  background:
+    var(--tc11);
+}
+
+
+/* =========================================================
+   ERROR
+   ========================================================= */
+
+.error-box {
+  background:
+    var(--tc14);
+
+  border-right:
+    4px solid var(--tc9);
+
+  padding:
+    16px 20px;
+
+  border-radius:
+    16px;
+
+  margin:
+    12px 0;
+
+  text-align:
+    center;
+
+  color:
+    var(--tc15);
+
+  font-size:
+    0.95rem;
+
+  width:
+    100%;
+
+  display:
+    none;
+}
+
+
+.error-box.show {
+  display: block;
+}
+
+
+/* =========================================================
+   TOAST
+   ========================================================= */
+
+.toast {
+  position: fixed;
+
+  bottom: 30px;
+
+  left: 50%;
+
+  transform:
+    translateX(-50%);
+
+  background:
+    var(--tc5);
+
+  color:
+    white;
+
+  padding:
+    12px 24px;
+
+  border-radius:
+    60px;
+
+  font-weight:
+    500;
+
+  font-size:
+    0.9rem;
+
+  box-shadow:
+    0 8px 30px rgba(0, 0, 0, 0.2);
+
+  z-index:
+    100;
+
+  display:
+    none;
+
+  max-width:
+    90%;
+
+  text-align:
+    center;
+}
+
+
+.toast.show {
+  display: block;
+
+  animation:
+    slideUp 0.3s ease;
+}
+
+
+@keyframes slideUp {
+
+  0% {
+    opacity: 0;
+
+    transform:
+      translateX(-50%)
+      translateY(20px);
+  }
+
+  100% {
+    opacity: 1;
+
+    transform:
+      translateX(-50%)
+      translateY(0);
+  }
+}
+
+
+/* =========================================================
+   DARK MODE
+   ========================================================= */
+
+body.dark .content,
+body.dark .section {
+  color:
+    var(--text);
+}
+
+
+body.dark .status-item {
+  background-color:
+    var(--surface);
+
+  color:
+    var(--text);
+
+  border-color:
+    var(--line);
+}
+
+
+body.dark .error-box {
+  background-color:
+    var(--surface);
+
+  color:
+    var(--text);
+
+  border-color:
+    var(--tc9);
+}
+
+
+/* =========================================================
+   FOCUS
+   ========================================================= */
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+
+  outline:
+    3px solid
+    color-mix(
+      in srgb,
+      var(--primary, var(--tc4)) 45%,
+      transparent
+    );
+
+  outline-offset:
+    2px;
+}
+
+
+/* =========================================================
+   MOBILE
+   ========================================================= */
+
+@media (max-width: 480px) {
+
+  .top-bar h1 {
+    font-size: 1.1rem;
+  }
+
+  .info-display .heading {
+    font-size: 2.2rem;
+  }
+
+  .info-display .direction {
+    font-size: 1.1rem;
+  }
+
+}
+
+
+@media (max-width: 380px) {
+
+  .top-bar {
+    padding:
+      10px 14px;
+
+    min-height:
+      60px;
+  }
+
+
+  .back-home-btn {
+    width: 42px;
+    height: 42px;
+
+    font-size: 1.4rem;
+  }
+
+
+  .info-display .heading {
+    font-size:
+      1.8rem;
+  }
+
+}
+
+
+/* =========================================================
+   REDUCE MOTION
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .back-home-btn {
+    transition: none;
+  }
+
+  .toast.show {
+    animation: none;
+  }
+}

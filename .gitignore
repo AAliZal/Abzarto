@@ -1,0 +1,26 @@
+# Android Keystore Files
+*.jks
+*.keystore
+*.p12
+*.pfx
+
+# Abzarto Sensitive Files
+Keystore data.txt
+Abzarto-keystore.jks
+key.properties
+keystore.properties
+secrets.properties
+
+# Environment Files
+.env
+.env.*
+
+# System Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary Files
+*.log
+*.tmp
+*.bak

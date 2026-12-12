@@ -1,0 +1,221 @@
+/* ===== AUTO DARK MODE TOKENS (added) ===== */
+:root{
+  --tc1:#e8f7fa;
+  --tc2:#f9fcfe;
+  --tc3:#006d77;
+  --tc4:#fff;
+  --tc5:#0077b6;
+  --tc6:#001a2b;
+  --tc7:#4a6a7a;
+  --tc8:#d4eef2;
+  --tc9:#003049;
+  --tc10:#2ecc71;
+  --tc11:#e74c3c;
+  --tc12:#f1c40f;
+  --tc13:#95a5a6;
+  --tc14:#fff0ee;
+  --tc15:#a93226;
+}
+body.dark{
+  --tc1:#0b171b;
+  --tc2:#10242a;
+  --tc3:#0f6972;
+  --tc4:#35b9bd;
+  --tc5:#0c96df;
+  --tc6:#dcecf7;
+  --tc7:#577f93;
+  --tc8:#1c292b;
+  --tc9:#c3e2f2;
+  --tc10:#2ad070;
+  --tc11:#eb4938;
+  --tc12:#f2c50e;
+  --tc13:#23292a;
+  --tc14:#301a17;
+  --tc15:#c33627;
+}
+/* ========================================== */
+
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--tc1); min-height: var(--app-height, 100dvh); display: flex; flex-direction: column; align-items: center; }
+    .app { max-width: 480px; width: 100%; background: var(--tc2); min-height: var(--app-height, 100dvh); display: flex; flex-direction: column; box-shadow: 0 0 30px rgba(0,0,0,.06); }
+    .top-bar {
+      background: var(--tc3); color: var(--tc4); padding: 14px 18px; display: flex; align-items: center; gap: 12px;
+      position: sticky; top: 0; z-index: 20; min-height: 68px;
+      box-shadow: 0 3px 12px rgba(0,109,119,.25); border-bottom: 2px solid var(--tc5);
+    }
+    .back-home-btn {
+      background: rgba(255,255,255,.18); border: none; color: var(--tc4); font-size: 1.6rem;
+      width: 48px; height: 48px; border-radius: 40px; display: flex; align-items: center; justify-content: center;
+      text-decoration: none; flex-shrink: 0;
+    }
+    .top-bar h1 { font-size: 1.3rem; font-weight: 600; margin: 0; flex: 1; }
+    .top-bar h1 small { font-size: .7rem; font-weight: 300; opacity: .8; margin-right: 6px; }
+    .content { flex: 1; padding: 12px 12px 24px; display: flex; flex-direction: column; align-items: center; }
+    .seismograph { width: 100%; max-width: 420px; background: var(--tc6); border-radius: 16px; padding: 10px; margin-bottom: 10px; }
+    .seismograph canvas { width: 100%; height: 220px; display: block; border-radius: 8px; background: var(--tc6); }
+    .display-value { text-align: center; margin: 4px 0 8px; width: 100%; }
+    .display-value .number { font-size: 2.4rem; font-weight: 700; color: var(--tc3); direction: ltr; unicode-bidi: isolate; }
+    .display-value .unit { font-size: 1rem; color: var(--tc7); }
+    .display-value .label { font-size: .9rem; color: var(--tc7); margin-top: 2px; }
+    .axes { width: 100%; max-width: 420px; display: flex; gap: 8px; margin-bottom: 8px; }
+    .axis { flex: 1; background: var(--tc4); border: 1px solid var(--tc8); border-radius: 12px; padding: 8px; text-align: center; }
+    .axis b { display: block; font-size: 1rem; direction: ltr; unicode-bidi: isolate; color: var(--tc9); }
+    .axis span { font-size: .72rem; color: var(--tc7); }
+    .status-bar { display: flex; gap: 8px; margin: 6px 0; flex-wrap: wrap; justify-content: center; width: 100%; }
+    .status-item { background: var(--tc4); padding: 6px 12px; border-radius: 40px; border: 1px solid var(--tc8); font-size: .78rem; color: var(--tc7); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-left: 6px; vertical-align: middle; }
+    .dot.green { background: var(--tc10); } .dot.red { background: var(--tc11); } .dot.yellow { background: var(--tc12); } .dot.gray { background: var(--tc13); }
+    .controls { display: flex; gap: 10px; margin: 8px 0; width: 100%; max-width: 420px; }
+    .controls button { padding: 12px 16px; border: none; border-radius: 16px; font-weight: 700; font-size: .9rem; flex: 1; }
+    .btn-start { background: var(--tc3); color: var(--tc4); }
+    .btn-start.active { background: var(--tc11); }
+    .btn-reset { background: var(--tc5); color: var(--tc4); }
+    .info-box, .error-box { text-align: center; font-size: .85rem; padding: 10px 14px; border-radius: 16px; margin: 4px 0; width: 100%; max-width: 420px; }
+    .info-box { color: var(--tc9); background: var(--tc4); border: 1px solid var(--tc8); }
+    .error-box { display: none; background: var(--tc14); border-right: 4px solid var(--tc11); color: var(--tc15); }
+    .error-box.show { display: block; }
+    .toast {
+      position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+      background: var(--tc9); color: var(--tc4); padding: 12px 24px; border-radius: 60px;
+      font-size: .9rem; z-index: 100; display: none; max-width: 90%; text-align: center;
+    }
+    .toast.show { display: block; }
+    @media (max-width: 380px) {
+      .top-bar { padding: 10px 14px; min-height: 60px; }
+      .back-home-btn { width: 42px; height: 42px; }
+      .seismograph canvas { height: 170px; }
+      .display-value .number { font-size: 1.8rem; }
+    }
+
+/* =========================================================
+   THEME FIX — readable cards in light and dark
+   Uses the shared tokens from app.css (--bg, --surface, --text…)
+========================================================= */
+
+body{
+  background:var(--bg, var(--tc1, #f2fbfa));
+  color:var(--text, #17343a);
+}
+
+.app{
+  color:var(--text, #17343a);
+}
+
+body.dark .app{
+  box-shadow:0 10px 45px rgba(0,0,0,.34);
+}
+
+body.dark .content,
+body.dark .section{
+  color:var(--text);
+}
+
+body.dark input,
+body.dark textarea,
+body.dark select{
+  color:var(--text);
+  caret-color:var(--primary);
+  background-color:var(--surface-2);
+  border-color:var(--line);
+}
+
+body.dark input::placeholder,
+body.dark textarea::placeholder{
+  color:var(--muted);
+  opacity:1;
+}
+
+body.dark .card,
+body.dark .box,
+body.dark .panel,
+body.dark .content-box,
+body.dark .info-card,
+body.dark .info-box,
+body.dark .result-card,
+body.dark .result-item,
+body.dark .result-row,
+body.dark .result-display,
+body.dark .display-box,
+body.dark .display-value,
+body.dark .text-display,
+body.dark .text-area-box,
+body.dark .history-box,
+body.dark .history-item,
+body.dark .input-card,
+body.dark .list-card,
+body.dark .list-item,
+body.dark .detail-item,
+body.dark .detail-panel,
+body.dark .info-row,
+body.dark .status-item,
+body.dark .empty-state,
+body.dark .no-result,
+body.dark .error-box,
+body.dark .header-card,
+body.dark .game-info,
+body.dark .color-info,
+body.dark .weather-card,
+body.dark .time-card,
+body.dark .forecast-item,
+body.dark .surah-item,
+body.dark .surah-header,
+body.dark .verse,
+body.dark .keyboard,
+body.dark .password-box,
+body.dark .file-info,
+body.dark .eye-chart,
+body.dark .distance-warning,
+body.dark .note,
+body.dark .stat-item,
+body.dark .number-item,
+body.dark .violation-item,
+body.dark .fine-item,
+body.dark .drug-item,
+body.dark .option-item,
+body.dark .lap-item,
+body.dark .accordion-item,
+body.dark .extra-times,
+body.dark .extra-item{
+  background-color:var(--surface);
+  color:var(--text);
+  border-color:var(--line);
+}
+
+body.dark .label,
+body.dark .r-label,
+body.dark .meta,
+body.dark .desc,
+body.dark .info-text,
+body.dark .size-label,
+body.dark .note,
+body.dark .e-label,
+body.dark .forecast-title,
+body.dark .history-empty,
+body.dark .empty-state,
+body.dark .loading,
+body.dark .translation,
+body.dark .s-en,
+body.dark .s-meta{
+  color:var(--muted);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible{
+  outline:3px solid color-mix(in srgb,var(--primary) 45%,transparent);
+  outline-offset:2px;
+}
+
+body.dark canvas,
+body.dark img,
+body.dark video,
+body.dark .map-image,
+body.dark .map-wrapper{
+  color-scheme:normal;
+}
+
+/* theme fix */
+body.dark .axis b{color:#fff !important;}
+body.dark .axis span{color:rgba(255,255,255,.85) !important;}

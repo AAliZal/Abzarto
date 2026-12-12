@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+
+  <meta name="viewport"
+        content="width=device-width,
+                 initial-scale=1.0,
+                 maximum-scale=1.0,
+                 user-scalable=no,
+                 viewport-fit=cover">
+
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+
+  <link rel="stylesheet" href="../assets/css/app.css">
+  <link rel="stylesheet" href="../assets/css/compass.css">
+</head>
+
+<body>
+
+<script>
+(function () {
+  try {
+    const theme = localStorage.getItem("app_theme");
+
+    if (theme === "dark") {
+      document.body.classList.add("dark");
+    }
+  } catch (e) {}
+})();
+</script>
+
+<div class="app">
+
+  <!-- نوار بالا -->
+  <div class="top-bar">
+
+    <a href="../index.html"
+       class="back-home-btn"
+       aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+
+    <h1>
+      قطب‌نما <small>| دیجیتال</small>
+    </h1>
+
+  </div>
+
+
+  <div class="content">
+
+    <!-- خطا -->
+    <div class="error-box" id="errorBox">
+      ⚠️ <span id="errorText">خطا</span>
+    </div>
+
+
+    <!-- قطب‌نما -->
+    <div class="compass-container"
+         id="compassContainer">
+
+      <svg id="compassSvg"
+           viewBox="0 0 400 400"
+           preserveAspectRatio="xMidYMid meet"
+           xmlns="http://www.w3.org/2000/svg">
+
+        <!-- حلقه اصلی -->
+
+        <circle
+          cx="200"
+          cy="200"
+          r="180"
+          fill="none"
+          stroke="#006d77"
+          stroke-width="2.5"
+        />
+
+        <circle
+          cx="200"
+          cy="200"
+          r="175"
+          fill="none"
+          stroke="#d4eef2"
+          stroke-width="0.5"
+        />
+
+
+        <!-- درجه‌ها -->
+
+        <g id="compassTicks"></g>
+
+        <g id="degreeLabels"></g>
+
+
+        <!-- حروف اصلی -->
+
+        <text
+          id="northLetter"
+          x="200"
+          y="24"
+          text-anchor="middle"
+          font-size="20"
+          font-weight="900"
+          fill="#e74c3c">
+          N
+        </text>
+
+        <text
+          x="200"
+          y="394"
+          text-anchor="middle"
+          font-size="16"
+          font-weight="800"
+          fill="#657783">
+          S
+        </text>
+
+        <text
+          x="10"
+          y="205"
+          text-anchor="middle"
+          font-size="16"
+          font-weight="800"
+          fill="#657783"
+          transform="rotate(-90 10 205)">
+          W
+        </text>
+
+        <text
+          x="390"
+          y="205"
+          text-anchor="middle"
+          font-size="16"
+          font-weight="800"
+          fill="#657783"
+          transform="rotate(90 390 205)">
+          E
+        </text>
+
+
+        <!--
+          عقربه
+
+          مهم:
+          هیچ transform در HTML یا CSS قرار نداده‌ایم.
+
+          JavaScript مستقیماً transform SVG
+          را کنترل می‌کند.
+
+          مرکز چرخش:
+          200,200
+        -->
+
+        <g id="rotatingGroup">
+
+          <!-- نوک شمال -->
+
+          <polygon
+            points="200,42 187,78 200,68 213,78"
+            fill="#e74c3c"
+          />
+
+          <line
+            x1="200"
+            y1="48"
+            x2="200"
+            y2="200"
+            stroke="#e74c3c"
+            stroke-width="7"
+            stroke-linecap="round"
+          />
+
+
+          <!-- قسمت جنوب -->
+
+          <line
+            x1="200"
+            y1="200"
+            x2="200"
+            y2="330"
+            stroke="#71838d"
+            stroke-width="5"
+            stroke-linecap="round"
+          />
+
+          <polygon
+            points="200,342 192,320 208,320"
+            fill="#71838d"
+          />
+
+        </g>
+
+
+        <!-- مرکز عقربه -->
+
+        <circle
+          cx="200"
+          cy="200"
+          r="13"
+          fill="#087f8c"
+          stroke="#ffffff"
+          stroke-width="3"
+        />
+
+        <circle
+          cx="200"
+          cy="200"
+          r="4"
+          fill="#ffffff"
+        />
+
+
+        <!-- عدد زاویه -->
+
+        <text
+          id="centerAngle"
+          x="200"
+          y="245"
+          text-anchor="middle"
+          font-size="18"
+          font-weight="700"
+          fill="#003049"
+          direction="ltr">
+          0°
+        </text>
+
+      </svg>
+
+    </div>
+
+
+    <!-- اطلاعات -->
+
+    <div class="info-display">
+
+      <div class="heading"
+           id="headingDisplay">
+        --°
+      </div>
+
+      <div class="direction"
+           id="directionDisplay">
+        در انتظار جهت...
+      </div>
+
+      <div class="sub"
+           id="accuracyDisplay">
+        در انتظار سنسور...
+      </div>
+
+    </div>
+
+
+    <!-- وضعیت -->
+
+    <div class="status-bar">
+
+      <div class="status-item">
+
+        <span class="dot yellow"
+              id="statusDot">
+        </span>
+
+        <span id="statusText">
+          در حال راه‌اندازی...
+        </span>
+
+      </div>
+
+
+      <div class="status-item">
+
+        📱
+
+        <span id="deviceOrientation">
+          عمودی
+        </span>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- Toast -->
+
+  <div class="toast"
+       id="toast">
+  </div>
+
+</div>
+
+
+<script>
+
+(function () {
+
+  "use strict";
+
+
+  /* =====================================================
+     DOM
+  ===================================================== */
+
+  const rotatingGroup =
+    document.getElementById("rotatingGroup");
+
+  const headingDisplay =
+    document.getElementById("headingDisplay");
+
+  const directionDisplay =
+    document.getElementById("directionDisplay");
+
+  const accuracyDisplay =
+    document.getElementById("accuracyDisplay");
+
+  const centerAngle =
+    document.getElementById("centerAngle");
+
+  const statusDot =
+    document.getElementById("statusDot");
+
+  const statusText =
+    document.getElementById("statusText");
+
+  const deviceOrientation =
+    document.getElementById("deviceOrientation");
+
+  const errorBox =
+    document.getElementById("errorBox");
+
+  const errorText =
+    document.getElementById("errorText");
+
+  const toast =
+    document.getElementById("toast");
+
+  const northLetter =
+    document.getElementById("northLetter");
+
+
+  /* =====================================================
+     تنظیمات
+  ===================================================== */
+
+  const SVG_CENTER_X = 200;
+  const SVG_CENTER_Y = 200;
+
+  const SMOOTHING = 0.18;
+
+
+  /* =====================================================
+     وضعیت
+  ===================================================== */
+
+  let currentHeading = null;
+
+  let displayedHeading = null;
+
+  let animationFrame = null;
+
+  let sensorStarted = false;
+
+  let compassWorking = false;
+
+  let gpsWorking = false;
+
+  let gpsWatchId = null;
+
+  let lastGpsSpeed = 0;
+
+  let permissionRequested = false;
+
+  let toastTimer = null;
+
+
+  /* =====================================================
+     جهت‌ها
+  ===================================================== */
+
+  const directions = [
+    {
+      name: "شمال",
+      en: "N",
+      angle: 0
+    },
+    {
+      name: "شمال شرقی",
+      en: "NE",
+      angle: 45
+    },
+    {
+      name: "شرق",
+      en: "E",
+      angle: 90
+    },
+    {
+      name: "جنوب شرقی",
+      en: "SE",
+      angle: 135
+    },
+    {
+      name: "جنوب",
+      en: "S",
+      angle: 180
+    },
+    {
+      name: "جنوب غربی",
+      en: "SW",
+      angle: 225
+    },
+    {
+      name: "غرب",
+      en: "W",
+      angle: 270
+    },
+    {
+      name: "شمال غربی",
+      en: "NW",
+      angle: 315
+    }
+  ];
+
+
+  /* =====================================================
+     Normalize
+  ===================================================== */
+
+  function normalize(angle) {
+
+    angle = Number(angle);
+
+    if (!Number.isFinite(angle)) {
+      return null;
+    }
+
+    angle %= 360;
+
+    if (angle < 0) {
+      angle += 360;
+    }
+
+    return angle;
+  }
+
+
+  /* =====================================================
+     کوتاه‌ترین مسیر چرخش
+  ===================================================== */
+
+  function shortestAngle(from, to) {
+
+    return (
+      ((to - from + 540) % 360) - 180
+    );
+
+  }
+
+
+  /* =====================================================
+     تشخیص جهت
+  ===================================================== */
+
+  function getDirection(angle) {
+
+    angle = normalize(angle);
+
+    if (angle === null) {
+      return directions[0];
+    }
+
+    let closest =
+      directions[0];
+
+    let minDifference =
+      Infinity;
+
+    for (const direction of directions) {
+
+      let difference =
+        Math.abs(
+          angle -
+          direction.angle
+        );
+
+      if (difference > 180) {
+        difference =
+          360 -
+          difference;
+      }
+
+      if (difference < minDifference) {
+
+        minDifference =
+          difference;
+
+        closest =
+          direction;
+
+      }
+
+    }
+
+    return closest;
+  }
+
+
+  /* =====================================================
+     Toast
+  ===================================================== */
+
+  function showToast(message) {
+
+    toast.textContent =
+      message;
+
+    toast.classList.add("show");
+
+    clearTimeout(toastTimer);
+
+    toastTimer =
+      setTimeout(function () {
+
+        toast.classList.remove("show");
+
+      }, 2500);
+  }
+
+
+  /* =====================================================
+     خطا
+  ===================================================== */
+
+  function showError(message) {
+
+    errorText.textContent =
+      message;
+
+    errorBox.classList.add("show");
+  }
+
+
+  function hideError() {
+
+    errorBox.classList.remove("show");
+  }
+
+
+  /* =====================================================
+     وضعیت
+  ===================================================== */
+
+  function setStatus(text, color) {
+
+    statusText.textContent =
+      text;
+
+    statusDot.className =
+      "dot " + color;
+  }
+
+
+  /* =====================================================
+     ساخت درجه‌های قطب‌نما
+  ===================================================== */
+
+  function buildCompass() {
+
+    const ticks =
+      document.getElementById("compassTicks");
+
+    const labels =
+      document.getElementById("degreeLabels");
+
+    ticks.innerHTML = "";
+
+    labels.innerHTML = "";
+
+
+    for (
+      let degree = 0;
+      degree < 360;
+      degree++
+    ) {
+
+      const radians =
+        (degree - 90) *
+        Math.PI /
+        180;
+
+
+      const isMajor =
+        degree % 30 === 0;
+
+      const isMedium =
+        degree % 10 === 0;
+
+
+      let innerRadius;
+
+      if (isMajor) {
+
+        innerRadius = 164;
+
+      }
+      else if (isMedium) {
+
+        innerRadius = 172;
+
+      }
+      else {
+
+        innerRadius = 178;
+
+      }
+
+
+      const outerRadius = 180;
+
+
+      const x1 =
+        200 +
+        innerRadius *
+        Math.cos(radians);
+
+      const y1 =
+        200 +
+        innerRadius *
+        Math.sin(radians);
+
+
+      const x2 =
+        200 +
+        outerRadius *
+        Math.cos(radians);
+
+      const y2 =
+        200 +
+        outerRadius *
+        Math.sin(radians);
+
+
+      const line =
+        document.createElementNS(
+          "http://www.w3.org/2000/svg",
+          "line"
+        );
+
+
+      line.setAttribute("x1", x1);
+      line.setAttribute("y1", y1);
+      line.setAttribute("x2", x2);
+      line.setAttribute("y2", y2);
+
+
+      line.setAttribute(
+        "stroke",
+        isMajor
+          ? "#003049"
+          : isMedium
+            ? "#4a6a7a"
+            : "#b0c4d8"
+      );
+
+
+      line.setAttribute(
+        "stroke-width",
+        isMajor
+          ? "2.5"
+          : isMedium
+            ? "1.5"
+            : "0.6"
+      );
+
+
+      ticks.appendChild(line);
+
+
+      if (isMajor) {
+
+        const radius = 150;
+
+
+        const tx =
+          200 +
+          radius *
+          Math.cos(radians);
+
+        const ty =
+          200 +
+          radius *
+          Math.sin(radians);
+
+
+        const text =
+          document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "text"
+          );
+
+
+        text.setAttribute("x", tx);
+        text.setAttribute("y", ty);
+
+        text.setAttribute(
+          "text-anchor",
+          "middle"
+        );
+
+        text.setAttribute(
+          "dominant-baseline",
+          "middle"
+        );
+
+        text.setAttribute(
+          "font-size",
+          "10"
+        );
+
+        text.setAttribute(
+          "font-weight",
+          "600"
+        );
+
+        text.setAttribute(
+          "fill",
+          "#4a6a7a"
+        );
+
+        text.textContent =
+          degree;
+
+        labels.appendChild(text);
+      }
+    }
+  }
+
+
+  buildCompass();
+
+
+  /* =====================================================
+     چرخاندن عقربه
+     مهم‌ترین قسمت
+  ===================================================== */
+
+  function rotateNeedle(angle) {
+
+    angle =
+      normalize(angle);
+
+    if (angle === null) {
+      return;
+    }
+
+
+    /*
+      عقربه در حالت اولیه رو به شمال است.
+
+      اگر Heading گوشی مثلاً 90 درجه باشد،
+      عقربه باید 90 درجه خلاف جهت بچرخد
+      تا نوک آن همچنان شمال را نشان دهد.
+    */
+
+    rotatingGroup.setAttribute(
+      "transform",
+      `rotate(${-angle} ${SVG_CENTER_X} ${SVG_CENTER_Y})`
+    );
+  }
+
+
+  /* =====================================================
+     رندر نرم عقربه
+  ===================================================== */
+
+  function render() {
+
+    if (currentHeading === null) {
+
+      animationFrame = null;
+
+      return;
+    }
+
+
+    if (displayedHeading === null) {
+
+      displayedHeading =
+        currentHeading;
+    }
+
+
+    const difference =
+      shortestAngle(
+        displayedHeading,
+        currentHeading
+      );
+
+
+    displayedHeading =
+      normalize(
+        displayedHeading +
+        difference *
+        SMOOTHING
+      );
+
+
+    rotateNeedle(
+      displayedHeading
+    );
+
+
+    const rounded =
+      Math.round(
+        displayedHeading
+      );
+
+
+    headingDisplay.textContent =
+      `${rounded}°`;
+
+
+    centerAngle.textContent =
+      `${rounded}°`;
+
+
+    const direction =
+      getDirection(
+        displayedHeading
+      );
+
+
+    directionDisplay.textContent =
+      direction.name;
+
+
+    if (
+      direction.en === "N"
+    ) {
+
+      northLetter.setAttribute(
+        "fill",
+        "#e74c3c"
+      );
+
+    }
+    else {
+
+      northLetter.setAttribute(
+        "fill",
+        "#4a6a7a"
+      );
+
+    }
+
+
+    const remaining =
+      Math.abs(
+        shortestAngle(
+          displayedHeading,
+          currentHeading
+        )
+      );
+
+
+    if (remaining > 0.05) {
+
+      animationFrame =
+        requestAnimationFrame(
+          render
+        );
+
+    }
+    else {
+
+      displayedHeading =
+        currentHeading;
+
+      rotateNeedle(
+        displayedHeading
+      );
+
+      animationFrame =
+        null;
+    }
+  }
+
+
+  /* =====================================================
+     اعمال Heading
+  ===================================================== */
+
+  function applyHeading(
+    heading,
+    source,
+    accuracy
+  ) {
+
+    heading =
+      normalize(heading);
+
+
+    if (heading === null) {
+      return;
+    }
+
+
+    currentHeading =
+      heading;
+
+
+    if (
+      source === "compass"
+    ) {
+
+      compassWorking =
+        true;
+
+      hideError();
+
+
+      setStatus(
+        "قطب‌نمای واقعی فعال ✅",
+        "green"
+      );
+
+
+      if (
+        Number.isFinite(accuracy) &&
+        accuracy > 0
+      ) {
+
+        accuracyDisplay.textContent =
+          `دقت سنسور: ±${Math.round(accuracy)}°`;
+
+      }
+      else {
+
+        accuracyDisplay.textContent =
+          "جهت از سنسور قطب‌نما";
+
+      }
+
+
+      /*
+        وقتی قطب‌نما فعال شد،
+        GPS دیگر نباید عقربه را کنترل کند.
+      */
+
+      stopGPS();
+    }
+
+
+    if (
+      source === "gps"
+    ) {
+
+      gpsWorking =
+        true;
+
+
+      if (!compassWorking) {
+
+        setStatus(
+          "جهت‌یابی GPS فعال 🚗",
+          "green"
+        );
+
+
+        accuracyDisplay.textContent =
+          `GPS • سرعت ${lastGpsSpeed.toFixed(1)} m/s`;
+      }
+    }
+
+
+    if (
+      animationFrame === null
+    ) {
+
+      animationFrame =
+        requestAnimationFrame(
+          render
+        );
+    }
+  }
+
+
+  /* =====================================================
+     iOS
+     ===================================================== */
+
+  function handleIOS(event) {
+
+    const heading =
+      Number(
+        event.webkitCompassHeading
+      );
+
+
+    if (
+      !Number.isFinite(heading)
+    ) {
+
+      return false;
+    }
+
+
+    applyHeading(
+      heading,
+      "compass",
+      Number(
+        event.webkitCompassAccuracy
+      )
+    );
+
+
+    return true;
+  }
+
+
+  /* =====================================================
+     محاسبه Heading از alpha
+     Android / Chrome
+  ===================================================== */
+
+  function getHeadingFromAlpha(alpha) {
+
+    if (
+      !Number.isFinite(alpha)
+    ) {
+
+      return null;
+    }
+
+
+    /*
+      alpha:
+      0 = شمال مرجع سنسور
+
+      تبدیل به heading:
+      360 - alpha
+    */
+
+    let heading =
+      360 - alpha;
+
+
+    /*
+      هماهنگ کردن با چرخش صفحه
+    */
+
+    heading =
+      heading +
+      getScreenAngle();
+
+
+    return normalize(
+      heading
+    );
+  }
+
+
+  /* =====================================================
+     Absolute Orientation
+  ===================================================== */
+
+  function handleAbsolute(event) {
+
+    /*
+      اول iOS
+    */
+
+    if (
+      handleIOS(event)
+    ) {
+
+      return;
+    }
+
+
+    const heading =
+      getHeadingFromAlpha(
+        Number(event.alpha)
+      );
+
+
+    if (
+      heading === null
+    ) {
+
+      return;
+    }
+
+
+    applyHeading(
+      heading,
+      "compass"
+    );
+  }
+
+
+  /* =====================================================
+     Device Orientation
+  ===================================================== */
+
+  function handleOrientation(event) {
+
+    /*
+      iOS
+    */
+
+    if (
+      handleIOS(event)
+    ) {
+
+      return;
+    }
+
+
+    /*
+      برای قطب‌نمای واقعی ترجیحاً
+      absolute را استفاده می‌کنیم.
+    */
+
+    if (
+      event.absolute !== true
+    ) {
+
+      return;
+    }
+
+
+    const heading =
+      getHeadingFromAlpha(
+        Number(event.alpha)
+      );
+
+
+    if (
+      heading === null
+    ) {
+
+      return;
+    }
+
+
+    applyHeading(
+      heading,
+      "compass"
+    );
+  }
+
+
+  /* =====================================================
+     زاویه صفحه
+  ===================================================== */
+
+  function getScreenAngle() {
+
+    if (
+      screen.orientation &&
+      Number.isFinite(
+        screen.orientation.angle
+      )
+    ) {
+
+      return normalize(
+        screen.orientation.angle
+      );
+    }
+
+
+    if (
+      typeof window.orientation ===
+      "number"
+    ) {
+
+      return normalize(
+        window.orientation
+      );
+    }
+
+
+    return 0;
+  }
+
+
+  /* =====================================================
+     نمایش Orientation
+  ===================================================== */
+
+  function updateScreenOrientation() {
+
+    const angle =
+      getScreenAngle();
+
+
+    if (
+      angle === 0 ||
+      angle === 180
+    ) {
+
+      deviceOrientation.textContent =
+        "عمودی";
+
+    }
+    else {
+
+      deviceOrientation.textContent =
+        "افقی";
+    }
+  }
+
+
+  /* =====================================================
+     شروع Listener سنسور
+  ===================================================== */
+
+  function addSensorListeners() {
+
+    if (sensorStarted) {
+      return;
+    }
+
+
+    sensorStarted =
+      true;
+
+
+    /*
+      Absolute
+    */
+
+    window.addEventListener(
+      "deviceorientationabsolute",
+      handleAbsolute,
+      true
+    );
+
+
+    /*
+      معمولی
+    */
+
+    window.addEventListener(
+      "deviceorientation",
+      handleOrientation,
+      true
+    );
+
+
+    setStatus(
+      "در حال دریافت جهت گوشی...",
+      "yellow"
+    );
+
+
+    /*
+      اگر بعد از ۵ ثانیه
+      هیچ سنسوری جواب نداد،
+      GPS را امتحان می‌کنیم.
+    */
+
+    setTimeout(function () {
+
+      if (!compassWorking) {
+
+        startGPSFallback();
+      }
+
+    }, 5000);
+  }
+
+
+  /* =====================================================
+     توقف GPS
+  ===================================================== */
+
+  function stopGPS() {
+
+    if (
+      gpsWatchId !== null &&
+      navigator.geolocation
+    ) {
+
+      navigator.geolocation.clearWatch(
+        gpsWatchId
+      );
+
+      gpsWatchId =
+        null;
+    }
+
+
+    gpsWorking =
+      false;
+  }
+
+
+  /* =====================================================
+     GPS Fallback
+  ===================================================== */
+
+  function startGPSFallback() {
+
+    if (compassWorking) {
+      return;
+    }
+
+
+    if (
+      !navigator.geolocation
+    ) {
+
+      showError(
+        "قطب‌نما و GPS در این دستگاه در دسترس نیست."
+      );
+
+
+      setStatus(
+        "سنسور جهت در دسترس نیست ❌",
+        "red"
+      );
+
+      return;
+    }
+
+
+    if (
+      gpsWatchId !== null
+    ) {
+
+      return;
+    }
+
+
+    setStatus(
+      "در حال دریافت موقعیت GPS...",
+      "yellow"
+    );
+
+
+    gpsWatchId =
+      navigator.geolocation.watchPosition(
+
+        function (position) {
+
+          if (compassWorking) {
+            return;
+          }
+
+
+          const coords =
+            position.coords;
+
+
+          const speed =
+            Number(coords.speed);
+
+
+          const heading =
+            Number(coords.heading);
+
+
+          if (
+            Number.isFinite(speed)
+          ) {
+
+            lastGpsSpeed =
+              speed;
+          }
+
+
+          /*
+            GPS heading فقط وقتی دستگاه
+            در حال حرکت باشد قابل استفاده است.
+          */
+
+          if (
+            Number.isFinite(heading) &&
+            heading >= 0 &&
+            heading <= 360 &&
+            Number.isFinite(speed) &&
+            speed > 0.8
+          ) {
+
+            applyHeading(
+              heading,
+              "gps"
+            );
+
+          }
+          else {
+
+            setStatus(
+              "GPS فعال؛ برای جهت حرکت کنید...",
+              "yellow"
+            );
+
+
+            accuracyDisplay.textContent =
+              "GPS هنگام توقف جهت گوشی را تشخیص نمی‌دهد";
+          }
+        },
+
+
+        function (error) {
+
+          if (compassWorking) {
+            return;
+          }
+
+
+          let message =
+            "دسترسی GPS برقرار نشد.";
+
+
+          if (
+            error.code ===
+            error.PERMISSION_DENIED
+          ) {
+
+            message =
+              "اجازه دسترسی به موقعیت مکانی داده نشد.";
+          }
+
+
+          showError(message);
+
+
+          setStatus(
+            "GPS و قطب‌نما در دسترس نیستند ❌",
+            "red"
+          );
+        },
+
+
+        {
+          enableHighAccuracy: true,
+          maximumAge: 1000,
+          timeout: 10000
+        }
+      );
+  }
+
+
+  /* =====================================================
+     درخواست GPS Permission
+     ===================================================== */
+
+  function requestGPSPermission() {
+
+    if (
+      !navigator.geolocation
+    ) {
+
+      return;
+    }
+
+
+    navigator.geolocation.getCurrentPosition(
+
+      function () {},
+
+      function () {},
+
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0
+      }
+    );
+  }
+
+
+  /* =====================================================
+     شروع قطب‌نما
+     ===================================================== */
+
+  async function startCompass() {
+
+    if (
+      !("DeviceOrientationEvent" in window)
+    ) {
+
+      showError(
+        "این دستگاه از سنسور جهت پشتیبانی نمی‌کند."
+      );
+
+
+      setStatus(
+        "سنسور جهت پشتیبانی نمی‌شود ❌",
+        "red"
+      );
+
+
+      startGPSFallback();
+
+      return;
+    }
+
+
+    /*
+      iOS Safari
+      نیازمند permission از داخل
+      user gesture است.
+    */
+
+    if (
+      typeof DeviceOrientationEvent.requestPermission ===
+      "function"
+    ) {
+
+      if (permissionRequested) {
+        return;
+      }
+
+
+      permissionRequested =
+        true;
+
+
+      try {
+
+        const permission =
+          await DeviceOrientationEvent.requestPermission();
+
+
+        if (
+          permission !== "granted"
+        ) {
+
+          showError(
+            "اجازه دسترسی به سنسور حرکت و قطب‌نما داده نشد."
+          );
+
+
+          setStatus(
+            "دسترسی سنسور رد شد ❌",
+            "red"
+          );
+
+
+          startGPSFallback();
+
+          return;
+        }
+
+
+        addSensorListeners();
+
+        requestGPSPermission();
+
+
+        showToast(
+          "🧭 قطب‌نما فعال شد"
+        );
+
+      }
+      catch (error) {
+
+        console.error(
+          "Compass permission error:",
+          error
+        );
+
+
+        showError(
+          "خطا در دسترسی به سنسور قطب‌نما."
+        );
+
+
+        startGPSFallback();
+      }
+
+
+      return;
+    }
+
+
+    /*
+      Android / Chrome
+    */
+
+    addSensorListeners();
+
+    requestGPSPermission();
+
+
+    showToast(
+      "🧭 در حال تشخیص خودکار جهت..."
+    );
+  }
+
+
+  /* =====================================================
+     رویداد Orientation صفحه
+     ===================================================== */
+
+  if (
+    window.screen &&
+    window.screen.orientation
+  ) {
+
+    window.screen.orientation.addEventListener(
+      "change",
+      updateScreenOrientation
+    );
+  }
+
+
+  window.addEventListener(
+    "orientationchange",
+    updateScreenOrientation
+  );
+
+
+  updateScreenOrientation();
+
+
+  /* =====================================================
+     شروع
+     ===================================================== */
+
+  setStatus(
+    "در حال راه‌اندازی...",
+    "yellow"
+  );
+
+
+  accuracyDisplay.textContent =
+    "در انتظار سنسور قطب‌نما...";
+
+
+  startCompass();
+
+
+  
+
+
+})();
+
+</script>
+
+
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,583 @@
+/* ===== AUTO DARK MODE TOKENS (added) ===== */
+:root{
+  --tc1:#e8f7fa;
+  --tc2:#f9fcfe;
+  --tc3:#006d77;
+  --tc4:#0077b6;
+  --tc5:#d4eef2;
+  --tc6:#e0eef2;
+  --tc7:#f8fcfe;
+  --tc8:#003049;
+  --tc9:#8a9cb0;
+  --tc10:#4a6a7a;
+}
+body.dark{
+  --tc1:#0b171b;
+  --tc2:#10242a;
+  --tc3:#0f6972;
+  --tc4:#35b9bd;
+  --tc5:#1c292b;
+  --tc6:#1e272a;
+  --tc7:#19272e;
+  --tc8:#c3e2f2;
+  --tc9:#1f262e;
+  --tc10:#577f93;
+}
+/* ========================================== */
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    }
+
+    body {
+      background: var(--tc1);
+      min-height: var(--app-height, 100dvh);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0;
+      margin: 0;
+    }
+
+    .app {
+      max-width: 480px;
+      width: 100%;
+      background: var(--tc2);
+      min-height: var(--app-height, 100dvh);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.06);
+    }
+
+    .top-bar {
+      background: var(--tc3);
+      color: white;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 3px 12px rgba(0, 109, 119, 0.25);
+      border-bottom: 2px solid var(--tc4);
+      min-height: 68px;
+    }
+
+    .back-home-btn {
+      background: rgba(255, 255, 255, 0.18);
+      border: none;
+      color: white;
+      font-size: 1.6rem;
+      width: 48px;
+      height: 48px;
+      border-radius: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.2s;
+      flex-shrink: 0;
+      backdrop-filter: blur(4px);
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      text-decoration: none;
+    }
+
+    .back-home-btn:active {
+      background: rgba(255, 255, 255, 0.35);
+      transform: scale(0.94);
+    }
+
+    .back-home-btn i {
+      font-style: normal;
+      font-weight: 300;
+      line-height: 1;
+    }
+
+    .top-bar h1 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      margin: 0;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .top-bar h1 small {
+      font-size: 0.65rem;
+      font-weight: 300;
+      opacity: 0.8;
+      margin-right: 6px;
+    }
+
+    .content {
+      flex: 1;
+      padding: 12px 12px 20px 12px;
+      overflow-y: auto;
+    }
+
+    /* ===== جستجو ===== */
+    .search-box {
+      background:var(--surface);
+      border-radius: 24px;
+      padding: 12px 16px;
+      box-shadow: 0 2px 12px rgba(0, 109, 119, 0.08);
+      border: 1px solid var(--tc5);
+      margin-bottom: 12px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .search-box input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 2px solid var(--tc6);
+      border-radius: 16px;
+      font-size: 0.95rem;
+      background: var(--tc7);
+      outline: none;
+      color: var(--tc8);
+      transition: 0.2s;
+    }
+
+    .search-box input:focus {
+      border-color: var(--tc4);
+      background:var(--surface);
+      box-shadow: 0 0 0 4px rgba(0, 119, 182, 0.08);
+    }
+
+    .search-box input::placeholder {
+      color: var(--tc9);
+    }
+
+    .search-box button {
+      padding: 10px 18px;
+      background: var(--tc3);
+      color: white;
+      border: none;
+      border-radius: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      white-space: nowrap;
+    }
+
+    .search-box button:active {
+      transform: scale(0.95);
+    }
+
+    /* ===== دسته‌بندی ===== */
+.category-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  overflow-x: visible;
+  padding: 4px 0;
+  flex-wrap: wrap;
+}
+
+    .category-tabs::-webkit-scrollbar {
+      height: 2px;
+    }
+    .category-tabs::-webkit-scrollbar-thumb {
+      background: var(--tc4);
+      border-radius: 10px;
+    }
+
+    .cat-tab {
+      padding: 6px 14px;
+      border: 2px solid var(--tc5);
+      border-radius: 20px;
+      background:var(--surface);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--tc8);
+      cursor: pointer;
+      transition: 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .cat-tab:active {
+      transform: scale(0.95);
+    }
+
+    .cat-tab.active {
+      background: var(--tc3);
+      color: white;
+      border-color: var(--tc3);
+    }
+
+    /* ===== لیست داروها ===== */
+    .drug-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .drug-item {
+      background:var(--surface);
+      border-radius: 20px;
+      padding: 14px 16px;
+      box-shadow: 0 2px 8px rgba(0, 109, 119, 0.06);
+      border: 1px solid var(--tc5);
+      cursor: pointer;
+      transition: 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .drug-item:active {
+      transform: scale(0.98);
+      background: var(--tc1);
+    }
+
+    .drug-item .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .drug-item .name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--tc8);
+    }
+
+    .drug-item .name .en {
+      font-weight: 400;
+      color: var(--tc10);
+      font-size: 0.8rem;
+      margin-right: 6px;
+    }
+
+    .drug-item .category-badge {
+      font-size: 0.6rem;
+      padding: 2px 10px;
+      border-radius: 40px;
+      background: var(--tc1);
+      color: var(--tc3);
+      font-weight: 600;
+    }
+
+    .drug-item .preview {
+      font-size: 0.85rem;
+      color: var(--tc10);
+      margin-top: 4px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .drug-item .arrow {
+      color: var(--tc9);
+      font-size: 1.2rem;
+    }
+
+    /* ===== پنل جزئیات ===== */
+    .detail-panel {
+      background:var(--surface);
+      border-radius: 24px;
+      padding: 18px 16px;
+      margin-top: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      border: 1px solid var(--tc5);
+      display: none;
+      animation: fadeSlide 0.3s ease;
+    }
+
+    .detail-panel.show {
+      display: block;
+    }
+
+    @keyframes fadeSlide {
+      0% { opacity: 0.4; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .detail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--tc1);
+      margin-bottom: 12px;
+    }
+
+    .detail-header .d-name {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--tc8);
+    }
+
+    .detail-header .d-en {
+      font-size: 0.85rem;
+      color: var(--tc10);
+      font-weight: 400;
+    }
+
+    .detail-header .d-category {
+      font-size: 0.7rem;
+      padding: 4px 14px;
+      border-radius: 40px;
+      background: var(--tc1);
+      color: var(--tc3);
+      font-weight: 600;
+    }
+
+    .detail-section {
+      margin-bottom: 10px;
+    }
+
+    .detail-section .section-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--tc4);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .detail-section .section-title .icon {
+      font-size: 0.9rem;
+    }
+
+    .detail-section .content {
+      font-size: 0.9rem;
+      color: var(--tc8);
+      line-height: 1.8;
+      padding: 0 4px;
+    }
+
+    .detail-section .content ul {
+      padding-right: 20px;
+      margin: 4px 0;
+    }
+
+    .detail-section .content li {
+      margin-bottom: 2px;
+    }
+
+    .close-detail {
+      width: 100%;
+      padding: 10px;
+      margin-top: 8px;
+      background: var(--tc1);
+      border: none;
+      border-radius: 16px;
+      font-weight: 600;
+      color: var(--tc3);
+      cursor: pointer;
+      transition: 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .close-detail:active {
+      transform: scale(0.96);
+      background: var(--tc5);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 30px 20px;
+      color: var(--tc9);
+      font-size: 0.9rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--tc8);
+      color: white;
+      padding: 12px 24px;
+      border-radius: 60px;
+      font-weight: 500;
+      font-size: 0.9rem;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+      z-index: 100;
+      display: none;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .toast.show {
+      display: block;
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+      0% { opacity: 0; transform: translateX(-50%) translateY(20px); }
+      100% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+
+    @media (max-width: 480px) {
+      .top-bar h1 { font-size: 1rem; }
+      .search-box input { font-size: 0.85rem; padding: 8px 12px; }
+      .search-box button { padding: 8px 14px; font-size: 0.8rem; }
+      .cat-tab { font-size: 0.65rem; padding: 4px 10px; }
+      .drug-item .name { font-size: 0.9rem; }
+      .detail-header .d-name { font-size: 1.1rem; }
+    }
+
+    @media (max-width: 380px) {
+      .top-bar { padding: 10px 14px; min-height: 60px; }
+      .back-home-btn { width: 42px; height: 42px; font-size: 1.4rem; }
+      .category-tabs { gap: 4px; }
+      .cat-tab { font-size: 0.6rem; padding: 3px 8px; }
+    }
+
+    .content::-webkit-scrollbar {
+      width: 4px;
+    }
+    .content::-webkit-scrollbar-track {
+      background: var(--tc1);
+    }
+    .content::-webkit-scrollbar-thumb {
+      background: var(--tc4);
+      border-radius: 20px;
+    }
+
+/* =========================================================
+   THEME FIX — readable cards in light and dark
+   Uses the shared tokens from app.css (--bg, --surface, --text…)
+========================================================= */
+
+body{
+  background:var(--bg, var(--tc1, #f2fbfa));
+  color:var(--text, #17343a);
+}
+
+.app{
+  color:var(--text, #17343a);
+}
+
+body.dark .app{
+  box-shadow:0 10px 45px rgba(0,0,0,.34);
+}
+
+body.dark .content,
+body.dark .section{
+  color:var(--text);
+}
+
+body.dark input,
+body.dark textarea,
+body.dark select{
+  color:var(--text);
+  caret-color:var(--primary);
+  background-color:var(--surface-2);
+  border-color:var(--line);
+}
+
+body.dark input::placeholder,
+body.dark textarea::placeholder{
+  color:var(--muted);
+  opacity:1;
+}
+
+body.dark .card,
+body.dark .box,
+body.dark .panel,
+body.dark .content-box,
+body.dark .info-card,
+body.dark .info-box,
+body.dark .result-card,
+body.dark .result-item,
+body.dark .result-row,
+body.dark .result-display,
+body.dark .display-box,
+body.dark .display-value,
+body.dark .text-display,
+body.dark .text-area-box,
+body.dark .history-box,
+body.dark .history-item,
+body.dark .input-card,
+body.dark .list-card,
+body.dark .list-item,
+body.dark .detail-item,
+body.dark .detail-panel,
+body.dark .info-row,
+body.dark .status-item,
+body.dark .empty-state,
+body.dark .no-result,
+body.dark .error-box,
+body.dark .header-card,
+body.dark .game-info,
+body.dark .color-info,
+body.dark .weather-card,
+body.dark .time-card,
+body.dark .forecast-item,
+body.dark .surah-item,
+body.dark .surah-header,
+body.dark .verse,
+body.dark .keyboard,
+body.dark .password-box,
+body.dark .file-info,
+body.dark .eye-chart,
+body.dark .distance-warning,
+body.dark .note,
+body.dark .stat-item,
+body.dark .number-item,
+body.dark .violation-item,
+body.dark .fine-item,
+body.dark .drug-item,
+body.dark .option-item,
+body.dark .lap-item,
+body.dark .accordion-item,
+body.dark .extra-times,
+body.dark .extra-item{
+  background-color:var(--surface);
+  color:var(--text);
+  border-color:var(--line);
+}
+
+body.dark .label,
+body.dark .r-label,
+body.dark .meta,
+body.dark .desc,
+body.dark .info-text,
+body.dark .size-label,
+body.dark .note,
+body.dark .e-label,
+body.dark .forecast-title,
+body.dark .history-empty,
+body.dark .empty-state,
+body.dark .loading,
+body.dark .translation,
+body.dark .s-en,
+body.dark .s-meta{
+  color:var(--muted);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible{
+  outline:3px solid color-mix(in srgb,var(--primary) 45%,transparent);
+  outline-offset:2px;
+}
+
+body.dark canvas,
+body.dark img,
+body.dark video,
+body.dark .map-image,
+body.dark .map-wrapper{
+  color-scheme:normal;
+}

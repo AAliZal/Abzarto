@@ -1,0 +1,486 @@
+/* ===== AUTO DARK MODE TOKENS (added) ===== */
+:root{
+  --tc1:#e8f7fa;
+  --tc2:#f9fcfe;
+  --tc3:#006d77;
+  --tc4:#0077b6;
+  --tc5:#d4eef2;
+  --tc6:#003049;
+  --tc7:#e0eef2;
+  --tc8:#f8fcfe;
+  --tc9:#004d55;
+  --tc10:#eef3f8;
+  --tc11:#4a6a7a;
+}
+body.dark{
+  --tc1:#0b171b;
+  --tc2:#10242a;
+  --tc3:#0f6972;
+  --tc4:#35b9bd;
+  --tc5:#1c292b;
+  --tc6:#c3e2f2;
+  --tc7:#1e272a;
+  --tc8:#19272e;
+  --tc9:#b9ebf0;
+  --tc10:#1e242a;
+  --tc11:#577f93;
+}
+/* ========================================== */
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--tc1);
+      min-height: var(--app-height, 100dvh);
+      display: flex;
+      justify-content: center;
+      margin: 0;
+    }
+
+    .app {
+      max-width: 480px;
+      width: 100%;
+      min-height: var(--app-height, 100dvh);
+      background: var(--tc2);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 30px rgba(0,0,0,.06);
+    }
+
+    .top-bar {
+      background: var(--tc3);
+      color: white;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 3px 12px rgba(0,109,119,.25);
+      border-bottom: 2px solid var(--tc4);
+      min-height: 68px;
+    }
+
+    .back-home-btn {
+      background: rgba(255,255,255,.18);
+      border: none;
+      color: white;
+      font-size: 1.6rem;
+      width: 48px;
+      height: 48px;
+      border-radius: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    .back-home-btn:active {
+      background: rgba(255,255,255,.35);
+      transform: scale(.94);
+    }
+
+    .top-bar h1 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      flex: 1;
+    }
+
+    .top-bar h1 small {
+      font-size: .65rem;
+      font-weight: 300;
+      opacity: .8;
+      margin-right: 6px;
+    }
+
+    .content {
+      flex: 1;
+      padding: 12px 12px 20px;
+      overflow-y: auto;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      background:var(--surface);
+      border-radius: 24px;
+      padding: 6px;
+      box-shadow: 0 2px 12px rgba(0,109,119,.08);
+      border: 1px solid var(--tc5);
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 8px 4px;
+      border: none;
+      background: transparent;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: .8rem;
+      color: var(--tc3);
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--tc3);
+      color: white;
+      box-shadow: 0 4px 12px rgba(0,109,119,.2);
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+      animation: fadeIn .3s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: .4;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .date-card,
+    .result-card {
+      background:var(--surface);
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: 0 2px 12px rgba(0,109,119,.08);
+      border: 1px solid var(--tc5);
+      margin-bottom: 12px;
+    }
+
+    .date-card .title {
+      font-size: .85rem;
+      font-weight: 600;
+      color: var(--tc4);
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .calendar-type {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      justify-content: center;
+    }
+
+    .calendar-type button {
+      padding: 5px 13px;
+      border: 2px solid var(--tc5);
+      border-radius: 20px;
+      background:var(--surface);
+      font-size: .8rem;
+      font-weight: 600;
+      color: var(--tc6);
+      cursor: pointer;
+    }
+
+    .calendar-type button.active {
+      background: var(--tc3);
+      color: white;
+      border-color: var(--tc3);
+    }
+
+    .date-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .date-row select {
+      flex: 1;
+      min-width: 0;
+      padding: 9px 8px;
+      border: 2px solid var(--tc7);
+      border-radius: 12px;
+      font-size: .9rem;
+      background: var(--tc8);
+      color: var(--tc6);
+      outline: none;
+    }
+
+    .date-row select:focus {
+      border-color: var(--tc4);
+      background:var(--surface);
+    }
+
+    .calc-btn {
+      width: 100%;
+      padding: 12px;
+      margin-top: 6px;
+      background: var(--tc3);
+      color: white;
+      border: none;
+      border-radius: 16px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .calc-btn:active {
+      transform: scale(.97);
+      background: var(--tc9);
+    }
+
+    .result-card {
+      display: none;
+    }
+
+    .result-card.show {
+      display: block;
+      animation: fadeIn .3s ease;
+    }
+
+    .result-title {
+      font-size: .9rem;
+      font-weight: 700;
+      color: var(--tc4);
+      text-align: center;
+      margin-bottom: 12px;
+      padding-bottom: 9px;
+      border-bottom: 2px solid var(--tc1);
+    }
+
+    .summary {
+      background: var(--tc1);
+      border-radius: 18px;
+      padding: 14px;
+      text-align: center;
+      color: var(--tc6);
+      margin-bottom: 12px;
+      line-height: 2;
+      font-weight: 700;
+    }
+
+    .summary .big {
+      color: var(--tc3);
+      font-size: 1.1rem;
+    }
+
+    .result-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--tc10);
+      font-size: .88rem;
+    }
+
+    .result-item:last-child {
+      border-bottom: none;
+    }
+
+    .r-label {
+      color: var(--tc11);
+      font-weight: 500;
+    }
+
+    .r-value {
+      color: var(--tc6);
+      font-weight: 600;
+      text-align: left;
+    }
+
+    .date-conversions {
+      background: var(--tc8);
+      border-radius: 16px;
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+
+    .date-conversions-title {
+      font-size: .78rem;
+      color: var(--tc4);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--tc6);
+      color: white;
+      padding: 12px 24px;
+      border-radius: 60px;
+      font-size: .9rem;
+      box-shadow: 0 8px 30px rgba(0,0,0,.2);
+      z-index: 100;
+      display: none;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    @media(max-width:380px) {
+      .top-bar {
+        padding: 10px 14px;
+      }
+
+      .top-bar h1 {
+        font-size: 1rem;
+      }
+
+      .calendar-type button {
+        padding: 5px 9px;
+        font-size: .72rem;
+      }
+
+      .date-row {
+        gap: 5px;
+      }
+
+      .date-row select {
+        font-size: .8rem;
+      }
+    }
+
+/* =========================================================
+   THEME FIX — readable cards in light and dark
+   Uses the shared tokens from app.css (--bg, --surface, --text…)
+========================================================= */
+
+body{
+  background:var(--bg, var(--tc1, #f2fbfa));
+  color:var(--text, #17343a);
+}
+
+.app{
+  color:var(--text, #17343a);
+}
+
+body.dark .app{
+  box-shadow:0 10px 45px rgba(0,0,0,.34);
+}
+
+body.dark .content,
+body.dark .section{
+  color:var(--text);
+}
+
+body.dark input,
+body.dark textarea,
+body.dark select{
+  color:var(--text);
+  caret-color:var(--primary);
+  background-color:var(--surface-2);
+  border-color:var(--line);
+}
+
+body.dark input::placeholder,
+body.dark textarea::placeholder{
+  color:var(--muted);
+  opacity:1;
+}
+
+body.dark .card,
+body.dark .box,
+body.dark .panel,
+body.dark .content-box,
+body.dark .info-card,
+body.dark .info-box,
+body.dark .result-card,
+body.dark .result-item,
+body.dark .result-row,
+body.dark .result-display,
+body.dark .display-box,
+body.dark .display-value,
+body.dark .text-display,
+body.dark .text-area-box,
+body.dark .history-box,
+body.dark .history-item,
+body.dark .input-card,
+body.dark .list-card,
+body.dark .list-item,
+body.dark .detail-item,
+body.dark .detail-panel,
+body.dark .info-row,
+body.dark .status-item,
+body.dark .empty-state,
+body.dark .no-result,
+body.dark .error-box,
+body.dark .header-card,
+body.dark .game-info,
+body.dark .color-info,
+body.dark .weather-card,
+body.dark .time-card,
+body.dark .forecast-item,
+body.dark .surah-item,
+body.dark .surah-header,
+body.dark .verse,
+body.dark .keyboard,
+body.dark .password-box,
+body.dark .file-info,
+body.dark .eye-chart,
+body.dark .distance-warning,
+body.dark .note,
+body.dark .stat-item,
+body.dark .number-item,
+body.dark .violation-item,
+body.dark .fine-item,
+body.dark .drug-item,
+body.dark .option-item,
+body.dark .lap-item,
+body.dark .accordion-item,
+body.dark .extra-times,
+body.dark .extra-item{
+  background-color:var(--surface);
+  color:var(--text);
+  border-color:var(--line);
+}
+
+body.dark .label,
+body.dark .r-label,
+body.dark .meta,
+body.dark .desc,
+body.dark .info-text,
+body.dark .size-label,
+body.dark .note,
+body.dark .e-label,
+body.dark .forecast-title,
+body.dark .history-empty,
+body.dark .empty-state,
+body.dark .loading,
+body.dark .translation,
+body.dark .s-en,
+body.dark .s-meta{
+  color:var(--muted);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible{
+  outline:3px solid color-mix(in srgb,var(--primary) 45%,transparent);
+  outline-offset:2px;
+}
+
+body.dark canvas,
+body.dark img,
+body.dark video,
+body.dark .map-image,
+body.dark .map-wrapper{
+  color-scheme:normal;
+}

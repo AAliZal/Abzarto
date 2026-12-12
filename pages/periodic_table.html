@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width,
+               initial-scale=1.0,
+               maximum-scale=1.0,
+               user-scalable=yes">
+
+<title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+<link rel="stylesheet" href="../assets/css/app.css">
+
+  <link rel="stylesheet" href="../assets/css/periodic_table.css">
+
+</head>
+
+
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+
+<div class="app">
+
+
+<!-- =====================================================
+     HEADER
+===================================================== -->
+
+<header class="top-bar">
+
+    <a href="../index.html"
+       class="back-home-btn"
+       aria-label="بازگشت به صفحه اصلی">
+
+        ←
+
+    </a>
+
+    <h1>
+
+        جدول تناوبی
+
+        <small>
+            | ۱۱۸ عنصر
+        </small>
+
+    </h1>
+
+</header>
+
+
+<!-- =====================================================
+     CONTENT
+===================================================== -->
+
+<main class="content">
+
+
+<div class="table-title">
+
+    <h2>
+        جدول تناوبی عناصر
+    </h2>
+
+    <p>
+        تمام ۱۱۸ عنصر در جدول قرار گرفته‌اند.
+    </p>
+
+</div>
+
+
+<!-- =====================================================
+     TABLE ROTATED 90 DEGREE
+===================================================== -->
+
+<div class="rotated-table-wrapper">
+
+    <div class="rotated-table">
+
+        <div
+            id="tableContainer"
+            class="periodic-table">
+        </div>
+
+    </div>
+
+</div>
+
+
+<div class="rotate-hint">
+
+    🔬 جدول به صورت افقی داخل صفحه عمودی نمایش داده شده است
+
+</div>
+
+
+<!-- =====================================================
+     LEGEND
+===================================================== -->
+
+<div class="legend">
+
+    <div class="legend-item">
+
+        <span class="legend-color alkali-metal"></span>
+
+        فلز قلیایی
+
+    </div>
+
+
+    <div class="legend-item">
+
+        <span class="legend-color alkaline-earth"></span>
+
+        قلیایی خاکی
+
+    </div>
+
+
+    <div class="legend-item">
+
+        <span class="legend-color transition-metal"></span>
+
+        فلز واسطه
+
+    </div>
+
+
+    <div class="legend-item">
+
+        <span class="legend-color post-transition-metal"></span>
+
+        فلز پس‌واسطه
+
+    </div>
+
+
+    <div class="legend-item">
+
+        <span class="legend-color metalloid"></span>
+
+        شبه‌فلز
+
+    </div>
+
+
+    <div class="legend-item">
+
+        <span class="legend-color nonmetal"></span>
+
+        غیرفلز
+
+    </div>
+
+
+    <div class="legend-item">
+
+        <span class="legend-color halogen"></span>
+
+        هالوژن
+
+    </div>
+
+
+    <div class="legend-item">
+
+        <span class="legend-color noble-gas"></span>
+
+        گاز نجیب
+
+    </div>
+
+</div>
+
+
+<!-- =====================================================
+     LANTHANIDES
+===================================================== -->
+
+<section class="f-block">
+
+    <div class="f-title">
+
+        لانتانیدها — عناصر ۵۷ تا ۷۱
+
+    </div>
+
+    <div class="f-scroll">
+
+        <div
+            id="lanthanides"
+            class="f-table">
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- =====================================================
+     ACTINIDES
+===================================================== -->
+
+<section class="f-block">
+
+    <div class="f-title">
+
+        اکتینیدها — عناصر ۸۹ تا ۱۰۳
+
+    </div>
+
+    <div class="f-scroll">
+
+        <div
+            id="actinides"
+            class="f-table">
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- =====================================================
+     DETAIL PANEL
+===================================================== -->
+
+<section
+    id="detailPanel"
+    class="detail-panel">
+
+
+    <div class="detail-header">
+
+
+        <div
+            id="detailSymbol"
+            class="detail-symbol">
+
+            H
+
+        </div>
+
+
+        <div class="detail-info">
+
+
+            <div
+                id="detailName"
+                class="name">
+
+                هیدروژن
+
+            </div>
+
+
+            <div
+                id="detailEnName"
+                class="en-name">
+
+                Hydrogen
+
+            </div>
+
+
+            <div
+                id="detailNumber"
+                class="number">
+
+                شماره اتمی ۱
+
+            </div>
+
+
+        </div>
+
+
+    </div>
+
+
+    <div
+        id="detailGrid"
+        class="detail-grid">
+    </div>
+
+
+    <button
+        id="closeDetail"
+        class="close-detail">
+
+        ✕ بستن
+
+    </button>
+
+
+</section>
+
+
+</main>
+
+
+<!-- =====================================================
+     TOAST
+===================================================== -->
+
+<div
+    id="toast"
+    class="toast">
+</div>
+
+
+</div>
+
+
+<script>
+
+
+/* =====================================================
+   اطلاعات ۱۱۸ عنصر
+===================================================== */
+
+const elements = [
+
+["H","هیدروژن","Hydrogen","nonmetal","1.008","گاز"],
+["He","هلیوم","Helium","noble-gas","4.003","گاز"],
+
+["Li","لیتیوم","Lithium","alkali-metal","6.941","جامد"],
+["Be","بریلیوم","Beryllium","alkaline-earth","9.012","جامد"],
+["B","بور","Boron","metalloid","10.81","جامد"],
+["C","کربن","Carbon","nonmetal","12.011","جامد"],
+["N","نیتروژن","Nitrogen","nonmetal","14.007","گاز"],
+["O","اکسیژن","Oxygen","nonmetal","15.999","گاز"],
+["F","فلوئور","Fluorine","halogen","18.998","گاز"],
+["Ne","نئون","Neon","noble-gas","20.180","گاز"],
+
+["Na","سدیم","Sodium","alkali-metal","22.990","جامد"],
+["Mg","منیزیم","Magnesium","alkaline-earth","24.305","جامد"],
+["Al","آلومینیوم","Aluminium","post-transition-metal","26.982","جامد"],
+["Si","سیلیسیم","Silicon","metalloid","28.085","جامد"],
+["P","فسفر","Phosphorus","nonmetal","30.974","جامد"],
+["S","گوگرد","Sulfur","nonmetal","32.06","جامد"],
+["Cl","کلر","Chlorine","halogen","35.45","گاز"],
+["Ar","آرگون","Argon","noble-gas","39.948","گاز"],
+
+["K","پتاسیم","Potassium","alkali-metal","39.098","جامد"],
+["Ca","کلسیم","Calcium","alkaline-earth","40.078","جامد"],
+["Sc","اسکاندیم","Scandium","transition-metal","44.956","جامد"],
+["Ti","تیتانیوم","Titanium","transition-metal","47.867","جامد"],
+["V","وانادیم","Vanadium","transition-metal","50.942","جامد"],
+["Cr","کروم","Chromium","transition-metal","51.996","جامد"],
+["Mn","منگنز","Manganese","transition-metal","54.938","جامد"],
+["Fe","آهن","Iron","transition-metal","55.845","جامد"],
+["Co","کبالت","Cobalt","transition-metal","58.933","جامد"],
+["Ni","نیکل","Nickel","transition-metal","58.693","جامد"],
+["Cu","مس","Copper","transition-metal","63.546","جامد"],
+["Zn","روی","Zinc","transition-metal","65.38","جامد"],
+["Ga","گالیم","Gallium","post-transition-metal","69.723","جامد"],
+["Ge","ژرمانیوم","Germanium","metalloid","72.630","جامد"],
+["As","آرسنیک","Arsenic","metalloid","74.922","جامد"],
+["Se","سلنیوم","Selenium","nonmetal","78.971","جامد"],
+["Br","برم","Bromine","halogen","79.904","مایع"],
+["Kr","کریپتون","Krypton","noble-gas","83.798","گاز"],
+
+["Rb","روبیدیم","Rubidium","alkali-metal","85.468","جامد"],
+["Sr","استرانسیم","Strontium","alkaline-earth","87.620","جامد"],
+["Y","ایتریم","Yttrium","transition-metal","88.906","جامد"],
+["Zr","زیرکونیم","Zirconium","transition-metal","91.224","جامد"],
+["Nb","نیوبیم","Niobium","transition-metal","92.906","جامد"],
+["Mo","مولیبدن","Molybdenum","transition-metal","95.950","جامد"],
+["Tc","تکنسیوم","Technetium","transition-metal","98","جامد"],
+["Ru","روتنیم","Ruthenium","transition-metal","101.070","جامد"],
+["Rh","رودیوم","Rhodium","transition-metal","102.906","جامد"],
+["Pd","پالادیم","Palladium","transition-metal","106.420","جامد"],
+["Ag","نقره","Silver","transition-metal","107.868","جامد"],
+["Cd","کادمیم","Cadmium","transition-metal","112.414","جامد"],
+["In","ایندیوم","Indium","post-transition-metal","114.818","جامد"],
+["Sn","قلع","Tin","post-transition-metal","118.710","جامد"],
+["Sb","آنتیموان","Antimony","metalloid","121.760","جامد"],
+["Te","تلوریم","Tellurium","metalloid","127.600","جامد"],
+["I","ید","Iodine","halogen","126.904","جامد"],
+["Xe","زنون","Xenon","noble-gas","131.293","گاز"],
+
+["Cs","سزیم","Caesium","alkali-metal","132.905","جامد"],
+["Ba","باریم","Barium","alkaline-earth","137.327","جامد"],
+["La","لانتان","Lanthanum","lanthanide","138.905","جامد"],
+["Ce","سریم","Cerium","lanthanide","140.116","جامد"],
+["Pr","پرازئودیمیم","Praseodymium","lanthanide","140.908","جامد"],
+["Nd","نئودیمیم","Neodymium","lanthanide","144.243","جامد"],
+["Pm","پرومتیم","Promethium","lanthanide","145","جامد"],
+["Sm","ساماریم","Samarium","lanthanide","150.362","جامد"],
+["Eu","یوروپیم","Europium","lanthanide","151.964","جامد"],
+["Gd","گادولینیم","Gadolinium","lanthanide","157.250","جامد"],
+["Tb","تربیوم","Terbium","lanthanide","158.925","جامد"],
+["Dy","دیسپروزیم","Dysprosium","lanthanide","162.500","جامد"],
+["Ho","هولمیم","Holmium","lanthanide","164.930","جامد"],
+["Er","اربیم","Erbium","lanthanide","167.259","جامد"],
+["Tm","تولیوم","Thulium","lanthanide","168.934","جامد"],
+["Yb","ایتربیوم","Ytterbium","lanthanide","173.045","جامد"],
+["Lu","لوتسیم","Lutetium","lanthanide","174.967","جامد"],
+
+["Hf","هافنیم","Hafnium","transition-metal","178.490","جامد"],
+["Ta","تانتال","Tantalum","transition-metal","180.948","جامد"],
+["W","تنگستن","Tungsten","transition-metal","183.840","جامد"],
+["Re","رنیوم","Rhenium","transition-metal","186.207","جامد"],
+["Os","اسمیم","Osmium","transition-metal","190.230","جامد"],
+["Ir","ایریدیم","Iridium","transition-metal","192.217","جامد"],
+["Pt","پلاتین","Platinum","transition-metal","195.084","جامد"],
+["Au","طلا","Gold","transition-metal","196.967","جامد"],
+["Hg","جیوه","Mercury","post-transition-metal","200.592","مایع"],
+["Tl","تالیم","Thallium","post-transition-metal","204.380","جامد"],
+["Pb","سرب","Lead","post-transition-metal","207.200","جامد"],
+["Bi","بیسموت","Bismuth","post-transition-metal","208.980","جامد"],
+["Po","پولونیم","Polonium","post-transition-metal","209","جامد"],
+["At","استاتین","Astatine","halogen","210","جامد"],
+["Rn","رادون","Radon","noble-gas","222","گاز"],
+
+["Fr","فرانسیم","Francium","alkali-metal","223","جامد"],
+["Ra","رادیم","Radium","alkaline-earth","226","جامد"],
+["Ac","اکتینیم","Actinium","actinide","227","جامد"],
+["Th","توریم","Thorium","actinide","232.038","جامد"],
+["Pa","پروتاکتینیم","Protactinium","actinide","231.036","جامد"],
+["U","اورانیوم","Uranium","actinide","238.029","جامد"],
+["Np","نپتونیم","Neptunium","actinide","237","جامد"],
+["Pu","پلوتونیم","Plutonium","actinide","244","جامد"],
+["Am","آمریسیم","Americium","actinide","243","جامد"],
+["Cm","کوریم","Curium","actinide","247","جامد"],
+["Bk","برکلیم","Berkelium","actinide","247","جامد"],
+["Cf","کالیفرنیم","Californium","actinide","251","جامد"],
+["Es","اینشتینیم","Einsteinium","actinide","252","جامد"],
+["Fm","فرمیم","Fermium","actinide","257","جامد"],
+["Md","مندلیفیم","Mendelevium","actinide","258","جامد"],
+["No","نوبلیم","Nobelium","actinide","259","جامد"],
+["Lr","لارنسیم","Lawrencium","actinide","262","جامد"],
+
+["Rf","رادرفوردیم","Rutherfordium","transition-metal","267","جامد"],
+["Db","دوبنیم","Dubnium","transition-metal","268","جامد"],
+["Sg","سیبورگیم","Seaborgium","transition-metal","269","جامد"],
+["Bh","بوریم","Bohrium","transition-metal","270","جامد"],
+["Hs","هاسیم","Hassium","transition-metal","277","جامد"],
+["Mt","مایتنریم","Meitnerium","transition-metal","278","جامد"],
+["Ds","دارمشتادیم","Darmstadtium","transition-metal","281","جامد"],
+["Rg","رونتگنیوم","Roentgenium","transition-metal","282","جامد"],
+["Cn","کوپرنیسیم","Copernicium","post-transition-metal","285","جامد"],
+["Nh","نیهونیم","Nihonium","post-transition-metal","286","جامد"],
+["Fl","فلروویم","Flerovium","post-transition-metal","289","جامد"],
+["Mc","مسکوویم","Moscovium","post-transition-metal","290","جامد"],
+["Lv","لیورموریم","Livermorium","post-transition-metal","293","جامد"],
+["Ts","تنسین","Tennessine","halogen","294","جامد"],
+["Og","اوگانسون","Oganesson","noble-gas","294","جامد"]
+
+];
+
+
+/* =====================================================
+   تبدیل اطلاعات
+===================================================== */
+
+const data={};
+
+elements.forEach((item,index)=>{
+
+    const number=index+1;
+
+    data[number]={
+
+        symbol:item[0],
+
+        name:item[1],
+
+        en:item[2],
+
+        category:item[3],
+
+        mass:item[4],
+
+        state:item[5],
+
+        number:number
+
+    };
+
+});
+
+
+/* =====================================================
+   موقعیت عناصر
+===================================================== */
+
+const positions={
+
+1:[1,1],
+2:[1,18],
+
+3:[2,1],
+4:[2,2],
+5:[2,13],
+6:[2,14],
+7:[2,15],
+8:[2,16],
+9:[2,17],
+10:[2,18],
+
+11:[3,1],
+12:[3,2],
+13:[3,13],
+14:[3,14],
+15:[3,15],
+16:[3,16],
+17:[3,17],
+18:[3,18],
+
+19:[4,1],
+20:[4,2],
+21:[4,3],
+22:[4,4],
+23:[4,5],
+24:[4,6],
+25:[4,7],
+26:[4,8],
+27:[4,9],
+28:[4,10],
+29:[4,11],
+30:[4,12],
+31:[4,13],
+32:[4,14],
+33:[4,15],
+34:[4,16],
+35:[4,17],
+36:[4,18],
+
+37:[5,1],
+38:[5,2],
+39:[5,3],
+40:[5,4],
+41:[5,5],
+42:[5,6],
+43:[5,7],
+44:[5,8],
+45:[5,9],
+46:[5,10],
+47:[5,11],
+48:[5,12],
+49:[5,13],
+50:[5,14],
+51:[5,15],
+52:[5,16],
+53:[5,17],
+54:[5,18],
+
+55:[6,1],
+56:[6,2],
+57:[6,3],
+
+72:[6,4],
+73:[6,5],
+74:[6,6],
+75:[6,7],
+76:[6,8],
+77:[6,9],
+78:[6,10],
+79:[6,11],
+80:[6,12],
+81:[6,13],
+82:[6,14],
+83:[6,15],
+84:[6,16],
+85:[6,17],
+86:[6,18],
+
+87:[7,1],
+88:[7,2],
+89:[7,3],
+
+104:[7,4],
+105:[7,5],
+106:[7,6],
+107:[7,7],
+108:[7,8],
+109:[7,9],
+110:[7,10],
+111:[7,11],
+112:[7,12],
+113:[7,13],
+114:[7,14],
+115:[7,15],
+116:[7,16],
+117:[7,17],
+118:[7,18]
+
+};
+
+
+/* =====================================================
+   F BLOCK
+===================================================== */
+
+const lanthanides=[
+57,58,59,60,61,62,63,64,
+65,66,67,68,69,70,71
+];
+
+const actinides=[
+89,90,91,92,93,94,95,96,
+97,98,99,100,101,102,103
+];
+
+
+/* =====================================================
+   DOM
+===================================================== */
+
+const tableContainer=
+    document.getElementById(
+        "tableContainer"
+    );
+
+const lanthanidesBox=
+    document.getElementById(
+        "lanthanides"
+    );
+
+const actinidesBox=
+    document.getElementById(
+        "actinides"
+    );
+
+const detailPanel=
+    document.getElementById(
+        "detailPanel"
+    );
+
+const detailSymbol=
+    document.getElementById(
+        "detailSymbol"
+    );
+
+const detailName=
+    document.getElementById(
+        "detailName"
+    );
+
+const detailEnName=
+    document.getElementById(
+        "detailEnName"
+    );
+
+const detailNumber=
+    document.getElementById(
+        "detailNumber"
+    );
+
+const detailGrid=
+    document.getElementById(
+        "detailGrid"
+    );
+
+const closeDetail=
+    document.getElementById(
+        "closeDetail"
+    );
+
+const toast=
+    document.getElementById(
+        "toast"
+    );
+
+
+let toastTimer=null;
+
+
+/* =====================================================
+   دسته‌ها
+===================================================== */
+
+const categoryNames={
+
+    "alkali-metal":
+        "فلز قلیایی",
+
+    "alkaline-earth":
+        "فلز قلیایی خاکی",
+
+    "transition-metal":
+        "فلز واسطه",
+
+    "post-transition-metal":
+        "فلز پس‌واسطه",
+
+    "metalloid":
+        "شبه‌فلز",
+
+    "nonmetal":
+        "غیرفلز",
+
+    "halogen":
+        "هالوژن",
+
+    "noble-gas":
+        "گاز نجیب",
+
+    "lanthanide":
+        "لانتانید",
+
+    "actinide":
+        "اکتینید"
+
+};
+
+
+/* =====================================================
+   ساخت عنصر
+===================================================== */
+
+function createElement(number){
+
+    const el=data[number];
+
+    if(!el) return "";
+
+    return `
+
+        <div
+            class="element ${el.category}"
+            data-number="${number}"
+            title="${el.name}">
+
+            <span class="number">
+                ${number}
+            </span>
+
+            <span class="symbol">
+                ${el.symbol}
+            </span>
+
+            <span class="name">
+                ${el.name}
+            </span>
+
+        </div>
+
+    `;
+
+}
+
+
+/* =====================================================
+   ساخت جدول اصلی
+===================================================== */
+
+function buildMainTable(){
+
+    let html="";
+
+    for(let row=1;row<=7;row++){
+
+        for(let col=1;col<=18;col++){
+
+            let number=null;
+
+            for(const n in positions){
+
+                const position=
+                    positions[n];
+
+                if(
+                    position[0]===row &&
+                    position[1]===col
+                ){
+
+                    number=n;
+
+                    break;
+
+                }
+
+            }
+
+
+            if(number){
+
+                html+=
+                    createElement(
+                        Number(number)
+                    );
+
+            }else{
+
+                html+=
+                    `<div class="element empty"></div>`;
+
+            }
+
+        }
+
+    }
+
+    tableContainer.innerHTML=html;
+
+}
+
+
+/* =====================================================
+   ساخت F BLOCK
+===================================================== */
+
+function buildFBlock(container,numbers){
+
+    let html="";
+
+    numbers.forEach(number=>{
+
+        html+=createElement(number);
+
+    });
+
+    container.innerHTML=html;
+
+}
+
+
+/* =====================================================
+   نمایش جزئیات
+===================================================== */
+
+function showDetail(number){
+
+    const el=data[number];
+
+    if(!el) return;
+
+
+    detailSymbol.textContent=
+        el.symbol;
+
+
+    detailSymbol.className=
+        `detail-symbol ${el.category}`;
+
+
+    detailName.textContent=
+        el.name;
+
+
+    detailEnName.textContent=
+        el.en;
+
+
+    detailNumber.textContent=
+        `شماره اتمی ${el.number}`;
+
+
+    detailGrid.innerHTML=`
+
+        <div class="detail-item">
+
+            <span class="label">
+                نماد
+            </span>
+
+            <span class="value">
+                ${el.symbol}
+            </span>
+
+        </div>
+
+
+        <div class="detail-item">
+
+            <span class="label">
+                عدد اتمی
+            </span>
+
+            <span class="value">
+                ${el.number}
+            </span>
+
+        </div>
+
+
+        <div class="detail-item">
+
+            <span class="label">
+                جرم اتمی
+            </span>
+
+            <span class="value">
+                ${el.mass}
+            </span>
+
+        </div>
+
+
+        <div class="detail-item">
+
+            <span class="label">
+                دسته
+            </span>
+
+            <span class="value">
+                ${categoryNames[el.category]}
+            </span>
+
+        </div>
+
+
+        <div class="detail-item">
+
+            <span class="label">
+                حالت ماده
+            </span>
+
+            <span class="value">
+                ${el.state}
+            </span>
+
+        </div>
+
+
+        <div class="detail-item">
+
+            <span class="label">
+                نام انگلیسی
+            </span>
+
+            <span class="value">
+                ${el.en}
+            </span>
+
+        </div>
+
+    `;
+
+
+    detailPanel.classList.add(
+        "show"
+    );
+
+
+    setTimeout(()=>{
+
+        detailPanel.scrollIntoView({
+
+            behavior:"smooth",
+
+            block:"nearest"
+
+        });
+
+    },50);
+
+
+    showToast(
+        `🔬 ${el.name} (${el.symbol})`
+    );
+
+
+    if(navigator.vibrate){
+
+        navigator.vibrate(20);
+
+    }
+
+}
+
+
+/* =====================================================
+   TOAST
+===================================================== */
+
+function showToast(message){
+
+    toast.textContent=message;
+
+    toast.classList.add("show");
+
+    clearTimeout(toastTimer);
+
+    toastTimer=setTimeout(()=>{
+
+        toast.classList.remove(
+            "show"
+        );
+
+    },2000);
+
+}
+
+
+/* =====================================================
+   کلیک روی عناصر
+===================================================== */
+
+document.addEventListener(
+    "click",
+    function(event){
+
+        const element=
+            event.target.closest(
+                ".element"
+            );
+
+
+        if(
+            !element ||
+            element.classList.contains(
+                "empty"
+            )
+        ){
+
+            return;
+
+        }
+
+
+        const number=
+            Number(
+                element.dataset.number
+            );
+
+
+        showDetail(number);
+
+    }
+);
+
+
+/* =====================================================
+   بستن پنل
+===================================================== */
+
+closeDetail.addEventListener(
+    "click",
+    function(){
+
+        detailPanel.classList.remove(
+            "show"
+        );
+
+    }
+);
+
+
+/* =====================================================
+   اجرا
+===================================================== */
+
+buildMainTable();
+
+buildFBlock(
+    lanthanidesBox,
+    lanthanides
+);
+
+buildFBlock(
+    actinidesBox,
+    actinides
+);
+
+
+setTimeout(()=>{
+
+    showToast(
+        "🔬 جدول تناوبی آماده است"
+    );
+
+},300);
+
+
+
+
+
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

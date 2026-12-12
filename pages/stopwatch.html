@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/stopwatch.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>کرنومتر <small>| حرفه‌ای</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="stopwatch-display">
+      <div class="time" id="stopwatchDisplay">
+        00:00:00<span class="milliseconds">.00</span>
+      </div>
+      <div class="label">زمان سپری شده</div>
+      <div class="status-text" id="statusText">⏸️ آماده</div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-start" id="startBtn">▶ شروع</button>
+      <button class="btn-pause" id="pauseBtn">⏸ توقف</button>
+      <button class="btn-lap" id="lapBtn">🏁 ثبت دور</button>
+      <button class="btn-reset" id="resetBtn">↺ تنظیم مجدد</button>
+    </div>
+
+    <div class="laps-box" id="lapsBox">
+      <div class="laps-title">
+        <span>🏁 دورها</span>
+        <span id="lapCount">۰ دور</span>
+      </div>
+      <div id="lapsList">
+        <div class="laps-empty">هیچ دوری ثبت نشده است</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== عناصر DOM =====
+    const stopwatchDisplay = document.getElementById('stopwatchDisplay');
+    const statusText = document.getElementById('statusText');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const lapBtn = document.getElementById('lapBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const lapsList = document.getElementById('lapsList');
+    const lapCount = document.getElementById('lapCount');
+    const toast = document.getElementById('toast');
+
+    // ===== متغیرها =====
+    let startTime = 0;
+    let elapsedTime = 0;
+    let timerInterval = null;
+    let isRunning = false;
+    let isPaused = false;
+    let laps = [];
+    let lapStartTime = 0;
+    let lastLapTime = 0;
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    // ===== فرمت زمان =====
+    function formatTime(ms) {
+      const totalSeconds = Math.floor(ms / 1000);
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      const milliseconds = Math.floor((ms % 1000) / 10);
+      return {
+        hours: String(hours).padStart(2, '0'),
+        minutes: String(minutes).padStart(2, '0'),
+        seconds: String(seconds).padStart(2, '0'),
+        milliseconds: String(milliseconds).padStart(2, '0')
+      };
+    }
+
+    function formatDisplay(ms) {
+      const t = formatTime(ms);
+      return `${t.hours}:${t.minutes}:${t.seconds}.${t.milliseconds}`;
+    }
+
+    // ===== بروزرسانی نمایش =====
+    function updateDisplay() {
+      const display = formatDisplay(elapsedTime);
+      const parts = display.split('.');
+      stopwatchDisplay.innerHTML = `${parts[0]}<span class="milliseconds">.${parts[1] || '00'}</span>`;
+    }
+
+    // ===== شروع کرنومتر =====
+    function startStopwatch() {
+      if (isRunning && !isPaused) return;
+      
+      if (isPaused) {
+        isPaused = false;
+        isRunning = true;
+        startTime = Date.now() - elapsedTime;
+        startBtn.textContent = '⏹ متوقف';
+        startBtn.classList.add('running');
+        statusText.textContent = '▶ در حال اجرا...';
+        showToast('▶ ادامه داده شد');
+        timerInterval = setInterval(tick, 10);
+        return;
+      }
+      
+      // شروع جدید
+      if (elapsedTime > 0 && !isPaused) {
+        // اگر زمان وجود دارد و متوقف نیست، ریست می‌کنیم
+        resetStopwatch();
+        return;
+      }
+      
+      elapsedTime = 0;
+      startTime = Date.now();
+      isRunning = true;
+      isPaused = false;
+      lapStartTime = startTime;
+      lastLapTime = 0;
+      startBtn.textContent = '⏹ متوقف';
+      startBtn.classList.add('running');
+      statusText.textContent = '▶ در حال اجرا...';
+      showToast('▶ کرنومتر شروع شد');
+      
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(tick, 10);
+    }
+
+    // ===== تیک کرنومتر =====
+    function tick() {
+      elapsedTime = Date.now() - startTime;
+      updateDisplay();
+    }
+
+    // ===== توقف موقت =====
+    function pauseStopwatch() {
+      if (!isRunning || isPaused) return;
+      isPaused = true;
+      isRunning = true;
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      startBtn.textContent = '▶ ادامه';
+      startBtn.classList.remove('running');
+      statusText.textContent = '⏸ متوقف شده';
+      showToast('⏸ کرنومتر متوقف شد');
+    }
+
+    // ===== ثبت دور =====
+    function addLap() {
+      if (!isRunning || isPaused) {
+        showToast('⚠️ لطفاً کرنومتر را شروع کنید');
+        return;
+      }
+      
+      const currentTime = elapsedTime;
+      const lapTime = currentTime - lastLapTime;
+      lastLapTime = currentTime;
+      
+      const lapNumber = laps.length + 1;
+      laps.push({
+        number: lapNumber,
+        time: currentTime,
+        lapTime: lapTime
+      });
+      
+      renderLaps();
+      showToast(`🏁 دور ${lapNumber} ثبت شد`);
+      if (navigator.vibrate) navigator.vibrate(30);
+    }
+
+    // ===== تنظیم مجدد =====
+    function resetStopwatch() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      isRunning = false;
+      isPaused = false;
+      elapsedTime = 0;
+      laps = [];
+      lastLapTime = 0;
+      startBtn.textContent = '▶ شروع';
+      startBtn.classList.remove('running');
+      statusText.textContent = '⏸️ آماده';
+      updateDisplay();
+      renderLaps();
+      showToast('↺ تنظیم مجدد شد');
+    }
+
+    // ===== رندر لاپ‌ها =====
+    function renderLaps() {
+      if (laps.length === 0) {
+        lapsList.innerHTML = '<div class="laps-empty">هیچ دوری ثبت نشده است</div>';
+        lapCount.textContent = '۰ دور';
+        return;
+      }
+      
+      lapCount.textContent = `${laps.length} دور`;
+      let html = '';
+      
+      // نمایش از آخر به اول
+      const reversed = [...laps].reverse();
+      reversed.forEach((lap, index) => {
+        const actualIndex = laps.length - index;
+        const timeDisplay = formatDisplay(lap.lapTime);
+        const totalDisplay = formatDisplay(lap.time);
+        
+        let diffText = '';
+        if (actualIndex > 1) {
+          const prevLap = laps[actualIndex - 2];
+          const diff = lap.lapTime - prevLap.lapTime;
+          const diffStr = diff >= 0 ? `+${formatDisplay(diff)}` : formatDisplay(Math.abs(diff));
+          const sign = diff >= 0 ? '🔺' : '🔻';
+          diffText = `${sign} ${diffStr}`;
+        }
+        
+        html += `
+          <div class="lap-item">
+            <span class="lap-number">دور ${actualIndex}</span>
+            <span class="lap-time">${timeDisplay}</span>
+            <span class="lap-diff">${diffText}</span>
+          </div>
+        `;
+      });
+      
+      lapsList.innerHTML = html;
+    }
+
+    // ===== رویدادها =====
+    startBtn.addEventListener('click', startStopwatch);
+    pauseBtn.addEventListener('click', pauseStopwatch);
+    lapBtn.addEventListener('click', addLap);
+    resetBtn.addEventListener('click', resetStopwatch);
+
+    // ===== میانبر صفحه کلید =====
+    document.addEventListener('keydown', function(e) {
+      if (e.key === ' ' || e.key === 'Space') {
+        e.preventDefault();
+        if (isRunning && !isPaused) {
+          pauseStopwatch();
+        } else if (isPaused || !isRunning) {
+          startStopwatch();
+        }
+      }
+      if (e.key === 'l' || e.key === 'L') {
+        e.preventDefault();
+        addLap();
+      }
+      if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        resetStopwatch();
+      }
+    });
+
+    // ===== مقداردهی اولیه =====
+    updateDisplay();
+    renderLaps();
+    showToast('⏱️ کرنومتر آماده است');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/hearing_test.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>تست شنوایی <small>| فرکانس</small></h1>
+  </div>
+
+  <div class="content">
+    <!-- هشدار ولوم -->
+    <div class="volume-warning show" id="volumeWarning">
+      <span class="icon">🔊</span>
+      <div class="title">تنظیم صدا</div>
+      <div class="desc">
+        لطفاً قبل از شروع تست، صدای دستگاه خود را تا <strong>نصف (۵۰%)</strong> تنظیم کنید.<br>
+        این کار به شما کمک می‌کند تا نتایج دقیق‌تری دریافت کنید.
+      </div>
+      <button id="volumeConfirmBtn">✅ ولوم تنظیم شد، شروع کن!</button>
+    </div>
+
+    <div class="info-card">
+      <div class="title">🎵 فرکانس فعلی</div>
+      <div class="value" id="freqDisplay">1000</div>
+      <div class="sub">هرتز (Hz)</div>
+    </div>
+
+    <div class="info-card" style="margin-top:0;">
+      <div class="title">📊 وضعیت</div>
+      <div class="value" id="statusDisplay" style="font-size:1.2rem; color:#4a6a7a;">⏸ آماده</div>
+      <div class="sub">تعداد تست‌ها: <span id="testCount">۰</span></div>
+    </div>
+
+    <div class="freq-slider">
+      <input type="range" id="freqSlider" min="20" max="20000" value="1000" step="1">
+      <div class="freq-labels">
+        <span>۲۰ هرتز</span>
+        <span>۲۰۰۰۰ هرتز</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-play" id="playBtn">▶ پخش</button>
+      <button class="btn-next" id="nextBtn">▶▶ بعدی</button>
+      <button class="btn-result" id="resultBtn">📊 نتیجه</button>
+      <button class="btn-reset" id="resetBtn">↺ تنظیم مجدد</button>
+    </div>
+
+    <div class="result-card" id="resultCard">
+      <div class="r-title">📊 نتایج تست شنوایی</div>
+      <div id="resultList"></div>
+      <div style="margin-top:8px; text-align:center; font-size:0.8rem; color:#4a6a7a;" id="resultSummary"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== عناصر DOM =====
+    const freqDisplay = document.getElementById('freqDisplay');
+    const freqSlider = document.getElementById('freqSlider');
+    const statusDisplay = document.getElementById('statusDisplay');
+    const testCount = document.getElementById('testCount');
+    const playBtn = document.getElementById('playBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const resultBtn = document.getElementById('resultBtn');
+    const resultCard = document.getElementById('resultCard');
+    const resultList = document.getElementById('resultList');
+    const resultSummary = document.getElementById('resultSummary');
+    const volumeWarning = document.getElementById('volumeWarning');
+    const volumeConfirmBtn = document.getElementById('volumeConfirmBtn');
+    const toast = document.getElementById('toast');
+
+    let audioContext = null;
+    let oscillator = null;
+    let harmonicOsc = null;
+    let gainNode = null;
+    let isPlaying = false;
+    let testResults = [];
+    let currentFreq = 1000;
+    let toastTimer = null;
+    let isVolumeConfirmed = false;
+
+    // ===== فرکانس‌های پیشنهادی برای تست =====
+    const testFrequencies = [125, 250, 500, 1000, 2000, 4000, 6000, 8000, 10000, 12000, 14000, 16000, 18000, 20000];
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    // ===== تنظیم ولوم (تلاش برای کاهش خودکار) =====
+    function tryAutoSetVolume() {
+      try {
+        // ایجاد یک AudioContext برای تنظیم ولوم
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const gain = ctx.createGain();
+        gain.gain.value = 0.3; // حدود 30% ولوم
+        gain.connect(ctx.destination);
+        
+        // پخش یک صدای کوتاه برای تنظیم
+        const osc = ctx.createOscillator();
+        osc.frequency.value = 440;
+        osc.type = 'sine';
+        osc.connect(gain);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.1);
+        
+        setTimeout(() => {
+          ctx.close();
+        }, 200);
+        
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // ===== تایید ولوم =====
+    function confirmVolume() {
+      isVolumeConfirmed = true;
+      volumeWarning.classList.remove('show');
+      
+      // تلاش برای تنظیم خودکار ولوم
+      const autoSet = tryAutoSetVolume();
+      if (autoSet) {
+        showToast('🔊 ولوم به صورت خودکار تنظیم شد');
+      } else {
+        showToast('🔊 لطفاً ولوم را تا نصف تنظیم کنید');
+      }
+      
+      showToast('🎵 تست شنوایی شروع شد!');
+      if (navigator.vibrate) navigator.vibrate(20);
+    }
+
+    function toneGain(frequency) {
+      if (frequency <= 125) return 0.8;
+      if (frequency <= 250) return 0.55;
+      if (frequency <= 500) return 0.32;
+      if (frequency >= 14000) return 0.22;
+      return 0.16;
+    }
+
+    function stopNode(node) {
+      if (!node) return;
+      try { node.stop(); } catch (e) {}
+      try { node.disconnect(); } catch (e) {}
+    }
+
+    // ===== تولید صدا =====
+    function playTone(frequency) {
+      try {
+        if (!audioContext) {
+          audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        if (audioContext.state === 'suspended') {
+          audioContext.resume();
+        }
+
+        stopNode(oscillator);
+        stopNode(harmonicOsc);
+        oscillator = null;
+        harmonicOsc = null;
+        if (gainNode) {
+          try { gainNode.disconnect(); } catch (e) {}
+          gainNode = null;
+        }
+
+        const now = audioContext.currentTime;
+        const duration = 2.6;
+        const vol = toneGain(frequency);
+
+        gainNode = audioContext.createGain();
+        gainNode.gain.setValueAtTime(0.0001, now);
+        gainNode.gain.exponentialRampToValueAtTime(vol, now + 0.04);
+        gainNode.gain.setValueAtTime(vol, now + duration - 0.25);
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        gainNode.connect(audioContext.destination);
+
+        oscillator = audioContext.createOscillator();
+        oscillator.type = frequency <= 250 ? 'triangle' : 'sine';
+        oscillator.frequency.setValueAtTime(frequency, now);
+        oscillator.connect(gainNode);
+        oscillator.start(now);
+        oscillator.stop(now + duration);
+
+        // بلندگوهای موبایل باس ضعیف دارند؛ یک هارمونیک ملایم فقط برای فرکانس خیلی پایین
+        if (frequency <= 160) {
+          harmonicOsc = audioContext.createOscillator();
+          harmonicOsc.type = 'sine';
+          harmonicOsc.frequency.setValueAtTime(frequency * 2, now);
+          const harmGain = audioContext.createGain();
+          harmGain.gain.value = vol * 0.28;
+          harmonicOsc.connect(harmGain);
+          harmGain.connect(gainNode);
+          harmonicOsc.start(now);
+          harmonicOsc.stop(now + duration);
+        }
+
+        isPlaying = true;
+        playBtn.textContent = '⏹ توقف';
+        playBtn.classList.add('running');
+        statusDisplay.textContent = '🔊 در حال پخش... ' + frequency + ' هرتز';
+        statusDisplay.style.color = '#2ecc71';
+
+        setTimeout(() => {
+          if (isPlaying) {
+            stopTone();
+          }
+        }, duration * 1000);
+
+      } catch (e) {
+        showToast('❌ خطا در تولید صدا: ' + e.message);
+      }
+    }
+
+    function stopTone() {
+      stopNode(oscillator);
+      stopNode(harmonicOsc);
+      oscillator = null;
+      harmonicOsc = null;
+      if (gainNode) {
+        try { gainNode.disconnect(); } catch (e) {}
+        gainNode = null;
+      }
+      isPlaying = false;
+      playBtn.textContent = '▶ پخش';
+      playBtn.classList.remove('running');
+      statusDisplay.textContent = '⏸ متوقف';
+      statusDisplay.style.color = 'var(--muted)';
+    }
+
+    // ===== ثبت نتیجه =====
+    function recordResult(heard) {
+      const freq = currentFreq;
+      const existing = testResults.find(r => r.freq === freq);
+      if (existing) {
+        existing.heard = heard;
+      } else {
+        testResults.push({ freq, heard });
+      }
+      testResults.sort((a, b) => a.freq - b.freq);
+      testCount.textContent = testResults.length;
+      updateStatus();
+    }
+
+    function updateStatus() {
+      const total = testResults.length;
+      const heard = testResults.filter(r => r.heard).length;
+      statusDisplay.textContent = total > 0 ? `✅ ${heard}/${total} شنیده شد` : '⏸ آماده';
+      statusDisplay.style.color = total > 0 ? 'var(--primary)' : 'var(--muted)';
+    }
+
+    // ===== نمایش نتایج =====
+    function showResults() {
+      if (testResults.length === 0) {
+        showToast('⚠️ هنوز تستی انجام نشده است');
+        return;
+      }
+      
+      let html = '';
+      let heardCount = 0;
+      const sorted = [...testResults].sort((a, b) => a.freq - b.freq);
+      
+      sorted.forEach(r => {
+        const status = r.heard ? '✅ شنیده شد' : '❌ شنیده نشد';
+        const cls = r.heard ? 'heard' : 'unheard';
+        if (r.heard) heardCount++;
+        html += `
+          <div class="result-item">
+            <span class="r-label">${r.freq} هرتز</span>
+            <span class="r-value ${cls}">${status}</span>
+          </div>
+        `;
+      });
+      
+      resultList.innerHTML = html;
+      
+      const total = sorted.length;
+      const percent = Math.round((heardCount / total) * 100);
+      let assessment = '';
+      if (percent >= 80) assessment = '✅ شنوایی شما در محدوده نرمال است';
+      else if (percent >= 50) assessment = '⚠️ ممکن است کاهش شنوایی خفیف داشته باشید';
+      else if (percent >= 30) assessment = '⚠️ کاهش شنوایی متوسط - توصیه می‌شود به پزشک مراجعه کنید';
+      else assessment = '❌ کاهش شنوایی قابل توجه - حتماً به پزشک مراجعه کنید';
+      
+      const heardFreqs = sorted.filter(r => r.heard).map(r => r.freq);
+      let rangeText = '';
+      if (heardFreqs.length > 0) {
+        const min = Math.min(...heardFreqs);
+        const max = Math.max(...heardFreqs);
+        rangeText = `محدوده شنوایی: ${min} تا ${max} هرتز`;
+      } else {
+        rangeText = 'هیچ فرکانسی شنیده نشد!';
+      }
+      
+      resultSummary.innerHTML = `
+        <div style="font-weight:600; font-size:0.9rem; margin-bottom:4px;">${assessment}</div>
+        <div style="font-size:0.8rem; color:#4a6a7a;">${rangeText}</div>
+        <div style="font-size:0.8rem; color:#4a6a7a;">${heardCount} از ${total} فرکانس شنیده شد (${percent}%)</div>
+      `;
+      
+      resultCard.classList.add('show');
+      resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      showToast('📊 نتایج نمایش داده شد');
+    }
+
+    // ===== تنظیم مجدد =====
+    function resetTest() {
+      if (isPlaying) stopTone();
+      testResults = [];
+      testCount.textContent = '۰';
+      resultCard.classList.remove('show');
+      updateStatus();
+      showToast('↺ تست تنظیم مجدد شد');
+      if (navigator.vibrate) navigator.vibrate(20);
+    }
+
+    // ===== فرکانس بعدی =====
+    function nextFrequency() {
+      if (!isVolumeConfirmed) {
+        showToast('⚠️ لطفاً ابتدا ولوم را تنظیم کنید');
+        volumeWarning.classList.add('show');
+        return;
+      }
+      
+      if (isPlaying) stopTone();
+      
+      let nextFreq = null;
+      const testedFreqs = testResults.map(r => r.freq);
+      for (const f of testFrequencies) {
+        if (!testedFreqs.includes(f) && f >= 125) {
+          nextFreq = f;
+          break;
+        }
+      }
+      
+      if (nextFreq === null) {
+        showToast('✅ همه فرکانس‌ها تست شده‌اند!');
+        showResults();
+        return;
+      }
+      
+      currentFreq = nextFreq;
+      freqSlider.value = currentFreq;
+      freqDisplay.textContent = currentFreq;
+      showToast(`🎵 فرکانس ${currentFreq} هرتز`);
+      
+      statusDisplay.textContent = '🎯 گوش کنید و بگویید آیا می‌شنوید؟';
+      statusDisplay.style.color = '#f1c40f';
+    }
+
+    // ===== رویدادها =====
+    volumeConfirmBtn.addEventListener('click', confirmVolume);
+
+    playBtn.addEventListener('click', function() {
+      if (!isVolumeConfirmed) {
+        showToast('⚠️ لطفاً ابتدا ولوم را تنظیم کنید');
+        volumeWarning.classList.add('show');
+        return;
+      }
+      
+      if (isPlaying) {
+        stopTone();
+        recordResult(false);
+        showToast('❌ شنیده نشد');
+      } else {
+        const existing = testResults.find(r => r.freq === currentFreq);
+        if (existing) {
+          showToast('⚠️ این فرکانس قبلاً تست شده است');
+          return;
+        }
+        playTone(currentFreq);
+        setTimeout(() => {
+          if (!isPlaying) {
+            appConfirm('آیا صدای ' + currentFreq + ' هرتز را شنیدید؟', 'تست شنوایی').then(function(heard){
+              if (heard) {
+                recordResult(true);
+                showToast('✅ شنیده شد');
+              } else {
+                recordResult(false);
+                showToast('❌ شنیده نشد');
+              }
+            });
+          }
+        }, 2600);
+      }
+    });
+
+    nextBtn.addEventListener('click', nextFrequency);
+    resultBtn.addEventListener('click', showResults);
+    resetBtn.addEventListener('click', resetTest);
+
+    freqSlider.addEventListener('input', function() {
+      if (isPlaying) stopTone();
+      currentFreq = parseInt(this.value);
+      freqDisplay.textContent = currentFreq;
+      
+      const existing = testResults.find(r => r.freq === currentFreq);
+      if (existing) {
+        statusDisplay.textContent = existing.heard ? '✅ قبلاً شنیده شده' : '❌ قبلاً شنیده نشده';
+        statusDisplay.style.color = existing.heard ? '#2ecc71' : '#e74c3c';
+      } else {
+        statusDisplay.textContent = '🎯 تست نشده';
+        statusDisplay.style.color = '#f1c40f';
+      }
+    });
+
+    // ===== میانبر صفحه کلید =====
+    document.addEventListener('keydown', function(e) {
+      if (e.key === ' ' || e.key === 'Space') {
+        e.preventDefault();
+        playBtn.click();
+      }
+      if (e.key === 'ArrowRight' || e.key === 'Right') {
+        e.preventDefault();
+        nextBtn.click();
+      }
+      if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        resetBtn.click();
+      }
+    });
+
+    // ===== مقداردهی اولیه =====
+    currentFreq = 1000;
+    freqSlider.value = 1000;
+    freqDisplay.textContent = 1000;
+    updateStatus();
+    showToast('🔊 لطفاً ولوم دستگاه را تا نصف تنظیم کنید');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

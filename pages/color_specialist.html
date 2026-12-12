@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/color_specialist.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>رنگ‌شناس <small>| تشخیص رنگ</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="camera-container" id="cameraContainer">
+      <video id="video" autoplay playsinline></video>
+      <div class="crosshair"></div>
+      <div class="color-preview" id="colorPreview" style="background:#ffffff;"></div>
+      <div class="color-name" id="colorName">در انتظار...</div>
+      <div class="color-hex" id="colorHex">#FFFFFF</div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-flash" id="flashBtn">💡 چراغ</button>
+      <button class="btn-capture" id="captureBtn">🎯 تشخیص رنگ</button>
+    </div>
+
+    <div class="color-info" id="colorInfo">
+      <div class="row">
+        <span class="label">نام فارسی</span>
+        <span class="value" id="infoName">—</span>
+      </div>
+      <div class="row">
+        <span class="label">کد HEX</span>
+        <span class="value" id="infoHex">—</span>
+      </div>
+      <div class="row">
+        <span class="label">RGB</span>
+        <span class="value" id="infoRgb">—</span>
+      </div>
+      <div class="row">
+        <span class="label">CMYK</span>
+        <span class="value" id="infoCmyk">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== دیتابیس رنگ‌ها (بیش از ۱۰۰ رنگ معروف) =====
+ const colors = [
+  { name: 'سفید', hex: '#FFFFFF', r: 255, g: 255, b: 255 },
+  { name: 'مشکی', hex: '#000000', r: 0, g: 0, b: 0 },
+  { name: 'قرمز', hex: '#FF0000', r: 255, g: 0, b: 0 },
+  { name: 'سبز', hex: '#00FF00', r: 0, g: 255, b: 0 },
+  { name: 'آبی', hex: '#0000FF', r: 0, g: 0, b: 255 },
+  { name: 'زرد', hex: '#FFFF00', r: 255, g: 255, b: 0 },
+  { name: 'نارنجی', hex: '#FFA500', r: 255, g: 165, b: 0 },
+  { name: 'صورتی', hex: '#FFC0CB', r: 255, g: 192, b: 203 },
+  { name: 'بنفش', hex: '#800080', r: 128, g: 0, b: 128 },
+  { name: 'قهوه‌ای', hex: '#A52A2A', r: 165, g: 42, b: 42 },
+  { name: 'خاکستری', hex: '#808080', r: 128, g: 128, b: 128 },
+  { name: 'نقره‌ای', hex: '#C0C0C0', r: 192, g: 192, b: 192 },
+  { name: 'طلایی', hex: '#FFD700', r: 255, g: 215, b: 0 },
+  { name: 'سبز زیتونی', hex: '#808000', r: 128, g: 128, b: 0 },
+  { name: 'سبز دریایی', hex: '#2E8B57', r: 46, g: 139, b: 87 },
+  { name: 'فیروزه‌ای', hex: '#40E0D0', r: 64, g: 224, b: 208 },
+  { name: 'نیلی', hex: '#000080', r: 0, g: 0, b: 128 },
+  { name: 'ارغوانی', hex: '#4B0082', r: 75, g: 0, b: 130 },
+  { name: 'مسی', hex: '#B87333', r: 184, g: 115, b: 51 },
+  { name: 'کرم', hex: '#FFFDD0', r: 255, g: 253, b: 208 },
+
+  { name: 'سبز روشن', hex: '#90EE90', r: 144, g: 238, b: 144 },
+  { name: 'آبی روشن', hex: '#ADD8E6', r: 173, g: 216, b: 230 },
+  { name: 'صورتی روشن', hex: '#FFB6C1', r: 255, g: 182, b: 193 },
+  { name: 'بنفش روشن', hex: '#E6E6FA', r: 230, g: 230, b: 250 },
+  { name: 'نارنجی روشن', hex: '#FFDAB9', r: 255, g: 218, b: 185 },
+  { name: 'آبی تیره', hex: '#1A237E', r: 26, g: 35, b: 126 },
+  { name: 'سبز تیره', hex: '#1B5E20', r: 27, g: 94, b: 32 },
+  { name: 'قرمز تیره', hex: '#B71C1C', r: 183, g: 28, b: 28 },
+  { name: 'بنفش تیره', hex: '#4A148C', r: 74, g: 20, b: 140 },
+  { name: 'جگری', hex: '#6D4C41', r: 109, g: 76, b: 65 },
+  { name: 'زیتونی', hex: '#556B2F', r: 85, g: 107, b: 47 },
+  { name: 'سورمه‌ای', hex: '#293B5F', r: 41, g: 59, b: 95 },
+  { name: 'مرجانی', hex: '#FF7F50', r: 255, g: 127, b: 80 },
+  { name: 'لاجوردی', hex: '#2E86C1', r: 46, g: 134, b: 193 },
+  { name: 'یاقوتی', hex: '#E0115F', r: 224, g: 17, b: 95 },
+  { name: 'زمردی', hex: '#50C878', r: 80, g: 200, b: 120 },
+  { name: 'یاسی', hex: '#C9A0DC', r: 201, g: 160, b: 220 },
+  { name: 'آلبالویی', hex: '#DC143C', r: 220, g: 20, b: 60 },
+  { name: 'کبود', hex: '#2C3E50', r: 44, g: 62, b: 80 },
+  { name: 'عنابی', hex: '#800000', r: 128, g: 0, b: 0 },
+
+  { name: 'ارکیده', hex: '#DA70D6', r: 218, g: 112, b: 214 },
+  { name: 'آبی آسمانی', hex: '#87CEEB', r: 135, g: 206, b: 235 },
+  { name: 'سبز چمنی', hex: '#7CFC00', r: 124, g: 252, b: 0 },
+  { name: 'طلایی تیره', hex: '#B8860B', r: 184, g: 134, b: 11 },
+  { name: 'خردلی', hex: '#E1AD01', r: 225, g: 173, b: 1 },
+  { name: 'روشنایی', hex: '#F5F5DC', r: 245, g: 245, b: 220 },
+  { name: 'مرواریدی', hex: '#EAE0C8', r: 234, g: 224, b: 200 },
+  { name: 'صورتی گرم', hex: '#FF69B4', r: 255, g: 105, b: 180 },
+  { name: 'آبی نفتی', hex: '#1F3A5F', r: 31, g: 58, b: 95 },
+  { name: 'سبز شیشه‌ای', hex: '#008080', r: 0, g: 128, b: 128 },
+  { name: 'فیروزه‌ای تیره', hex: '#008B8B', r: 0, g: 139, b: 139 },
+  { name: 'رز', hex: '#FF007F', r: 255, g: 0, b: 127 },
+  { name: 'نارنجی سوخته', hex: '#CC5500', r: 204, g: 85, b: 0 },
+  { name: 'زعفرانی', hex: '#F4C430', r: 244, g: 196, b: 48 },
+  { name: 'نی', hex: '#D4BF8D', r: 212, g: 191, b: 141 },
+  { name: 'خاکی', hex: '#C3B091', r: 195, g: 176, b: 145 },
+  { name: 'ماهون', hex: '#C04000', r: 192, g: 64, b: 0 },
+  { name: 'شرابی', hex: '#722F37', r: 114, g: 47, b: 55 },
+  { name: 'لیمویی', hex: '#FFF700', r: 255, g: 247, b: 0 },
+  { name: 'آبی فلزی', hex: '#00468C', r: 0, g: 70, b: 140 },
+
+  { name: 'سبز کوهی', hex: '#2E7D32', r: 46, g: 125, b: 50 },
+  { name: 'نارنجی آتشین', hex: '#FF4500', r: 255, g: 69, b: 0 },
+  { name: 'بنفش سلطنتی', hex: '#7851A9', r: 120, g: 81, b: 169 },
+  { name: 'صورتی شیری', hex: '#FFE4E1', r: 255, g: 228, b: 225 },
+  { name: 'آبی مهتابی', hex: '#0C2340', r: 12, g: 35, b: 64 },
+  { name: 'سبز جنگلی', hex: '#228B22', r: 34, g: 139, b: 34 },
+  { name: 'مات', hex: '#D3D3D3', r: 211, g: 211, b: 211 },
+  { name: 'کریستالی', hex: '#B9D3E8', r: 185, g: 211, b: 232 },
+  { name: 'یخی', hex: '#E0F0FF', r: 224, g: 240, b: 255 },
+  { name: 'سرمه‌ای', hex: '#34495E', r: 52, g: 73, b: 94 },
+  { name: 'مغز پسته‌ای', hex: '#A8D08D', r: 168, g: 208, b: 141 },
+  { name: 'هلویی', hex: '#FFDAB9', r: 255, g: 218, b: 185 },
+  { name: 'گلی', hex: '#F8BBD0', r: 248, g: 187, b: 208 },
+  { name: 'انار', hex: '#B22222', r: 178, g: 34, b: 34 },
+  { name: 'آلبالو', hex: '#8B0000', r: 139, g: 0, b: 0 },
+  { name: 'سبز پسته‌ای', hex: '#B7C9A2', r: 183, g: 201, b: 162 },
+  { name: 'آبی جین', hex: '#1565C0', r: 21, g: 101, b: 192 },
+  { name: 'نقره‌ای قدیمی', hex: '#A9A9A9', r: 169, g: 169, b: 169 },
+  { name: 'طوسی', hex: '#708090', r: 112, g: 128, b: 144 },
+  { name: 'سبز باتلاقی', hex: '#698B22', r: 105, g: 139, b: 34 },
+
+  { name: 'قرمز مهتابی', hex: '#C41E3A', r: 196, g: 30, b: 58 },
+  { name: 'زرد کمرنگ', hex: '#FDF5E6', r: 253, g: 245, b: 230 },
+  { name: 'صورتی بنفش', hex: '#C71585', r: 199, g: 21, b: 133 },
+  { name: 'آبی نیلی', hex: '#191970', r: 25, g: 25, b: 112 },
+  { name: 'سبز یشمی', hex: '#00A86B', r: 0, g: 168, b: 107 },
+  { name: 'نارنجی مرجانی', hex: '#FF6B6B', r: 255, g: 107, b: 107 },
+  { name: 'قرمز آتشی', hex: '#E25822', r: 226, g: 88, b: 34 },
+  { name: 'سبز لیمویی', hex: '#32CD32', r: 50, g: 205, b: 50 },
+  { name: 'آبی آسمانی تیره', hex: '#00BFFF', r: 0, g: 191, b: 255 },
+  { name: 'بنفش یاسی', hex: '#B39DDB', r: 179, g: 157, b: 219 },
+  { name: 'آبی پرنده', hex: '#2196F3', r: 33, g: 150, b: 243 },
+  { name: 'سبز زمردی', hex: '#14A085', r: 20, g: 160, b: 133 },
+  { name: 'قرمز رز', hex: '#E30B5C', r: 227, g: 11, b: 92 },
+  { name: 'زرد آفتابی', hex: '#FFD700', r: 255, g: 215, b: 0 },
+  { name: 'آبی کبالتی', hex: '#0047AB', r: 0, g: 71, b: 171 },
+  { name: 'سبز ماهی', hex: '#4CAF50', r: 76, g: 175, b: 80 },
+  { name: 'نارنجی هویجی', hex: '#ED9121', r: 237, g: 145, b: 33 },
+  { name: 'صورتی نئونی', hex: '#FF6EC7', r: 255, g: 110, b: 199 },
+  { name: 'آبی پاستلی', hex: '#AEC6CF', r: 174, g: 198, b: 207 },
+  { name: 'سبز پاستلی', hex: '#B5EAD7', r: 181, g: 234, b: 215 },
+
+  { name: 'صورتی پاستلی', hex: '#FFB7CE', r: 255, g: 183, b: 206 },
+  { name: 'زرد پاستلی', hex: '#FDFD96', r: 253, g: 253, b: 150 },
+  { name: 'بنفش پاستلی', hex: '#D5B9D5', r: 213, g: 185, b: 213 },
+  { name: 'نارنجی پاستلی', hex: '#FFDAB9', r: 255, g: 218, b: 185 },
+  { name: 'خاکستری پاستلی', hex: '#CFCFC4', r: 207, g: 207, b: 196 },
+  { name: 'آبی کارائیبی', hex: '#1CD5A8', r: 28, g: 213, b: 168 },
+  { name: 'صورتی فلامینگو', hex: '#FC8EAC', r: 252, g: 142, b: 172 },
+  { name: 'سبز کیوی', hex: '#8EE53F', r: 142, g: 229, b: 63 },
+  { name: 'آبی یخی', hex: '#89CFF0', r: 137, g: 207, b: 240 },
+  { name: 'بنفش ارکیده', hex: '#DA70D6', r: 218, g: 112, b: 214 },
+  { name: 'قرمز گیلاسی', hex: '#D2042D', r: 210, g: 4, b: 45 },
+  { name: 'نارنجی درخشان', hex: '#FFA500', r: 255, g: 165, b: 0 },
+  { name: 'زرد لیمویی', hex: '#FFF44F', r: 255, g: 244, b: 79 },
+  { name: 'آبی سلطنتی', hex: '#4169E1', r: 65, g: 105, b: 225 },
+  { name: 'سبز زیتونی تیره', hex: '#556B2F', r: 85, g: 107, b: 47 },
+  { name: 'نارنجی-قرمز', hex: '#FF4500', r: 255, g: 69, b: 0 },
+  { name: 'سبز وابسته', hex: '#2E8B57', r: 46, g: 139, b: 87 },
+  { name: 'آبی-بنفش', hex: '#8A2BE2', r: 138, g: 43, b: 226 },
+  { name: 'قرمز-بنفش', hex: '#C71585', r: 199, g: 21, b: 133 },
+  { name: 'قهوه‌ای روشن', hex: '#A0522D', r: 160, g: 82, b: 45 },
+
+  { name: 'قهوه‌ای تیره', hex: '#5D4037', r: 93, g: 64, b: 55 },
+  { name: 'ماسه‌ای', hex: '#F5DEB3', r: 245, g: 222, b: 179 },
+  { name: 'مخملی', hex: '#A4C639', r: 164, g: 198, b: 57 },
+  { name: 'نسیم', hex: '#87CEEB', r: 135, g: 206, b: 235 },
+  { name: 'آبی افغانی', hex: '#2C5F2D', r: 44, g: 95, b: 45 },
+  { name: 'زرد عسلی', hex: '#DFB749', r: 223, g: 183, b: 73 },
+  { name: 'سبز مرغوب', hex: '#008B8B', r: 0, g: 139, b: 139 },
+  { name: 'بنفش گیلاسی', hex: '#DDA0DD', r: 221, g: 160, b: 221 },
+  { name: 'نارنجی شکری', hex: '#FFA07A', r: 255, g: 160, b: 122 },
+  { name: 'آبی نیل', hex: '#1A237E', r: 26, g: 35, b: 126 },
+
+  // =========================
+  // رنگ‌های جدید - قرمز
+  // =========================
+
+  { name: 'قرمز روشن', hex: '#FF3333', r: 255, g: 51, b: 51 },
+  { name: 'قرمز مرجانی', hex: '#FF4040', r: 255, g: 64, b: 64 },
+  { name: 'قرمز گوجه‌ای', hex: '#FF6347', r: 255, g: 99, b: 71 },
+  { name: 'قرمز گرم', hex: '#FF5733', r: 255, g: 87, b: 51 },
+  { name: 'قرمز آجری', hex: '#B22222', r: 178, g: 34, b: 34 },
+  { name: 'قرمز زرشکی', hex: '#990000', r: 153, g: 0, b: 0 },
+  { name: 'قرمز تیره‌تر', hex: '#7F0000', r: 127, g: 0, b: 0 },
+  { name: 'قرمز شرابی', hex: '#9B111E', r: 155, g: 17, b: 30 },
+  { name: 'قرمز تمشکی', hex: '#E30B5D', r: 227, g: 11, b: 93 },
+  { name: 'قرمز هندوانه‌ای', hex: '#FC6C85', r: 252, g: 108, b: 133 },
+  { name: 'قرمز صورتی', hex: '#FF1493', r: 255, g: 20, b: 147 },
+  { name: 'قرمز نئونی', hex: '#FF073A', r: 255, g: 7, b: 58 },
+
+  // =========================
+  // رنگ‌های جدید - صورتی
+  // =========================
+
+  { name: 'صورتی کمرنگ', hex: '#FFD1DC', r: 255, g: 209, b: 220 },
+  { name: 'صورتی پودری', hex: '#F8C8DC', r: 248, g: 200, b: 220 },
+  { name: 'صورتی رز', hex: '#F88379', r: 248, g: 131, b: 121 },
+  { name: 'صورتی سالمونی', hex: '#FA8072', r: 250, g: 128, b: 114 },
+  { name: 'صورتی هندوانه‌ای', hex: '#FC6C85', r: 252, g: 108, b: 133 },
+  { name: 'صورتی آبنباتی', hex: '#FFB3DE', r: 255, g: 179, b: 222 },
+  { name: 'صورتی عروسکی', hex: '#FF91C8', r: 255, g: 145, b: 200 },
+  { name: 'صورتی تیره', hex: '#D81B60', r: 216, g: 27, b: 96 },
+  { name: 'صورتی آلبالویی', hex: '#D81B60', r: 216, g: 27, b: 96 },
+  { name: 'سرخابی', hex: '#FF00FF', r: 255, g: 0, b: 255 },
+
+  // =========================
+  // رنگ‌های جدید - نارنجی
+  // =========================
+
+  { name: 'نارنجی روشن', hex: '#FFB347', r: 255, g: 179, b: 71 },
+  { name: 'نارنجی طلایی', hex: '#FFAA00', r: 255, g: 170, b: 0 },
+  { name: 'نارنجی کدوحلوایی', hex: '#FF7518', r: 255, g: 117, b: 24 },
+  { name: 'نارنجی پرتقالی', hex: '#FF8000', r: 255, g: 128, b: 0 },
+  { name: 'نارنجی کهربایی', hex: '#FFBF00', r: 255, g: 191, b: 0 },
+  { name: 'نارنجی آجری', hex: '#CB6D51', r: 203, g: 109, b: 81 },
+  { name: 'نارنجی دارچینی', hex: '#D2691E', r: 210, g: 105, b: 30 },
+  { name: 'نارنجی مسی', hex: '#B87333', r: 184, g: 115, b: 51 },
+  { name: 'نارنجی هلویی', hex: '#FF9966', r: 255, g: 153, b: 102 },
+  { name: 'نارنجی کهربایی روشن', hex: '#FFC107', r: 255, g: 193, b: 7 },
+
+  // =========================
+  // رنگ‌های جدید - زرد
+  // =========================
+
+  { name: 'زرد روشن', hex: '#FFFF66', r: 255, g: 255, b: 102 },
+  { name: 'زرد کره‌ای', hex: '#FFF1A8', r: 255, g: 241, b: 168 },
+  { name: 'زرد موزی', hex: '#FFE135', r: 255, g: 225, b: 53 },
+  { name: 'زرد لیمویی روشن', hex: '#FFFACD', r: 255, g: 250, b: 205 },
+  { name: 'زرد ذرتی', hex: '#FFF8DC', r: 255, g: 248, b: 220 },
+  { name: 'زرد کهربایی', hex: '#FFBF00', r: 255, g: 191, b: 0 },
+  { name: 'زرد طلایی', hex: '#F9A602', r: 249, g: 166, b: 2 },
+  { name: 'زرد شامپاینی', hex: '#F7E7CE', r: 247, g: 231, b: 206 },
+  { name: 'زرد کاهی', hex: '#F4E7A1', r: 244, g: 231, b: 161 },
+  { name: 'زرد قناری', hex: '#FFEF00', r: 255, g: 239, b: 0 },
+
+  // =========================
+  // رنگ‌های جدید - سبز
+  // =========================
+
+  { name: 'سبز روشن‌تر', hex: '#66FF66', r: 102, g: 255, b: 102 },
+  { name: 'سبز نعنایی', hex: '#98FF98', r: 152, g: 255, b: 152 },
+  { name: 'سبز نعناعی', hex: '#3EB489', r: 62, g: 180, b: 137 },
+  { name: 'سبز جنگلی تیره', hex: '#006400', r: 0, g: 100, b: 0 },
+  { name: 'سبز کاجی', hex: '#01796F', r: 1, g: 121, b: 111 },
+  { name: 'سبز کاکتوسی', hex: '#568203', r: 86, g: 130, b: 3 },
+  { name: 'سبز چمنی روشن', hex: '#7FFF00', r: 127, g: 255, b: 0 },
+  { name: 'سبز سیبی', hex: '#8DB600', r: 141, g: 182, b: 0 },
+  { name: 'سبز آووکادویی', hex: '#568203', r: 86, g: 130, b: 3 },
+  { name: 'سبز خزه‌ای', hex: '#8A9A5B', r: 138, g: 154, b: 91 },
+  { name: 'سبز زمردی روشن', hex: '#2ECC71', r: 46, g: 204, b: 113 },
+  { name: 'سبز زمردی تیره', hex: '#006B3C', r: 0, g: 107, b: 60 },
+  { name: 'سبز نئونی', hex: '#39FF14', r: 57, g: 255, b: 20 },
+  { name: 'سبز دریایی روشن', hex: '#66CDAA', r: 102, g: 205, b: 170 },
+  { name: 'سبز آبی', hex: '#00A36C', r: 0, g: 163, b: 108 },
+
+  // =========================
+  // رنگ‌های جدید - فیروزه‌ای
+  // =========================
+
+  { name: 'فیروزه‌ای روشن', hex: '#7FFFD4', r: 127, g: 255, b: 212 },
+  { name: 'فیروزه‌ای آبی', hex: '#00CED1', r: 0, g: 206, b: 209 },
+  { name: 'فیروزه‌ای نئونی', hex: '#00FFFF', r: 0, g: 255, b: 255 },
+  { name: 'آبی سبز', hex: '#20B2AA', r: 32, g: 178, b: 170 },
+  { name: 'آبی دریایی', hex: '#006994', r: 0, g: 105, b: 148 },
+  { name: 'سبز آبی روشن', hex: '#48D1CC', r: 72, g: 209, b: 204 },
+  { name: 'فیروزه‌ای پاستلی', hex: '#AFEEEE', r: 175, g: 238, b: 238 },
+
+  // =========================
+  // رنگ‌های جدید - آبی
+  // =========================
+
+  { name: 'آبی روشن‌تر', hex: '#6699FF', r: 102, g: 153, b: 255 },
+  { name: 'آبی کودکانه', hex: '#89CFF0', r: 137, g: 207, b: 240 },
+  { name: 'آبی دریایی', hex: '#0077BE', r: 0, g: 119, b: 190 },
+  { name: 'آبی اقیانوسی', hex: '#006994', r: 0, g: 105, b: 148 },
+  { name: 'آبی یاقوتی', hex: '#4169E1', r: 65, g: 105, b: 225 },
+  { name: 'آبی کبالت روشن', hex: '#2862B8', r: 40, g: 98, b: 184 },
+  { name: 'آبی کبالت تیره', hex: '#002FA7', r: 0, g: 47, b: 167 },
+  { name: 'آبی آسمانی روشن', hex: '#87CEFA', r: 135, g: 206, b: 250 },
+  { name: 'آبی فولادی', hex: '#4682B4', r: 70, g: 130, b: 180 },
+  { name: 'آبی فولادی تیره', hex: '#2F4F4F', r: 47, g: 79, b: 79 },
+  { name: 'آبی یخی روشن', hex: '#D6F5FF', r: 214, g: 245, b: 255 },
+  { name: 'آبی نئونی', hex: '#1F51FF', r: 31, g: 81, b: 255 },
+  { name: 'آبی الکتریکی', hex: '#7DF9FF', r: 125, g: 249, b: 255 },
+  { name: 'آبی لاجوردی تیره', hex: '#003399', r: 0, g: 51, b: 153 },
+  { name: 'آبی سلطنتی تیره', hex: '#27408B', r: 39, g: 64, b: 139 },
+
+  // =========================
+  // رنگ‌های جدید - بنفش
+  // =========================
+
+  { name: 'بنفش روشن‌تر', hex: '#B266FF', r: 178, g: 102, b: 255 },
+  { name: 'بنفش آمیتیستی', hex: '#9966CC', r: 153, g: 102, b: 204 },
+  { name: 'بنفش آلویی', hex: '#8E4585', r: 142, g: 69, b: 133 },
+  { name: 'بنفش انگوری', hex: '#6F2DA8', r: 111, g: 45, b: 168 },
+  { name: 'بنفش بادمجانی', hex: '#614051', r: 97, g: 64, b: 81 },
+  { name: 'بنفش تیره‌تر', hex: '#301934', r: 48, g: 25, b: 52 },
+  { name: 'بنفش نئونی', hex: '#BC13FE', r: 188, g: 19, b: 254 },
+  { name: 'بنفش جادویی', hex: '#BF40BF', r: 191, g: 64, b: 191 },
+  { name: 'بنفش پاستلی روشن', hex: '#E0BBE4', r: 224, g: 187, b: 228 },
+  { name: 'بنفش یاسی روشن', hex: '#D8BFD8', r: 216, g: 191, b: 216 },
+  { name: 'بنفش سلطنتی تیره', hex: '#512DA8', r: 81, g: 45, b: 168 },
+
+  // =========================
+  // رنگ‌های جدید - قهوه‌ای
+  // =========================
+
+  { name: 'قهوه‌ای عسلی', hex: '#C68E17', r: 198, g: 142, b: 23 },
+  { name: 'قهوه‌ای کاراملی', hex: '#AF6E4D', r: 175, g: 110, b: 77 },
+  { name: 'قهوه‌ای شکلاتی', hex: '#7B3F00', r: 123, g: 63, b: 0 },
+  { name: 'قهوه‌ای شکلاتی تیره', hex: '#3B1F0B', r: 59, g: 31, b: 11 },
+  { name: 'قهوه‌ای فندقی', hex: '#955628', r: 149, g: 86, b: 40 },
+  { name: 'قهوه‌ای دارچینی', hex: '#9D5B3A', r: 157, g: 91, b: 58 },
+  { name: 'قهوه‌ای خاکی روشن', hex: '#BC8F8F', r: 188, g: 143, b: 143 },
+  { name: 'قهوه‌ای قهوه‌ای', hex: '#4B3621', r: 75, g: 54, b: 33 },
+  { name: 'قهوه‌ای سوخته', hex: '#8A3324', r: 138, g: 51, b: 36 },
+  { name: 'قهوه‌ای چوبی', hex: '#966F33', r: 150, g: 111, b: 51 },
+
+  // =========================
+  // رنگ‌های جدید - سفید و کرم
+  // =========================
+
+  { name: 'سفید برفی', hex: '#FFFAFA', r: 255, g: 250, b: 250 },
+  { name: 'سفید عاجی', hex: '#FFFFF0', r: 255, g: 255, b: 240 },
+  { name: 'سفید صدفی', hex: '#FFF5EE', r: 255, g: 245, b: 238 },
+  { name: 'سفید شیری', hex: '#FFFDF5', r: 255, g: 253, b: 245 },
+  { name: 'کرم روشن', hex: '#FFF8E7', r: 255, g: 248, b: 231 },
+  { name: 'کرم طلایی', hex: '#F5E6C8', r: 245, g: 230, b: 200 },
+  { name: 'بژ روشن', hex: '#F5F5DC', r: 245, g: 245, b: 220 },
+  { name: 'بژ', hex: '#F0EAD6', r: 240, g: 234, b: 214 },
+
+  // =========================
+  // رنگ‌های جدید - خاکستری
+  // =========================
+
+  { name: 'خاکستری خیلی روشن', hex: '#F2F2F2', r: 242, g: 242, b: 242 },
+  { name: 'خاکستری روشن', hex: '#E6E6E6', r: 230, g: 230, b: 230 },
+  { name: 'خاکستری نقره‌ای', hex: '#D9D9D9', r: 217, g: 217, b: 217 },
+  { name: 'خاکستری متوسط', hex: '#999999', r: 153, g: 153, b: 153 },
+  { name: 'خاکستری تیره', hex: '#666666', r: 102, g: 102, b: 102 },
+  { name: 'خاکستری ذغالی', hex: '#36454F', r: 54, g: 69, b: 79 },
+  { name: 'ذغالی', hex: '#2B2B2B', r: 43, g: 43, b: 43 },
+  { name: 'خاکستری دودی', hex: '#696969', r: 105, g: 105, b: 105 },
+  { name: 'خاکستری آبی', hex: '#6699A1', r: 102, g: 153, b: 161 },
+  { name: 'خاکستری گرم', hex: '#8C8C88', r: 140, g: 140, b: 136 },
+
+  // =========================
+  // رنگ‌های متالیک
+  // =========================
+
+  { name: 'طلایی روشن', hex: '#FFE5A0', r: 255, g: 229, b: 160 },
+  { name: 'طلایی کلاسیک', hex: '#D4AF37', r: 212, g: 175, b: 55 },
+  { name: 'طلایی رز', hex: '#B76E79', r: 183, g: 110, b: 121 },
+  { name: 'برنزی', hex: '#CD7F32', r: 205, g: 127, b: 50 },
+  { name: 'برنز تیره', hex: '#8C7853', r: 140, g: 120, b: 83 },
+  { name: 'مسی روشن', hex: '#DA8A67', r: 218, g: 138, b: 103 },
+  { name: 'پلاتینی', hex: '#E5E4E2', r: 229, g: 228, b: 226 },
+  { name: 'نقره‌ای روشن', hex: '#E8E8E8', r: 232, g: 232, b: 232 },
+
+  // =========================
+  // رنگ‌های نئونی
+  // =========================
+
+  { name: 'سبز فسفری', hex: '#7FFF00', r: 127, g: 255, b: 0 },
+  { name: 'زرد نئونی', hex: '#CCFF00', r: 204, g: 255, b: 0 },
+  { name: 'نارنجی نئونی', hex: '#FF6700', r: 255, g: 103, b: 0 },
+  { name: 'آبی نئونی روشن', hex: '#00FFFF', r: 0, g: 255, b: 255 },
+  { name: 'بنفش نئونی روشن', hex: '#BF00FF', r: 191, g: 0, b: 255 },
+  { name: 'صورتی نئونی روشن', hex: '#FF10F0', r: 255, g: 16, b: 240 },
+
+  // =========================
+  // رنگ‌های پاستلی بیشتر
+  // =========================
+
+  { name: 'سبز پاستلی روشن', hex: '#C7EFCF', r: 199, g: 239, b: 207 },
+  { name: 'سبز پاستلی تیره', hex: '#A8D5BA', r: 168, g: 213, b: 186 },
+  { name: 'آبی پاستلی روشن', hex: '#BDE0FE', r: 189, g: 224, b: 254 },
+  { name: 'آبی پاستلی تیره', hex: '#A2D2FF', r: 162, g: 210, b: 255 },
+  { name: 'صورتی پاستلی روشن', hex: '#FFC8DD', r: 255, g: 200, b: 221 },
+  { name: 'بنفش پاستلی روشن', hex: '#CDB4DB', r: 205, g: 180, b: 219 },
+  { name: 'زرد پاستلی روشن', hex: '#FFF1A8', r: 255, g: 241, b: 168 },
+  { name: 'هلویی پاستلی', hex: '#FFD6BA', r: 255, g: 214, b: 186 },
+  { name: 'مرجانی پاستلی', hex: '#FFB5A7', r: 255, g: 181, b: 167 },
+  { name: 'فیروزه‌ای پاستلی روشن', hex: '#B8F2E6', r: 184, g: 242, b: 230 },
+
+  // =========================
+  // رنگ‌های طبیعی
+  // =========================
+
+  { name: 'شنزار', hex: '#C2B280', r: 194, g: 178, b: 128 },
+  { name: 'شن روشن', hex: '#EAD8A6', r: 234, g: 216, b: 166 },
+  { name: 'خاک رس', hex: '#B66A50', r: 182, g: 106, b: 80 },
+  { name: 'رنگ خاک', hex: '#7A5C3E', r: 122, g: 92, b: 62 },
+  { name: 'سبز برگ', hex: '#6B8E23', r: 107, g: 142, b: 35 },
+  { name: 'سبز برگ روشن', hex: '#8FBC8F', r: 143, g: 188, b: 143 },
+  { name: 'سبز سرو', hex: '#355E3B', r: 53, g: 94, b: 59 },
+  { name: 'سبز خزه‌ای روشن', hex: '#B5B35C', r: 181, g: 179, b: 92 },
+  { name: 'آبی دریا', hex: '#0077B6', r: 0, g: 119, b: 182 },
+  { name: 'آبی ساحلی', hex: '#4EA5D9', r: 78, g: 165, b: 217 },
+
+  // =========================
+  // رنگ‌های ویژه
+  // =========================
+
+  { name: 'کهربایی', hex: '#FFBF00', r: 255, g: 191, b: 0 },
+  { name: 'یاقوت کبود', hex: '#0F52BA', r: 15, g: 82, b: 186 },
+  { name: 'زمرد تیره', hex: '#046307', r: 4, g: 99, b: 7 },
+  { name: 'آمیتیست', hex: '#9966CC', r: 153, g: 102, b: 204 },
+  { name: 'اوپال', hex: '#A8C3BC', r: 168, g: 195, b: 188 },
+  { name: 'مروارید صورتی', hex: '#FDEEF4', r: 253, g: 238, b: 244 },
+  { name: 'آبی یاقوتی', hex: '#1E4D8C', r: 30, g: 77, b: 140 },
+  { name: 'سبز کریستالی', hex: '#7FBF9F', r: 127, g: 191, b: 159 },
+  { name: 'رزگلد', hex: '#B76E79', r: 183, g: 110, b: 121 },
+  { name: 'شامپاینی', hex: '#F7E7CE', r: 247, g: 231, b: 206 },
+];
+
+
+    // ===== عناصر DOM =====
+    const video = document.getElementById('video');
+    const colorPreview = document.getElementById('colorPreview');
+    const colorName = document.getElementById('colorName');
+    const colorHex = document.getElementById('colorHex');
+    const captureBtn = document.getElementById('captureBtn');
+    const flashBtn = document.getElementById('flashBtn');
+    const colorInfo = document.getElementById('colorInfo');
+    const infoName = document.getElementById('infoName');
+    const infoHex = document.getElementById('infoHex');
+    const infoRgb = document.getElementById('infoRgb');
+    const infoCmyk = document.getElementById('infoCmyk');
+    const toast = document.getElementById('toast');
+
+    let stream = null;
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    // ===== راه‌اندازی دوربین =====
+    async function startCamera() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment', width: 400, height: 400 }
+        });
+        video.srcObject = stream;
+        await video.play();
+        showToast('📷 دوربین فعال شد');
+      } catch (err) {
+        console.error('خطا در دسترسی به دوربین:', err);
+        showToast('❌ دسترسی به دوربین ممکن نیست');
+      }
+    }
+
+    // ===== رنگ نزدیک‌ترین =====
+    function findClosestColor(r, g, b) {
+      let closest = colors[0];
+      let minDistance = Infinity;
+
+      for (const color of colors) {
+        const dr = color.r - r;
+        const dg = color.g - g;
+        const db = color.b - b;
+        const distance = dr * dr + dg * dg + db * db;
+        if (distance < minDistance) {
+          minDistance = distance;
+          closest = color;
+        }
+      }
+      return closest;
+    }
+
+    // ===== RGB به CMYK =====
+    function rgbToCmyk(r, g, b) {
+      const c = 1 - (r / 255);
+      const m = 1 - (g / 255);
+      const y = 1 - (b / 255);
+      const k = Math.min(c, m, y);
+      
+      if (k === 1) return { c: 0, m: 0, y: 0, k: 100 };
+      
+      const cC = ((c - k) / (1 - k) * 100);
+      const mM = ((m - k) / (1 - k) * 100);
+      const yY = ((y - k) / (1 - k) * 100);
+      const kK = k * 100;
+      
+      return { c: Math.round(cC), m: Math.round(mM), y: Math.round(yY), k: Math.round(kK) };
+    }
+
+    // ===== تشخیص رنگ =====
+    function detectColor() {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      
+      canvas.width = video.videoWidth || 400;
+      canvas.height = video.videoHeight || 400;
+      
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      
+      // گرفتن پیکسل مرکز
+      const cx = Math.floor(canvas.width / 2);
+      const cy = Math.floor(canvas.height / 2);
+      const imageData = ctx.getImageData(cx, cy, 1, 1);
+      const [r, g, b] = imageData.data;
+      
+      // پیدا کردن نزدیک‌ترین رنگ
+      const color = findClosestColor(r, g, b);
+      
+      // به‌روزرسانی نمایش
+      const hex = color.hex;
+      colorPreview.style.background = hex;
+      colorName.textContent = color.name;
+      colorHex.textContent = hex;
+      
+      // اطلاعات کامل
+      const cmyk = rgbToCmyk(r, g, b);
+      infoName.textContent = color.name;
+      infoHex.textContent = hex;
+      infoRgb.textContent = `${r}, ${g}, ${b}`;
+      infoCmyk.textContent = `${cmyk.c}%, ${cmyk.m}%, ${cmyk.y}%, ${cmyk.k}%`;
+      
+      colorInfo.classList.add('show');
+      
+      showToast(`🎨 رنگ تشخیص داده شد: ${color.name}`);
+      if (navigator.vibrate) navigator.vibrate(30);
+    }
+
+    // ===== چراغ قوه =====
+    let flashOn = false;
+
+    async function toggleFlash() {
+      if (!stream) return;
+      
+      const track = stream.getVideoTracks()[0];
+      if (!track) return;
+      
+      try {
+        const capabilities = track.getCapabilities();
+        if (!capabilities.torch) {
+          showToast('💡 چراغ قوه پشتیبانی نمی‌شود');
+          return;
+        }
+        
+        flashOn = !flashOn;
+        await track.applyConstraints({ advanced: [{ torch: flashOn }] });
+        flashBtn.classList.toggle('active', flashOn);
+        showToast(flashOn ? '💡 چراغ روشن' : '💡 چراغ خاموش');
+      } catch (err) {
+        console.error('خطا در چراغ:', err);
+        showToast('❌ خطا در کنترل چراغ');
+      }
+    }
+
+    // ===== رویدادها =====
+    captureBtn.addEventListener('click', detectColor);
+    flashBtn.addEventListener('click', toggleFlash);
+
+    // ===== مقداردهی اولیه =====
+    startCamera();
+
+    showToast('🎯 روی دایره وسط تمرکز کنید');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

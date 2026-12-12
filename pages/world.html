@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/world.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+<div class="app" id="app">
+  <!-- نوار بالا با برگشت -->
+  <div class="top-bar">
+    <button class="back-home-btn" id="backHomeBtn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </button>
+    <h1>جهان‌نما <small>| کشورها</small></h1>
+  </div>
+
+  <br>
+
+  <!-- جستجو -->
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="جستجوی کشور ..." aria-label="جستجوی کشور">
+  </div>
+
+  <!-- لیست کشورها -->
+  <div class="country-list" id="countryList">
+    <!-- دیتا توسط js پر می‌شود -->
+    <div class="empty-state" id="emptyState">🌍 کشور مورد نظر را جستجو کنید</div>
+  </div>
+
+  <!-- پنل جزئیات -->
+  <div class="detail-panel" id="detailPanel">
+    <div class="detail-card">
+      <div class="detail-header">
+        <span class="detail-flag" id="detailFlag">🇮🇷</span>
+        <span class="detail-title" id="detailName">ایران</span>
+        <button class="close-detail" id="closeDetailBtn" aria-label="بستن">✕</button>
+      </div>
+
+      <div class="detail-grid" id="detailGrid">
+        <!-- دیتا توسط js -->
+      </div>
+
+      <div class="detail-desc" id="detailDesc">توضیحات تکمیلی</div>
+
+      <a class="wiki-link" id="wikiLink" href="#" target="_blank" rel="noopener">
+        <i>📄</i> مشاهده در ویکی‌پدیا
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    // -------------------- داده‌های کشورها (نمونه واقعی) --------------------
+
+
+    const countries = [
+    { id: 'af', name: 'افغانستان', flag: '🇦🇫', flagImage: 'https://flagcdn.com/w80/af.png', capital: 'کابل', religion: 'اسلام (سنی و شیعه)', population: '۴۳ میلیون', language: 'پشتو و دری', area: '۶۵۲,۲۳۰ کیلومتر مربع', government: 'امارت اسلامی', currency: 'افغانی', phone: '۹۳+', wiki: 'https://fa.wikipedia.org/wiki/افغانستان', desc: 'افغانستان کشوری کوهستانی در آسیای مرکزی و جنوبی با تاریخ و فرهنگ کهن است.' },
+    { id: 'al', name: 'آلبانی', flag: '🇦🇱', flagImage: 'https://flagcdn.com/w80/al.png', capital: 'تیرانا', religion: 'اسلام و مسیحیت', population: '۲.۸ میلیون', language: 'آلبانیایی', area: '۲۸,۷۴۸ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'لک', phone: '۳۵۵+', wiki: 'https://fa.wikipedia.org/wiki/آلبانی', desc: 'آلبانی کشوری در بالکان با سواحل زیبا و میراث فرهنگی متنوع است.' },
+    { id: 'dz', name: 'الجزایر', flag: '🇩🇿', flagImage: 'https://flagcdn.com/w80/dz.png', capital: 'الجزیره', religion: 'اسلام (سنی)', population: '۴۷ میلیون', language: 'عربی و آمازیغی', area: '۲,۳۸۱,۷۴۱ کیلومتر مربع', government: 'جمهوری', currency: 'دینار الجزایر', phone: '۲۱۳+', wiki: 'https://fa.wikipedia.org/wiki/الجزایر', desc: 'الجزایر بزرگترین کشور آفریقا و سرزمینی با بخش بزرگی از صحرای بزرگ آفریقا است.' },
+    { id: 'ad', name: 'آندورا', flag: '🇦🇩', flagImage: 'https://flagcdn.com/w80/ad.png', capital: 'آندورا لا ولا', religion: 'مسیحیت (کاتولیک)', population: '۸۰ هزار', language: 'کاتالان', area: '۴۶۸ کیلومتر مربع', government: 'حکومت مشروطه مشترک', currency: 'یورو', phone: '۳۷۶+', wiki: 'https://fa.wikipedia.org/wiki/آندورا', desc: 'آندورا کشوری کوچک و کوهستانی میان فرانسه و اسپانیا در رشته‌کوه پیرنه است.' },
+    { id: 'ao', name: 'آنگولا', flag: '🇦🇴', flagImage: 'https://flagcdn.com/w80/ao.png', capital: 'لوآندا', religion: 'مسیحیت', population: '۳۸ میلیون', language: 'پرتغالی', area: '۱,۲۴۶,۷۰۰ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'کوانزا', phone: '۲۴۴+', wiki: 'https://fa.wikipedia.org/wiki/آنگولا', desc: 'آنگولا کشوری پهناور در جنوب غربی آفریقا و دارای منابع طبیعی فراوان است.' },
+    { id: 'ag', name: 'آنتیگوا و باربودا', flag: '🇦🇬', flagImage: 'https://flagcdn.com/w80/ag.png', capital: 'سنت جانز', religion: 'مسیحیت', population: '۹۴ هزار', language: 'انگلیسی', area: '۴۴۰ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'دلار کارائیب شرقی', phone: '۱-۲۶۸+', wiki: 'https://fa.wikipedia.org/wiki/آنتیگوا_و_باربودا', desc: 'آنتیگوا و باربودا کشوری جزیره‌ای در دریای کارائیب با سواحل گرمسیری است.' },
+    { id: 'ar', name: 'آرژانتین', flag: '🇦🇷', flagImage: 'https://flagcdn.com/w80/ar.png', capital: 'بوئنوس آیرس', religion: 'مسیحیت (کاتولیک)', population: '۴۶ میلیون', language: 'اسپانیایی', area: '۲,۷۸۰,۴۰۰ کیلومتر مربع', government: 'جمهوری فدرال', currency: 'پزو', phone: '۵۴+', wiki: 'https://fa.wikipedia.org/wiki/آرژانتین', desc: 'آرژانتین کشوری پهناور در آمریکای جنوبی با دشت‌های پامپا، رشته‌کوه آند و فرهنگ غنی است.' },
+    { id: 'am', name: 'ارمنستان', flag: '🇦🇲', flagImage: 'https://flagcdn.com/w80/am.png', capital: 'ایروان', religion: 'مسیحیت (کلیسای حواری ارمنی)', population: '۲.۸ میلیون', language: 'ارمنی', area: '۲۹,۷۴۳ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'درام', phone: '۳۷۴+', wiki: 'https://fa.wikipedia.org/wiki/ارمنستان', desc: 'ارمنستان کشوری کوهستانی در قفقاز با یکی از کهن‌ترین سنت‌های مسیحی جهان است.' },
+    { id: 'au', name: 'استرالیا', flag: '🇦🇺', flagImage: 'https://flagcdn.com/w80/au.png', capital: 'کانبرا', religion: 'مسیحیت و بی‌دینی', population: '۲۷ میلیون', language: 'انگلیسی', area: '۷,۶۹۲,۰۲۴ کیلومتر مربع', government: 'پادشاهی مشروطه فدرال', currency: 'دلار استرالیا', phone: '۶۱+', wiki: 'https://fa.wikipedia.org/wiki/استرالیا', desc: 'استرالیا کشوری قاره‌ای با طبیعت منحصربه‌فرد، شهرهای مدرن و تنوع زیستی گسترده است.' },
+    { id: 'at', name: 'اتریش', flag: '🇦🇹', flagImage: 'https://flagcdn.com/w80/at.png', capital: 'وین', religion: 'مسیحیت (کاتولیک)', population: '۹.۲ میلیون', language: 'آلمانی', area: '۸۳,۸۷۹ کیلومتر مربع', government: 'جمهوری فدرال پارلمانی', currency: 'یورو', phone: '۴۳+', wiki: 'https://fa.wikipedia.org/wiki/اتریش', desc: 'اتریش کشوری اروپایی با کوه‌های آلپ، موسیقی کلاسیک و شهر تاریخی وین است.' },
+    { id: 'az', name: 'آذربایجان', flag: '🇦🇿', flagImage: 'https://flagcdn.com/w80/az.png', capital: 'باکو', religion: 'اسلام (شیعه و سنی)', population: '۱۰.۵ میلیون', language: 'آذربایجانی', area: '۸۶,۶۰۰ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'منات', phone: '۹۹۴+', wiki: 'https://fa.wikipedia.org/wiki/جمهوری_آذربایجان', desc: 'آذربایجان کشوری در قفقاز و ساحل دریای خزر با منابع نفت و گاز فراوان است.' },
+
+    { id: 'bs', name: 'باهاما', flag: '🇧🇸', flagImage: 'https://flagcdn.com/w80/bs.png', capital: 'ناسائو', religion: 'مسیحیت', population: '۴۰۰ هزار', language: 'انگلیسی', area: '۱۳,۹۴۳ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'دلار باهاما', phone: '۱-۲۴۲+', wiki: 'https://fa.wikipedia.org/wiki/باهاما', desc: 'باهاما مجموعه‌ای از جزایر زیبا در اقیانوس اطلس و یکی از مقاصد گردشگری مشهور جهان است.' },
+    { id: 'bh', name: 'بحرین', flag: '🇧🇭', flagImage: 'https://flagcdn.com/w80/bh.png', capital: 'منامه', religion: 'اسلام (شیعه و سنی)', population: '۱.۶ میلیون', language: 'عربی', area: '۷۸۶ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'دینار بحرین', phone: '۹۷۳+', wiki: 'https://fa.wikipedia.org/wiki/بحرین', desc: 'بحرین کشوری جزیره‌ای در خلیج فارس و مرکز مهم مالی منطقه است.' },
+    { id: 'bd', name: 'بنگلادش', flag: '🇧🇩', flagImage: 'https://flagcdn.com/w80/bd.png', capital: 'داکا', religion: 'اسلام (سنی)', population: '۱۷۴ میلیون', language: 'بنگالی', area: '۱۴۸,۴۶۰ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'تاکا', phone: '۸۸۰+', wiki: 'https://fa.wikipedia.org/wiki/بنگلادش', desc: 'بنگلادش کشوری پرجمعیت در جنوب آسیا و در دلتای رودهای گنگ و برهماپوترا است.' },
+    { id: 'bb', name: 'باربادوس', flag: '🇧🇧', flagImage: 'https://flagcdn.com/w80/bb.png', capital: 'بریج‌تاون', religion: 'مسیحیت', population: '۲۸۰ هزار', language: 'انگلیسی', area: '۴۳۰ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'دلار باربادوس', phone: '۱-۲۴۶+', wiki: 'https://fa.wikipedia.org/wiki/باربادوس', desc: 'باربادوس جزیره‌ای گرمسیری در کارائیب با صنعت گردشگری پررونق است.' },
+    { id: 'by', name: 'بلاروس', flag: '🇧🇾', flagImage: 'https://flagcdn.com/w80/by.png', capital: 'مینسک', religion: 'مسیحیت ارتدوکس', population: '۹.۱ میلیون', language: 'بلاروسی و روسی', area: '۲۰۷,۶۰۰ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'روبل بلاروس', phone: '۳۷۵+', wiki: 'https://fa.wikipedia.org/wiki/بلاروس', desc: 'بلاروس کشوری در اروپای شرقی با جنگل‌های گسترده و دشت‌های پهناور است.' },
+    { id: 'be', name: 'بلژیک', flag: '🇧🇪', flagImage: 'https://flagcdn.com/w80/be.png', capital: 'بروکسل', religion: 'مسیحیت و بی‌دینی', population: '۱۱.۸ میلیون', language: 'هلندی، فرانسوی و آلمانی', area: '۳۰,۶۸۹ کیلومتر مربع', government: 'پادشاهی فدرال پارلمانی', currency: 'یورو', phone: '۳۲+', wiki: 'https://fa.wikipedia.org/wiki/بلژیک', desc: 'بلژیک کشوری کوچک در اروپای غربی و میزبان بسیاری از نهادهای اتحادیه اروپا است.' },
+    { id: 'bz', name: 'بلیز', flag: '🇧🇿', flagImage: 'https://flagcdn.com/w80/bz.png', capital: 'بلموپان', religion: 'مسیحیت', population: '۴۲۰ هزار', language: 'انگلیسی', area: '۲۲,۹۶۶ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'دلار بلیز', phone: '۵۰۱+', wiki: 'https://fa.wikipedia.org/wiki/بلیز', desc: 'بلیز کشوری کوچک در آمریکای مرکزی با صخره‌های مرجانی مشهور است.' },
+    { id: 'bj', name: 'بنین', flag: '🇧🇯', flagImage: 'https://flagcdn.com/w80/bj.png', capital: 'پورتو نوو', religion: 'مسیحیت و اسلام و ادیان بومی', population: '۱۴ میلیون', language: 'فرانسوی', area: '۱۱۴,۷۶۳ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'فرانک CFA آفریقای غربی', phone: '۲۲۹+', wiki: 'https://fa.wikipedia.org/wiki/بنین', desc: 'بنین کشوری در غرب آفریقا با فرهنگ‌های بومی متنوع و تاریخ پادشاهی داهومی است.' },
+    { id: 'bt', name: 'بوتان', flag: '🇧🇹', flagImage: 'https://flagcdn.com/w80/bt.png', capital: 'تیمفو', religion: 'بودیسم', population: '۸۰۰ هزار', language: 'زونگخا', area: '۳۸,۳۹۴ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'نگولتروم', phone: '۹۷۵+', wiki: 'https://fa.wikipedia.org/wiki/بوتان', desc: 'بوتان کشوری کوهستانی در هیمالیا است که مفهوم «شادی ناخالص ملی» در آن مشهور است.' },
+    { id: 'bo', name: 'بولیوی', flag: '🇧🇴', flagImage: 'https://flagcdn.com/w80/bo.png', capital: 'سوکره', religion: 'مسیحیت و ادیان بومی', population: '۱۲ میلیون', language: 'اسپانیایی و زبان‌های بومی', area: '۱,۰۹۸,۵۸۱ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'بولیویانو', phone: '۵۹۱+', wiki: 'https://fa.wikipedia.org/wiki/بولیوی', desc: 'بولیوی کشوری مرتفع در آمریکای جنوبی با فرهنگ بومی قدرتمند و مناظر کوهستانی است.' },
+    { id: 'ba', name: 'بوسنی و هرزگوین', flag: '🇧🇦', flagImage: 'https://flagcdn.com/w80/ba.png', capital: 'سارایوو', religion: 'اسلام و مسیحیت ارتدوکس و کاتولیک', population: '۳.۲ میلیون', language: 'بوسنیایی، صربی و کرواتی', area: '۵۱,۲۰۹ کیلومتر مربع', government: 'جمهوری فدرال', currency: 'مارک تبدیل‌پذیر', phone: '۳۸۷+', wiki: 'https://fa.wikipedia.org/wiki/بوسنی_و_هرزگوین', desc: 'بوسنی و هرزگوین کشوری چندفرهنگی در قلب بالکان است.' },
+    { id: 'bw', name: 'بوتسوانا', flag: '🇧🇼', flagImage: 'https://flagcdn.com/w80/bw.png', capital: 'گابورون', religion: 'مسیحیت و ادیان بومی', population: '۲.۷ میلیون', language: 'انگلیسی و تسوانا', area: '۵۸۱,۷۳۰ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'پولا', phone: '۲۶۷+', wiki: 'https://fa.wikipedia.org/wiki/بوتسوانا', desc: 'بوتسوانا کشوری کم‌جمعیت در جنوب آفریقا و سرزمین دلتای اوکاوانگو و صحرای کالاهاری است.' },
+    { id: 'br', name: 'برزیل', flag: '🇧🇷', flagImage: 'https://flagcdn.com/w80/br.png', capital: 'برازیلیا', religion: 'مسیحیت (کاتولیک و پروتستان)', population: '۲۱۳ میلیون', language: 'پرتغالی', area: '۸,۵۱۵,۷۶۷ کیلومتر مربع', government: 'جمهوری فدرال', currency: 'رئال', phone: '۵۵+', wiki: 'https://fa.wikipedia.org/wiki/برزیل', desc: 'برزیل بزرگترین کشور آمریکای جنوبی و خانه جنگل آمازون و رود آمازون است.' },
+    { id: 'bn', name: 'برونئی', flag: '🇧🇳', flagImage: 'https://flagcdn.com/w80/bn.png', capital: 'بندر سری بگاوان', religion: 'اسلام (سنی)', population: '۴۶۰ هزار', language: 'مالایی', area: '۵,۷۶۵ کیلومتر مربع', government: 'سلطنت مطلقه', currency: 'دلار برونئی', phone: '۶۷۳+', wiki: 'https://fa.wikipedia.org/wiki/برونئی', desc: 'برونئی کشوری کوچک و ثروتمند در جزیره بورنئو با ذخایر نفت و گاز است.' },
+    { id: 'bg', name: 'بلغارستان', flag: '🇧🇬', flagImage: 'https://flagcdn.com/w80/bg.png', capital: 'صوفیه', religion: 'مسیحیت ارتدوکس', population: '۶.۴ میلیون', language: 'بلغاری', area: '۱۱۰,۸۷۹ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'لِو', phone: '۳۵۹+', wiki: 'https://fa.wikipedia.org/wiki/بلغارستان', desc: 'بلغارستان کشوری تاریخی در جنوب شرقی اروپا و شبه‌جزیره بالکان است.' },
+    { id: 'bf', name: 'بورکینافاسو', flag: '🇧🇫', flagImage: 'https://flagcdn.com/w80/bf.png', capital: 'واگادوگو', religion: 'اسلام و مسیحیت', population: '۲۴ میلیون', language: 'فرانسوی', area: '۲۷۴,۲۰۰ کیلومتر مربع', government: 'جمهوری', currency: 'فرانک CFA آفریقای غربی', phone: '۲۲۶+', wiki: 'https://fa.wikipedia.org/wiki/بورکینافاسو', desc: 'بورکینافاسو کشوری محصور در خشکی در غرب آفریقا است.' },
+    { id: 'bi', name: 'بوروندی', flag: '🇧🇮', flagImage: 'https://flagcdn.com/w80/bi.png', capital: 'گیتگا', religion: 'مسیحیت', population: '۱۴ میلیون', language: 'کیروندی، فرانسوی و انگلیسی', area: '۲۷,۸۳۴ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'فرانک بوروندی', phone: '۲۵۷+', wiki: 'https://fa.wikipedia.org/wiki/بوروندی', desc: 'بوروندی کشوری کوچک در منطقه دریاچه‌های بزرگ آفریقا است.' },
+
+    { id: 'cv', name: 'کیپ ورد', flag: '🇨🇻', flagImage: 'https://flagcdn.com/w80/cv.png', capital: 'پرایا', religion: 'مسیحیت', population: '۵۳۰ هزار', language: 'پرتغالی', area: '۴,۰۳۳ کیلومتر مربع', government: 'جمهوری نیمه‌ریاستی', currency: 'اسکودوی کیپ ورد', phone: '۲۳۸+', wiki: 'https://fa.wikipedia.org/wiki/کیپ_ورد', desc: 'کیپ ورد مجموعه‌ای از جزایر آتشفشانی در اقیانوس اطلس است.' },
+    { id: 'kh', name: 'کامبوج', flag: '🇰🇭', flagImage: 'https://flagcdn.com/w80/kh.png', capital: 'پنوم‌پن', religion: 'بودیسم', population: '۱۷ میلیون', language: 'خمر', area: '۱۸۱,۰۳۵ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'ریل', phone: '۸۵۵+', wiki: 'https://fa.wikipedia.org/wiki/کامبوج', desc: 'کامبوج کشوری در جنوب شرقی آسیا و محل معبد تاریخی انگکور وات است.' },
+    { id: 'cm', name: 'کامرون', flag: '🇨🇲', flagImage: 'https://flagcdn.com/w80/cm.png', capital: 'یائونده', religion: 'مسیحیت و اسلام', population: '۳۰ میلیون', language: 'فرانسوی و انگلیسی', area: '۴۷۵,۴۴۲ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'فرانک CFA آفریقای مرکزی', phone: '۲۳۷+', wiki: 'https://fa.wikipedia.org/wiki/کامرون', desc: 'کامرون به دلیل تنوع جغرافیایی و فرهنگی «آفریقا در مینیاتور» نامیده می‌شود.' },
+    { id: 'ca', name: 'کانادا', flag: '🇨🇦', flagImage: 'https://flagcdn.com/w80/ca.png', capital: 'اتاوا', religion: 'مسیحیت و بی‌دینی', population: '۴۱ میلیون', language: 'انگلیسی و فرانسوی', area: '۹,۹۸۴,۶۷۰ کیلومتر مربع', government: 'پادشاهی مشروطه فدرال', currency: 'دلار کانادا', phone: '۱+', wiki: 'https://fa.wikipedia.org/wiki/کانادا', desc: 'کانادا دومین کشور بزرگ جهان با طبیعت گسترده، دریاچه‌های فراوان و شهرهای چندفرهنگی است.' },
+    { id: 'cf', name: 'جمهوری آفریقای مرکزی', flag: '🇨🇫', flagImage: 'https://flagcdn.com/w80/cf.png', capital: 'بانگی', religion: 'مسیحیت و ادیان بومی', population: '۵.۵ میلیون', language: 'فرانسوی و سانگو', area: '۶۲۲,۹۸۴ کیلومتر مربع', government: 'جمهوری', currency: 'فرانک CFA آفریقای مرکزی', phone: '۲۳۶+', wiki: 'https://fa.wikipedia.org/wiki/جمهوری_آفریقای_مرکزی', desc: 'جمهوری آفریقای مرکزی کشوری محصور در خشکی در مرکز آفریقا است.' },
+    { id: 'td', name: 'چاد', flag: '🇹🇩', flagImage: 'https://flagcdn.com/w80/td.png', capital: 'انجامنا', religion: 'اسلام و مسیحیت', population: '۲۰ میلیون', language: 'عربی و فرانسوی', area: '۱,۲۸۴,۰۰۰ کیلومتر مربع', government: 'جمهوری', currency: 'فرانک CFA آفریقای مرکزی', phone: '۲۳۵+', wiki: 'https://fa.wikipedia.org/wiki/چاد', desc: 'چاد کشوری پهناور در مرکز آفریقا با بخش‌هایی از صحرای بزرگ آفریقا است.' },
+    { id: 'cl', name: 'شیلی', flag: '🇨🇱', flagImage: 'https://flagcdn.com/w80/cl.png', capital: 'سانتیاگو', religion: 'مسیحیت و بی‌دینی', population: '۲۰ میلیون', language: 'اسپانیایی', area: '۷۵۶,۱۰۲ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'پزو شیلی', phone: '۵۶+', wiki: 'https://fa.wikipedia.org/wiki/شیلی', desc: 'شیلی کشوری باریک و طولانی در امتداد اقیانوس آرام و رشته‌کوه آند است.' },
+    { id: 'cn', name: 'چین', flag: '🇨🇳', flagImage: 'https://flagcdn.com/w80/cn.png', capital: 'پکن', religion: 'بودیسم، تائوئیسم و باورهای سنتی', population: '۱.۴ میلیارد', language: 'ماندارین', area: '۹,۵۹۶,۹۶۱ کیلومتر مربع', government: 'جمهوری خلق تک‌حزبی', currency: 'یوان', phone: '۸۶+', wiki: 'https://fa.wikipedia.org/wiki/چین', desc: 'چین یکی از کهن‌ترین تمدن‌های جهان و یکی از بزرگترین اقتصادهای امروزی است.' },
+    { id: 'co', name: 'کلمبیا', flag: '🇨🇴', flagImage: 'https://flagcdn.com/w80/co.png', capital: 'بوگوتا', religion: 'مسیحیت', population: '۵۳ میلیون', language: 'اسپانیایی', area: '۱,۱۴۱,۷۴۸ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'پزو کلمبیا', phone: '۵۷+', wiki: 'https://fa.wikipedia.org/wiki/کلمبیا', desc: 'کلمبیا کشوری متنوع در شمال آمریکای جنوبی با سواحل کارائیب و اقیانوس آرام است.' },
+    { id: 'km', name: 'کومور', flag: '🇰🇲', flagImage: 'https://flagcdn.com/w80/km.png', capital: 'مورونی', religion: 'اسلام (سنی)', population: '۸۵۰ هزار', language: 'عربی، فرانسوی و کوموری', area: '۲,۲۳۵ کیلومتر مربع', government: 'جمهوری فدرال', currency: 'فرانک کومور', phone: '۲۶۹+', wiki: 'https://fa.wikipedia.org/wiki/کومور', desc: 'کومور کشوری جزیره‌ای در اقیانوس هند نزدیک سواحل شرق آفریقا است.' },
+    { id: 'cg', name: 'جمهوری کنگو', flag: '🇨🇬', flagImage: 'https://flagcdn.com/w80/cg.png', capital: 'برازاویل', religion: 'مسیحیت', population: '۶.۵ میلیون', language: 'فرانسوی', area: '۳۴۲,۰۰۰ کیلومتر مربع', government: 'جمهوری', currency: 'فرانک CFA آفریقای مرکزی', phone: '۲۴۲+', wiki: 'https://fa.wikipedia.org/wiki/جمهوری_کنگو', desc: 'جمهوری کنگو در مرکز آفریقا و در امتداد رود کنگو قرار دارد.' },
+    { id: 'cr', name: 'کاستاریکا', flag: '🇨🇷', flagImage: 'https://flagcdn.com/w80/cr.png', capital: 'سن خوزه', religion: 'مسیحیت', population: '۵.۳ میلیون', language: 'اسپانیایی', area: '۵۱,۱۰۰ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'کولون', phone: '۵۰۶+', wiki: 'https://fa.wikipedia.org/wiki/کاستاریکا', desc: 'کاستاریکا به جنگل‌های بارانی، آتشفشان‌ها و تنوع زیستی چشمگیر مشهور است.' },
+    { id: 'ci', name: 'ساحل عاج', flag: '🇨🇮', flagImage: 'https://flagcdn.com/w80/ci.png', capital: 'یاموسوکرو', religion: 'اسلام و مسیحیت', population: '۳۲ میلیون', language: 'فرانسوی', area: '۳۲۲,۴۶۳ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'فرانک CFA آفریقای غربی', phone: '۲۲۵+', wiki: 'https://fa.wikipedia.org/wiki/ساحل_عاج', desc: 'ساحل عاج یکی از اقتصادهای مهم غرب آفریقا و تولیدکنندگان بزرگ کاکائو است.' },
+    { id: 'hr', name: 'کرواسی', flag: '🇭🇷', flagImage: 'https://flagcdn.com/w80/hr.png', capital: 'زاگرب', religion: 'مسیحیت (کاتولیک)', population: '۳.۹ میلیون', language: 'کرواتی', area: '۵۶,۵۹۴ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'یورو', phone: '۳۸۵+', wiki: 'https://fa.wikipedia.org/wiki/کرواسی', desc: 'کرواسی کشوری در کنار دریای آدریاتیک با شهرهای تاریخی و جزایر زیبا است.' },
+    { id: 'cu', name: 'کوبا', flag: '🇨🇺', flagImage: 'https://flagcdn.com/w80/cu.png', capital: 'هاوانا', religion: 'مسیحیت و باورهای سنتی', population: '۱۱ میلیون', language: 'اسپانیایی', area: '۱۰۹,۸۸۴ کیلومتر مربع', government: 'جمهوری سوسیالیستی تک‌حزبی', currency: 'پزو کوبا', phone: '۵۳+', wiki: 'https://fa.wikipedia.org/wiki/کوبا', desc: 'کوبا بزرگترین جزیره کارائیب و کشوری با فرهنگ موسیقی و تاریخی غنی است.' },
+    { id: 'cy', name: 'قبرس', flag: '🇨🇾', flagImage: 'https://flagcdn.com/w80/cy.png', capital: 'نیکوزیا', religion: 'مسیحیت و اسلام', population: '۱.۴ میلیون', language: 'یونانی و ترکی', area: '۹,۲۵۱ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'یورو', phone: '۳۵۷+', wiki: 'https://fa.wikipedia.org/wiki/قبرس', desc: 'قبرس جزیره‌ای در شرق دریای مدیترانه با تاریخ بسیار کهن است.' },
+    { id: 'cz', name: 'جمهوری چک', flag: '🇨🇿', flagImage: 'https://flagcdn.com/w80/cz.png', capital: 'پراگ', religion: 'مسیحیت و بی‌دینی', population: '۱۰.۹ میلیون', language: 'چکی', area: '۷۸,۸۶۷ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'کرون چک', phone: '۴۲۰+', wiki: 'https://fa.wikipedia.org/wiki/جمهوری_چک', desc: 'جمهوری چک کشوری در اروپای مرکزی با شهر تاریخی پراگ و قلعه‌های فراوان است.' },
+
+    { id: 'cd', name: 'جمهوری دموکراتیک کنگو', flag: '🇨🇩', flagImage: 'https://flagcdn.com/w80/cd.png', capital: 'کینشاسا', religion: 'مسیحیت', population: '۱۱۲ میلیون', language: 'فرانسوی', area: '۲,۳۴۴,۸۵۸ کیلومتر مربع', government: 'جمهوری نیمه‌ریاستی', currency: 'فرانک کنگو', phone: '۲۴۳+', wiki: 'https://fa.wikipedia.org/wiki/جمهوری_دموکراتیک_کنگو', desc: 'جمهوری دموکراتیک کنگو کشوری بسیار پهناور با منابع طبیعی و جنگل‌های بارانی گسترده است.' },
+    { id: 'dk', name: 'دانمارک', flag: '🇩🇰', flagImage: 'https://flagcdn.com/w80/dk.png', capital: 'کپنهاگ', religion: 'مسیحیت (لوتری)', population: '۶ میلیون', language: 'دانمارکی', area: '۴۳,۰۹۴ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'کرون دانمارک', phone: '۴۵+', wiki: 'https://fa.wikipedia.org/wiki/دانمارک', desc: 'دانمارک کشوری اسکاندیناویایی با جزایر فراوان و یکی از قدیمی‌ترین پادشاهی‌های جهان است.' },
+    { id: 'dj', name: 'جیبوتی', flag: '🇩🇯', flagImage: 'https://flagcdn.com/w80/dj.png', capital: 'جیبوتی', religion: 'اسلام (سنی)', population: '۱.۲ میلیون', language: 'فرانسوی و عربی', area: '۲۳,۲۰۰ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'فرانک جیبوتی', phone: '۲۵۳+', wiki: 'https://fa.wikipedia.org/wiki/جیبوتی', desc: 'جیبوتی در شاخ آفریقا و در نزدیکی یکی از مهم‌ترین مسیرهای کشتیرانی جهان قرار دارد.' },
+    { id: 'dm', name: 'دومینیکا', flag: '🇩🇲', flagImage: 'https://flagcdn.com/w80/dm.png', capital: 'روسو', religion: 'مسیحیت', population: '۷۰ هزار', language: 'انگلیسی', area: '۷۵۱ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'دلار کارائیب شرقی', phone: '۱-۷۶۷+', wiki: 'https://fa.wikipedia.org/wiki/دومینیکا', desc: 'دومینیکا جزیره‌ای سرسبز در کارائیب با جنگل‌های بارانی و چشمه‌های آب گرم است.' },
+    { id: 'do', name: 'جمهوری دومینیکن', flag: '🇩🇴', flagImage: 'https://flagcdn.com/w80/do.png', capital: 'سانتو دومینگو', religion: 'مسیحیت (کاتولیک)', population: '۱۱.۵ میلیون', language: 'اسپانیایی', area: '۴۸,۶۷۱ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'پزو دومینیکن', phone: '۱-۸۰۹+', wiki: 'https://fa.wikipedia.org/wiki/جمهوری_دومینیکن', desc: 'جمهوری دومینیکن بخش بزرگی از جزیره هیسپانیولا در کارائیب را در بر می‌گیرد.' },
+
+    { id: 'ec', name: 'اکوادور', flag: '🇪🇨', flagImage: 'https://flagcdn.com/w80/ec.png', capital: 'کیتو', religion: 'مسیحیت (کاتولیک)', population: '۱۸ میلیون', language: 'اسپانیایی', area: '۲۸۳,۵۶۱ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'دلار آمریکا', phone: '۵۹۳+', wiki: 'https://fa.wikipedia.org/wiki/اکوادور', desc: 'اکوادور در خط استوا قرار دارد و جزایر گالاپاگوس از مشهورترین دارایی‌های طبیعی آن است.' },
+    { id: 'sv', name: 'السالوادور', flag: '🇸🇻', flagImage: 'https://flagcdn.com/w80/sv.png', capital: 'سان سالوادور', religion: 'مسیحیت', population: '۶.۴ میلیون', language: 'اسپانیایی', area: '۲۱,۰۴۱ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'دلار آمریکا', phone: '۵۰۳+', wiki: 'https://fa.wikipedia.org/wiki/السالوادور', desc: 'السالوادور کوچکترین کشور آمریکای مرکزی و سرزمینی آتشفشانی است.' },
+    { id: 'gq', name: 'گینه استوایی', flag: '🇬🇶', flagImage: 'https://flagcdn.com/w80/gq.png', capital: 'مالابو', religion: 'مسیحیت', population: '۱.۸ میلیون', language: 'اسپانیایی و فرانسوی', area: '۲۸,۰۵۱ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'فرانک CFA آفریقای مرکزی', phone: '۲۴۰+', wiki: 'https://fa.wikipedia.org/wiki/گینه_استوایی', desc: 'گینه استوایی کشوری کوچک در غرب آفریقای مرکزی و دارای ذخایر نفت است.' },
+    { id: 'er', name: 'اریتره', flag: '🇪🇷', flagImage: 'https://flagcdn.com/w80/er.png', capital: 'اسمرا', religion: 'مسیحیت و اسلام', population: '۳.۶ میلیون', language: 'تیگرینیا و عربی', area: '۱۱۷,۶۰۰ کیلومتر مربع', government: 'جمهوری تک‌حزبی', currency: 'ناکفا', phone: '۲۹۱+', wiki: 'https://fa.wikipedia.org/wiki/اریتره', desc: 'اریتره در شاخ آفریقا و در ساحل دریای سرخ قرار گرفته است.' },
+    { id: 'ee', name: 'استونی', flag: '🇪🇪', flagImage: 'https://flagcdn.com/w80/ee.png', capital: 'تالین', religion: 'مسیحیت و بی‌دینی', population: '۱.۴ میلیون', language: 'استونیایی', area: '۴۵,۳۳۹ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'یورو', phone: '۳۷۲+', wiki: 'https://fa.wikipedia.org/wiki/استونی', desc: 'استونی کشوری دیجیتال‌محور در شمال اروپا با جنگل‌ها و جزایر فراوان است.' },
+    { id: 'sz', name: 'اسواتینی', flag: '🇸🇿', flagImage: 'https://flagcdn.com/w80/sz.png', capital: 'امبابانه', religion: 'مسیحیت و باورهای سنتی', population: '۱.۲ میلیون', language: 'سواتی و انگلیسی', area: '۱۷,۳۶۴ کیلومتر مربع', government: 'پادشاهی مطلقه', currency: 'لیلانگنی', phone: '۲۶۸+', wiki: 'https://fa.wikipedia.org/wiki/اسواتینی', desc: 'اسواتینی یکی از آخرین پادشاهی‌های آفریقا در جنوب قاره است.' },
+    { id: 'et', name: 'اتیوپی', flag: '🇪🇹', flagImage: 'https://flagcdn.com/w80/et.png', capital: 'آدیس آبابا', religion: 'مسیحیت و اسلام', population: '۱۳۰ میلیون', language: 'امهری و زبان‌های محلی', area: '۱,۱۰۴,۳۰۰ کیلومتر مربع', government: 'جمهوری فدرال', currency: 'بیر', phone: '۲۵۱+', wiki: 'https://fa.wikipedia.org/wiki/اتیوپی', desc: 'اتیوپی یکی از قدیمی‌ترین تمدن‌های آفریقا و میزبان مقر اتحادیه آفریقا است.' },
+
+    { id: 'fj', name: 'فیجی', flag: '🇫🇯', flagImage: 'https://flagcdn.com/w80/fj.png', capital: 'سووا', religion: 'مسیحیت و هندوئیسم', population: '۹۴۰ هزار', language: 'انگلیسی، فیجیایی و هندی فیجی', area: '۱۸,۲۷۴ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'دلار فیجی', phone: '۶۷۹+', wiki: 'https://fa.wikipedia.org/wiki/فیجی', desc: 'فیجی مجمع‌الجزایری گرمسیری در اقیانوس آرام جنوبی است.' },
+    { id: 'fi', name: 'فنلاند', flag: '🇫🇮', flagImage: 'https://flagcdn.com/w80/fi.png', capital: 'هلسینکی', religion: 'مسیحیت و بی‌دینی', population: '۵.۶ میلیون', language: 'فنلاندی و سوئدی', area: '۳۳۸,۴۵۵ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'یورو', phone: '۳۵۸+', wiki: 'https://fa.wikipedia.org/wiki/فنلاند', desc: 'فنلاند کشوری شمالی با هزاران دریاچه، جنگل‌های وسیع و شفق قطبی است.' },
+    { id: 'fr', name: 'فرانسه', flag: '🇫🇷', flagImage: 'https://flagcdn.com/w80/fr.png', capital: 'پاریس', religion: 'مسیحیت و بی‌دینی', population: '۶۸ میلیون', language: 'فرانسوی', area: '۵۵۱,۶۹۵ کیلومتر مربع', government: 'جمهوری نیمه‌ریاستی', currency: 'یورو', phone: '۳۳+', wiki: 'https://fa.wikipedia.org/wiki/فرانسه', desc: 'فرانسه از مهم‌ترین کشورهای اروپا در هنر، فرهنگ، گردشگری، علم و اقتصاد است.' },
+
+    { id: 'ga', name: 'گابن', flag: '🇬🇦', flagImage: 'https://flagcdn.com/w80/ga.png', capital: 'لیبرویل', religion: 'مسیحیت و اسلام', population: '۲.۵ میلیون', language: 'فرانسوی', area: '۲۶۷,۶۶۸ کیلومتر مربع', government: 'جمهوری', currency: 'فرانک CFA آفریقای مرکزی', phone: '۲۴۱+', wiki: 'https://fa.wikipedia.org/wiki/گابن', desc: 'گابن در غرب آفریقا قرار دارد و بخش بزرگی از آن پوشیده از جنگل‌های بارانی است.' },
+    { id: 'gm', name: 'گامبیا', flag: '🇬🇲', flagImage: 'https://flagcdn.com/w80/gm.png', capital: 'بانجول', religion: 'اسلام (سنی)', population: '۲.۸ میلیون', language: 'انگلیسی', area: '۱۱,۲۹۵ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'دالاسی', phone: '۲۲۰+', wiki: 'https://fa.wikipedia.org/wiki/گامبیا', desc: 'گامبیا کشوری کوچک در غرب آفریقا است که تقریباً در امتداد رود گامبیا قرار دارد.' },
+    { id: 'ge', name: 'گرجستان', flag: '🇬🇪', flagImage: 'https://flagcdn.com/w80/ge.png', capital: 'تفلیس', religion: 'مسیحیت ارتدوکس', population: '۳.۷ میلیون', language: 'گرجی', area: '۶۹,۷۰۰ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'لاری', phone: '۹۹۵+', wiki: 'https://fa.wikipedia.org/wiki/گرجستان', desc: 'گرجستان کشوری در قفقاز با کوه‌های زیبا، فرهنگ کهن و شهر تاریخی تفلیس است.' },
+    { id: 'de', name: 'آلمان', flag: '🇩🇪', flagImage: 'https://flagcdn.com/w80/de.png', capital: 'برلین', religion: 'مسیحیت و بی‌دینی', population: '۸۴ میلیون', language: 'آلمانی', area: '۳۵۷,۰۲۲ کیلومتر مربع', government: 'جمهوری فدرال پارلمانی', currency: 'یورو', phone: '۴۹+', wiki: 'https://fa.wikipedia.org/wiki/آلمان', desc: 'آلمان یکی از قدرت‌های اقتصادی و صنعتی بزرگ اروپا است.' },
+    { id: 'gh', name: 'غنا', flag: '🇬🇭', flagImage: 'https://flagcdn.com/w80/gh.png', capital: 'آکرا', religion: 'مسیحیت و اسلام', population: '۳۵ میلیون', language: 'انگلیسی', area: '۲۳۸,۵۳۳ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'سدی', phone: '۲۳۳+', wiki: 'https://fa.wikipedia.org/wiki/غنا', desc: 'غنا یکی از کشورهای مهم غرب آفریقا و تولیدکنندگان بزرگ کاکائو و طلا است.' },
+    { id: 'gr', name: 'یونان', flag: '🇬🇷', flagImage: 'https://flagcdn.com/w80/gr.png', capital: 'آتن', religion: 'مسیحیت ارتدوکس', population: '۱۰.۳ میلیون', language: 'یونانی', area: '۱۳۱,۹۵۷ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'یورو', phone: '۳۰+', wiki: 'https://fa.wikipedia.org/wiki/یونان', desc: 'یونان زادگاه بسیاری از اندیشه‌های فلسفی و سیاسی جهان غرب و دارای جزایر فراوان است.' },
+    { id: 'gd', name: 'گرنادا', flag: '🇬🇩', flagImage: 'https://flagcdn.com/w80/gd.png', capital: 'سنت جورجز', religion: 'مسیحیت', population: '۱۲۰ هزار', language: 'انگلیسی', area: '۳۴۸ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'دلار کارائیب شرقی', phone: '۱-۴۷۳+', wiki: 'https://fa.wikipedia.org/wiki/گرنادا', desc: 'گرنادا جزیره‌ای کوچک در کارائیب است که به جزیره ادویه‌ها شهرت دارد.' },
+    { id: 'gt', name: 'گواتمالا', flag: '🇬🇹', flagImage: 'https://flagcdn.com/w80/gt.png', capital: 'گواتمالاسیتی', religion: 'مسیحیت', population: '۱۸ میلیون', language: 'اسپانیایی و زبان‌های مایایی', area: '۱۰۸,۸۸۹ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'کتزال', phone: '۵۰۲+', wiki: 'https://fa.wikipedia.org/wiki/گواتمالا', desc: 'گواتمالا مرکز مهم تمدن مایا در آمریکای مرکزی و دارای طبیعت آتشفشانی است.' },
+    { id: 'gn', name: 'گینه', flag: '🇬🇳', flagImage: 'https://flagcdn.com/w80/gn.png', capital: 'کوناکری', religion: 'اسلام (سنی)', population: '۱۵ میلیون', language: 'فرانسوی', area: '۲۴۵,۸۵۷ کیلومتر مربع', government: 'جمهوری', currency: 'فرانک گینه', phone: '۲۲۴+', wiki: 'https://fa.wikipedia.org/wiki/گینه', desc: 'گینه در غرب آفریقا دارای منابع معدنی ارزشمند به‌ویژه بوکسیت است.' },
+    { id: 'gw', name: 'گینه بیسائو', flag: '🇬🇼', flagImage: 'https://flagcdn.com/w80/gw.png', capital: 'بیسائو', religion: 'اسلام و مسیحیت و ادیان بومی', population: '۲.۲ میلیون', language: 'پرتغالی', area: '۳۶,۱۲۵ کیلومتر مربع', government: 'جمهوری نیمه‌ریاستی', currency: 'فرانک CFA آفریقای غربی', phone: '۲۴۵+', wiki: 'https://fa.wikipedia.org/wiki/گینه_بیسائو', desc: 'گینه بیسائو کشوری کوچک در ساحل غربی آفریقا است.' },
+    { id: 'gy', name: 'گویان', flag: '🇬🇾', flagImage: 'https://flagcdn.com/w80/gy.png', capital: 'جورج‌تاون', religion: 'مسیحیت و هندوئیسم', population: '۸۳۰ هزار', language: 'انگلیسی', area: '۲۱۴,۹۶۹ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'دلار گویان', phone: '۵۹۲+', wiki: 'https://fa.wikipedia.org/wiki/گویان', desc: 'گویان تنها کشور انگلیسی‌زبان در آمریکای جنوبی است و جنگل‌های وسیعی دارد.' },
+
+    { id: 'ht', name: 'هائیتی', flag: '🇭🇹', flagImage: 'https://flagcdn.com/w80/ht.png', capital: 'پورتو پرنس', religion: 'مسیحیت و باورهای بومی', population: '۱۱.۸ میلیون', language: 'فرانسوی و کریول هائیتی', area: '۲۷,۷۵۰ کیلومتر مربع', government: 'جمهوری', currency: 'گورد', phone: '۵۰۹+', wiki: 'https://fa.wikipedia.org/wiki/هائیتی', desc: 'هائیتی بخشی از جزیره هیسپانیولا در کارائیب است و فرهنگ آفریقایی-کارائیبی پررنگی دارد.' },
+    { id: 'hn', name: 'هندوراس', flag: '🇭🇳', flagImage: 'https://flagcdn.com/w80/hn.png', capital: 'تگوسیگالپا', religion: 'مسیحیت', population: '۱۰.۸ میلیون', language: 'اسپانیایی', area: '۱۱۲,۴۹۲ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'لمپیرا', phone: '۵۰۴+', wiki: 'https://fa.wikipedia.org/wiki/هندوراس', desc: 'هندوراس کشوری در آمریکای مرکزی با جنگل‌های گرمسیری و سواحل کارائیب است.' },
+    { id: 'hu', name: 'مجارستان', flag: '🇭🇺', flagImage: 'https://flagcdn.com/w80/hu.png', capital: 'بوداپست', religion: 'مسیحیت و بی‌دینی', population: '۹.۶ میلیون', language: 'مجاری', area: '۹۳,۰۲۸ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'فورینت', phone: '۳۶+', wiki: 'https://fa.wikipedia.org/wiki/مجارستان', desc: 'مجارستان کشوری در اروپای مرکزی و خانه شهر تاریخی بوداپست و رود دانوب است.' },
+
+    { id: 'is', name: 'ایسلند', flag: '🇮🇸', flagImage: 'https://flagcdn.com/w80/is.png', capital: 'ریکیاویک', religion: 'مسیحیت و بی‌دینی', population: '۴۰۰ هزار', language: 'ایسلندی', area: '۱۰۳,۰۰۰ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'کرون ایسلند', phone: '۳۵۴+', wiki: 'https://fa.wikipedia.org/wiki/ایسلند', desc: 'ایسلند سرزمینی آتشفشانی با یخچال‌ها، آبشارها و چشمه‌های آب گرم است.' },
+    { id: 'in', name: 'هند', flag: '🇮🇳', flagImage: 'https://flagcdn.com/w80/in.png', capital: 'دهلی نو', religion: 'هندوئیسم، اسلام، مسیحیت و ادیان دیگر', population: '۱.۴ میلیارد', language: 'هندی و انگلیسی و زبان‌های منطقه‌ای', area: '۳,۲۸۷,۲۶۳ کیلومتر مربع', government: 'جمهوری فدرال پارلمانی', currency: 'روپیه هند', phone: '۹۱+', wiki: 'https://fa.wikipedia.org/wiki/هند', desc: 'هند یکی از پرجمعیت‌ترین کشورهای جهان با تمدنی بسیار کهن و تنوع فرهنگی گسترده است.' },
+    { id: 'id', name: 'اندونزی', flag: '🇮🇩', flagImage: 'https://flagcdn.com/w80/id.png', capital: 'جاکارتا', religion: 'اسلام و مسیحیت و هندوئیسم', population: '۲۸۵ میلیون', language: 'اندونزیایی', area: '۱,۹۰۴,۵۶۹ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'روپیه اندونزی', phone: '۶۲+', wiki: 'https://fa.wikipedia.org/wiki/اندونزی', desc: 'اندونزی بزرگترین مجمع‌الجزایر جهان و پرجمعیت‌ترین کشور مسلمان جهان است.' },
+    { id: 'iq', name: 'عراق', flag: '🇮🇶', flagImage: 'https://flagcdn.com/w80/iq.png', capital: 'بغداد', religion: 'اسلام (شیعه و سنی)', population: '۴۶ میلیون', language: 'عربی و کردی', area: '۴۳۸,۳۱۷ کیلومتر مربع', government: 'جمهوری فدرال پارلمانی', currency: 'دینار عراق', phone: '۹۶۴+', wiki: 'https://fa.wikipedia.org/wiki/عراق', desc: 'عراق در میان رودهای دجله و فرات و در منطقه تاریخی میان‌رودان قرار دارد.' },
+    { id: 'ie', name: 'ایرلند', flag: '🇮🇪', flagImage: 'https://flagcdn.com/w80/ie.png', capital: 'دوبلین', religion: 'مسیحیت و بی‌دینی', population: '۵.۴ میلیون', language: 'انگلیسی و ایرلندی', area: '۷۰,۲۷۳ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'یورو', phone: '۳۵۳+', wiki: 'https://fa.wikipedia.org/wiki/ایرلند', desc: 'ایرلند کشوری جزیره‌ای در شمال غرب اروپا با مناظر سرسبز و تاریخ ادبی غنی است.' },
+    { id: 'il', name: 'اسرائیل', flag: '🇮🇱', flagImage: 'https://flagcdn.com/w80/il.png', capital: 'اورشلیم', religion: 'یهودیت، اسلام و مسیحیت', population: '۱۰ میلیون', language: 'عبری و عربی', area: '۲۲,۱۴۵ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'شِکِل جدید', phone: '۹۷۲+', wiki: 'https://fa.wikipedia.org/wiki/اسرائیل', desc: 'اسرائیل کشوری در خاورمیانه با تنوع مذهبی و اهمیت تاریخی و دینی بسیار زیاد است.' },
+    { id: 'it', name: 'ایتالیا', flag: '🇮🇹', flagImage: 'https://flagcdn.com/w80/it.png', capital: 'رم', religion: 'مسیحیت (کاتولیک)', population: '۵۹ میلیون', language: 'ایتالیایی', area: '۳۰۱,۳۴۰ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'یورو', phone: '۳۹+', wiki: 'https://fa.wikipedia.org/wiki/ایتالیا', desc: 'ایتالیا سرزمین امپراتوری روم، رنسانس، هنر، معماری و آشپزی مشهور است.' },
+
+    { id: 'jm', name: 'جامائیکا', flag: '🇯🇲', flagImage: 'https://flagcdn.com/w80/jm.png', capital: 'کینگستون', religion: 'مسیحیت', population: '۲.۸ میلیون', language: 'انگلیسی', area: '۱۰,۹۹۱ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'دلار جامائیکا', phone: '۱-۸۷۶+', wiki: 'https://fa.wikipedia.org/wiki/جامائیکا', desc: 'جامائیکا جزیره‌ای کارائیبی و زادگاه موسیقی رِگِی و باب مارلی است.' },
+    { id: 'jp', name: 'ژاپن', flag: '🇯🇵', flagImage: 'https://flagcdn.com/w80/jp.png', capital: 'توکیو', religion: 'شینتو و بودیسم', population: '۱۲۳ میلیون', language: 'ژاپنی', area: '۳۷۷,۹۷۵ کیلومتر مربع', government: 'پادشاهی مشروطه پارلمانی', currency: 'ین', phone: '۸۱+', wiki: 'https://fa.wikipedia.org/wiki/ژاپن', desc: 'ژاپن ترکیبی از فناوری پیشرفته، سنت‌های کهن، شهرهای مدرن و طبیعت جزیره‌ای است.' },
+    { id: 'jo', name: 'اردن', flag: '🇯🇴', flagImage: 'https://flagcdn.com/w80/jo.png', capital: 'امان', religion: 'اسلام (سنی)', population: '۱۱ میلیون', language: 'عربی', area: '۸۹,۳۴۲ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'دینار اردن', phone: '۹۶۲+', wiki: 'https://fa.wikipedia.org/wiki/اردن', desc: 'اردن کشوری تاریخی در خاورمیانه و خانه شهر باستانی پترا است.' },
+
+    { id: 'kz', name: 'قزاقستان', flag: '🇰🇿', flagImage: 'https://flagcdn.com/w80/kz.png', capital: 'آستانه', religion: 'اسلام و مسیحیت', population: '۲۰ میلیون', language: 'قزاقی و روسی', area: '۲,۷۲۴,۹۰۰ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'تنگه', phone: '۷+', wiki: 'https://fa.wikipedia.org/wiki/قزاقستان', desc: 'قزاقستان بزرگترین کشور محصور در خشکی جهان و کشوری پهناور در آسیای مرکزی است.' },
+    { id: 'ke', name: 'کنیا', flag: '🇰🇪', flagImage: 'https://flagcdn.com/w80/ke.png', capital: 'نایروبی', religion: 'مسیحیت و اسلام', population: '۵۷ میلیون', language: 'سواحیلی و انگلیسی', area: '۵۸۰,۳۶۷ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'شیلینگ کنیا', phone: '۲۵۴+', wiki: 'https://fa.wikipedia.org/wiki/کنیا', desc: 'کنیا به حیات وحش، پارک‌های ملی، سافاری و کوه کلیمانجارو در نزدیکی مرز مشهور است.' },
+    { id: 'ki', name: 'کیریباتی', flag: '🇰🇮', flagImage: 'https://flagcdn.com/w80/ki.png', capital: 'تاراوا', religion: 'مسیحیت', population: '۱۳۰ هزار', language: 'انگلیسی و گیلبرتی', area: '۸۱۱ کیلومتر مربع', government: 'جمهوری', currency: 'دلار استرالیا', phone: '۶۸۶+', wiki: 'https://fa.wikipedia.org/wiki/کیریباتی', desc: 'کیریباتی مجموعه‌ای از جزایر مرجانی پراکنده در اقیانوس آرام است.' },
+    { id: 'kw', name: 'کویت', flag: '🇰🇼', flagImage: 'https://flagcdn.com/w80/kw.png', capital: 'کویت', religion: 'اسلام (سنی و شیعه)', population: '۵ میلیون', language: 'عربی', area: '۱۷,۸۱۸ کیلومتر مربع', government: 'امیرنشین مشروطه', currency: 'دینار کویت', phone: '۹۶۵+', wiki: 'https://fa.wikipedia.org/wiki/کویت', desc: 'کویت کشوری کوچک و ثروتمند در شمال خلیج فارس با اقتصاد متکی بر نفت است.' },
+    { id: 'kg', name: 'قرقیزستان', flag: '🇰🇬', flagImage: 'https://flagcdn.com/w80/kg.png', capital: 'بیشکک', religion: 'اسلام (سنی)', population: '۷.۳ میلیون', language: 'قرقیزی و روسی', area: '۱۹۹,۹۵۱ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'سوم', phone: '۹۹۶+', wiki: 'https://fa.wikipedia.org/wiki/قرقیزستان', desc: 'قرقیزستان کشوری کوهستانی در آسیای مرکزی با دریاچه ایسیک‌کول است.' },
+
+    { id: 'la', name: 'لائوس', flag: '🇱🇦', flagImage: 'https://flagcdn.com/w80/la.png', capital: 'وینتیان', religion: 'بودیسم', population: '۷.۸ میلیون', language: 'لائو', area: '۲۳۶,۸۰۰ کیلومتر مربع', government: 'جمهوری سوسیالیستی تک‌حزبی', currency: 'کیپ', phone: '۸۵۶+', wiki: 'https://fa.wikipedia.org/wiki/لائوس', desc: 'لائوس کشوری محصور در خشکی در جنوب شرقی آسیا و سرزمین رود مکونگ است.' },
+    { id: 'lv', name: 'لتونی', flag: '🇱🇻', flagImage: 'https://flagcdn.com/w80/lv.png', capital: 'ریگا', religion: 'مسیحیت و بی‌دینی', population: '۱.۹ میلیون', language: 'لتونیایی', area: '۶۴,۵۸۹ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'یورو', phone: '۳۷۱+', wiki: 'https://fa.wikipedia.org/wiki/لتونی', desc: 'لتونی یکی از کشورهای بالتیک در شمال اروپا با جنگل‌ها و سواحل دریای بالتیک است.' },
+    { id: 'lb', name: 'لبنان', flag: '🇱🇧', flagImage: 'https://flagcdn.com/w80/lb.png', capital: 'بیروت', religion: 'اسلام و مسیحیت', population: '۵.۸ میلیون', language: 'عربی', area: '۱۰,۴۵۲ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'لیره لبنان', phone: '۹۶۱+', wiki: 'https://fa.wikipedia.org/wiki/لبنان', desc: 'لبنان کشوری کوچک در ساحل مدیترانه با تنوع فرهنگی و مذهبی چشمگیر است.' },
+    { id: 'ls', name: 'لسوتو', flag: '🇱🇸', flagImage: 'https://flagcdn.com/w80/ls.png', capital: 'ماسرو', religion: 'مسیحیت', population: '۲.۳ میلیون', language: 'سوتو و انگلیسی', area: '۳۰,۳۵۵ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'لوتی', phone: '۲۶۶+', wiki: 'https://fa.wikipedia.org/wiki/لسوتو', desc: 'لسوتو کشوری کوهستانی است که کاملاً درون خاک آفریقای جنوبی قرار دارد.' },
+    { id: 'lr', name: 'لیبریا', flag: '🇱🇷', flagImage: 'https://flagcdn.com/w80/lr.png', capital: 'مونروویا', religion: 'مسیحیت و اسلام', population: '۵.۷ میلیون', language: 'انگلیسی', area: '۱۱۱,۳۶۹ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'دلار لیبریا', phone: '۲۳۱+', wiki: 'https://fa.wikipedia.org/wiki/لیبریا', desc: 'لیبریا کشوری ساحلی در غرب آفریقا و از قدیمی‌ترین جمهوری‌های این قاره است.' },
+    { id: 'ly', name: 'لیبی', flag: '🇱🇾', flagImage: 'https://flagcdn.com/w80/ly.png', capital: 'طرابلس', religion: 'اسلام (سنی)', population: '۷.۴ میلیون', language: 'عربی', area: '۱,۷۵۹,۵۴۰ کیلومتر مربع', government: 'جمهوری', currency: 'دینار لیبی', phone: '۲۱۸+', wiki: 'https://fa.wikipedia.org/wiki/لیبی', desc: 'لیبی کشوری پهناور در شمال آفریقا و بخش بزرگی از آن پوشیده از صحرای بزرگ آفریقا است.' },
+    { id: 'li', name: 'لیختن‌اشتاین', flag: '🇱🇮', flagImage: 'https://flagcdn.com/w80/li.png', capital: 'فادوتس', religion: 'مسیحیت (کاتولیک)', population: '۴۰ هزار', language: 'آلمانی', area: '۱۶۰ کیلومتر مربع', government: 'شاهزاده‌نشین مشروطه', currency: 'فرانک سوئیس', phone: '۴۲۳+', wiki: 'https://fa.wikipedia.org/wiki/لیختن‌اشتاین', desc: 'لیختن‌اشتاین یکی از کوچک‌ترین کشورهای جهان میان سوئیس و اتریش است.' },
+    { id: 'lt', name: 'لیتوانی', flag: '🇱🇹', flagImage: 'https://flagcdn.com/w80/lt.png', capital: 'ویلنیوس', religion: 'مسیحیت (کاتولیک)', population: '۲.۹ میلیون', language: 'لیتوانیایی', area: '۶۵,۳۰۰ کیلومتر مربع', government: 'جمهوری نیمه‌ریاستی', currency: 'یورو', phone: '۳۷۰+', wiki: 'https://fa.wikipedia.org/wiki/لیتوانی', desc: 'لیتوانی بزرگترین کشور منطقه بالتیک و دارای میراث تاریخی گسترده است.' },
+    { id: 'lu', name: 'لوکزامبورگ', flag: '🇱🇺', flagImage: 'https://flagcdn.com/w80/lu.png', capital: 'لوکزامبورگ', religion: 'مسیحیت و بی‌دینی', population: '۶۸۰ هزار', language: 'لوکزامبورگی، فرانسوی و آلمانی', area: '۲,۵۸۶ کیلومتر مربع', government: 'پادشاهی بزرگ مشروطه', currency: 'یورو', phone: '۳۵۲+', wiki: 'https://fa.wikipedia.org/wiki/لوکزامبورگ', desc: 'لوکزامبورگ یکی از کوچک‌ترین و ثروتمندترین کشورهای اروپا است.' },
+
+    { id: 'mg', name: 'ماداگاسکار', flag: '🇲🇬', flagImage: 'https://flagcdn.com/w80/mg.png', capital: 'آنتاناناریوو', religion: 'مسیحیت و باورهای سنتی', population: '۳۲ میلیون', language: 'مالاگاسی و فرانسوی', area: '۵۸۷,۰۴۱ کیلومتر مربع', government: 'جمهوری نیمه‌ریاستی', currency: 'آریاری', phone: '۲۶۱+', wiki: 'https://fa.wikipedia.org/wiki/ماداگاسکار', desc: 'ماداگاسکار جزیره‌ای بزرگ در اقیانوس هند با گونه‌های جانوری منحصربه‌فرد است.' },
+    { id: 'mw', name: 'مالاوی', flag: '🇲🇼', flagImage: 'https://flagcdn.com/w80/mw.png', capital: 'لیلونگوه', religion: 'مسیحیت و اسلام', population: '۲۲ میلیون', language: 'انگلیسی و چیچوا', area: '۱۱۸,۴۸۴ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'کواچا', phone: '۲۶۵+', wiki: 'https://fa.wikipedia.org/wiki/مالاوی', desc: 'مالاوی کشوری در جنوب شرقی آفریقا و خانه دریاچه بزرگ مالاوی است.' },
+    { id: 'my', name: 'مالزی', flag: '🇲🇾', flagImage: 'https://flagcdn.com/w80/my.png', capital: 'کوالالامپور', religion: 'اسلام و بودیسم و مسیحیت', population: '۳۵ میلیون', language: 'مالایی', area: '۳۳۰,۸۰۳ کیلومتر مربع', government: 'پادشاهی مشروطه فدرال', currency: 'رینگیت', phone: '۶۰+', wiki: 'https://fa.wikipedia.org/wiki/مالزی', desc: 'مالزی کشوری چندفرهنگی در جنوب شرقی آسیا با اقتصاد صنعتی و شهرهای مدرن است.' },
+    { id: 'mv', name: 'مالدیو', flag: '🇲🇻', flagImage: 'https://flagcdn.com/w80/mv.png', capital: 'ماله', religion: 'اسلام (سنی)', population: '۵۳۰ هزار', language: 'دیوهی', area: '۲۹۸ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'روفیه مالدیو', phone: '۹۶۰+', wiki: 'https://fa.wikipedia.org/wiki/مالدیو', desc: 'مالدیو مجموعه‌ای از جزایر مرجانی در اقیانوس هند و مقصدی مشهور برای گردشگری است.' },
+    { id: 'ml', name: 'مالی', flag: '🇲🇱', flagImage: 'https://flagcdn.com/w80/ml.png', capital: 'باماکو', religion: 'اسلام (سنی)', population: '۲۵ میلیون', language: 'فرانسوی', area: '۱,۲۴۰,۱۹۲ کیلومتر مربع', government: 'جمهوری', currency: 'فرانک CFA آفریقای غربی', phone: '۲۲۳+', wiki: 'https://fa.wikipedia.org/wiki/مالی', desc: 'مالی کشوری پهناور در غرب آفریقا و محل شهر تاریخی تیمبوکتو است.' },
+    { id: 'mt', name: 'مالت', flag: '🇲🇹', flagImage: 'https://flagcdn.com/w80/mt.png', capital: 'والتا', religion: 'مسیحیت (کاتولیک)', population: '۵۷۰ هزار', language: 'مالتی و انگلیسی', area: '۳۱۶ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'یورو', phone: '۳۵۶+', wiki: 'https://fa.wikipedia.org/wiki/مالت', desc: 'مالت مجمع‌الجزایری کوچک در مرکز مدیترانه با تاریخ چند هزار ساله است.' },
+    { id: 'mh', name: 'جزایر مارشال', flag: '🇲🇭', flagImage: 'https://flagcdn.com/w80/mh.png', capital: 'ماجورو', religion: 'مسیحیت', population: '۴۲ هزار', language: 'مارشالی و انگلیسی', area: '۱۸۱ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'دلار آمریکا', phone: '۶۹۲+', wiki: 'https://fa.wikipedia.org/wiki/جزایر_مارشال', desc: 'جزایر مارشال مجموعه‌ای از آب‌سنگ‌های مرجانی در اقیانوس آرام است.' },
+    { id: 'mr', name: 'موریتانی', flag: '🇲🇷', flagImage: 'https://flagcdn.com/w80/mr.png', capital: 'نواکشوت', religion: 'اسلام (سنی)', population: '۵ میلیون', language: 'عربی', area: '۱,۰۳۰,۷۰۰ کیلومتر مربع', government: 'جمهوری اسلامی', currency: 'اوگویا', phone: '۲۲۲+', wiki: 'https://fa.wikipedia.org/wiki/موریتانی', desc: 'موریتانی کشوری وسیع در غرب آفریقا و عمدتاً پوشیده از صحرای بزرگ آفریقا است.' },
+    { id: 'mu', name: 'موریس', flag: '🇲🇺', flagImage: 'https://flagcdn.com/w80/mu.png', capital: 'پورت لوئیس', religion: 'هندوئیسم و مسیحیت و اسلام', population: '۱.۳ میلیون', language: 'انگلیسی و فرانسوی و موریسی', area: '۲,۰۴۰ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'روپیه موریس', phone: '۲۳۰+', wiki: 'https://fa.wikipedia.org/wiki/موریس', desc: 'موریس جزیره‌ای چندفرهنگی در اقیانوس هند با صنعت گردشگری توسعه‌یافته است.' },
+    { id: 'mx', name: 'مکزیک', flag: '🇲🇽', flagImage: 'https://flagcdn.com/w80/mx.png', capital: 'مکزیکوسیتی', religion: 'مسیحیت (کاتولیک)', population: '۱۳۲ میلیون', language: 'اسپانیایی', area: '۱,۹۶۴,۳۷۵ کیلومتر مربع', government: 'جمهوری فدرال', currency: 'پزو مکزیک', phone: '۵۲+', wiki: 'https://fa.wikipedia.org/wiki/مکزیک', desc: 'مکزیک کشوری بزرگ در آمریکای شمالی با تمدن‌های مایا و آزتک و فرهنگ غنی است.' },
+    { id: 'fm', name: 'میکرونزی', flag: '🇫🇲', flagImage: 'https://flagcdn.com/w80/fm.png', capital: 'پالیکیر', religion: 'مسیحیت', population: '۱۰۰ هزار', language: 'انگلیسی', area: '۷۰۲ کیلومتر مربع', government: 'جمهوری فدرال', currency: 'دلار آمریکا', phone: '۶۹۱+', wiki: 'https://fa.wikipedia.org/wiki/میکرونزی', desc: 'میکرونزی کشوری جزیره‌ای در اقیانوس آرام با صدها جزیره و آب‌سنگ مرجانی است.' },
+    { id: 'md', name: 'مولداوی', flag: '🇲🇩', flagImage: 'https://flagcdn.com/w80/md.png', capital: 'کیشیناو', religion: 'مسیحیت ارتدوکس', population: '۲.۴ میلیون', language: 'رومانیایی', area: '۳۳,۸۴۶ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'لئو مولداوی', phone: '۳۷۳+', wiki: 'https://fa.wikipedia.org/wiki/مولداوی', desc: 'مولداوی کشوری کوچک در اروپای شرقی و میان رومانی و اوکراین است.' },
+    { id: 'mc', name: 'موناکو', flag: '🇲🇨', flagImage: 'https://flagcdn.com/w80/mc.png', capital: 'موناکو', religion: 'مسیحیت (کاتولیک)', population: '۳۹ هزار', language: 'فرانسوی', area: '۲.۰۲ کیلومتر مربع', government: 'شاهزاده‌نشین مشروطه', currency: 'یورو', phone: '۳۷۷+', wiki: 'https://fa.wikipedia.org/wiki/موناکو', desc: 'موناکو یکی از کوچک‌ترین کشورهای جهان و مقصدی مشهور در ساحل مدیترانه است.' },
+    { id: 'mn', name: 'مغولستان', flag: '🇲🇳', flagImage: 'https://flagcdn.com/w80/mn.png', capital: 'اولان‌باتور', religion: 'بودیسم و باورهای سنتی', population: '۳.۵ میلیون', language: 'مغولی', area: '۱,۵۶۴,۱۱۰ کیلومتر مربع', government: 'جمهوری نیمه‌ریاستی', currency: 'توگروگ', phone: '۹۷۶+', wiki: 'https://fa.wikipedia.org/wiki/مغولستان', desc: 'مغولستان کشوری پهناور و کم‌جمعیت با دشت‌های استپی و میراث چنگیزخان است.' },
+    { id: 'me', name: 'مونته‌نگرو', flag: '🇲🇪', flagImage: 'https://flagcdn.com/w80/me.png', capital: 'پودگوریتسا', religion: 'مسیحیت ارتدوکس', population: '۶۲۰ هزار', language: 'مونته‌نگرویی', area: '۱۳,۸۱۲ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'یورو', phone: '۳۸۲+', wiki: 'https://fa.wikipedia.org/wiki/مونته‌نگرو', desc: 'مونته‌نگرو کشوری کوچک در بالکان با کوهستان‌ها و سواحل زیبای آدریاتیک است.' },
+    { id: 'ma', name: 'مراکش', flag: '🇲🇦', flagImage: 'https://flagcdn.com/w80/ma.png', capital: 'رباط', religion: 'اسلام (سنی)', population: '۳۸ میلیون', language: 'عربی و آمازیغی', area: '۴۴۶,۵۵۰ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'درهم مراکش', phone: '۲۱۲+', wiki: 'https://fa.wikipedia.org/wiki/مراکش', desc: 'مراکش کشوری در شمال غرب آفریقا با شهرهای تاریخی، بازارهای سنتی و کوه‌های اطلس است.' },
+    { id: 'mz', name: 'موزامبیک', flag: '🇲🇿', flagImage: 'https://flagcdn.com/w80/mz.png', capital: 'ماپوتو', religion: 'مسیحیت و اسلام', population: '۳۵ میلیون', language: 'پرتغالی', area: '۸۰۱,۵۹۰ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'متیکال', phone: '۲۵۸+', wiki: 'https://fa.wikipedia.org/wiki/موزامبیک', desc: 'موزامبیک کشوری ساحلی در جنوب شرقی آفریقا با سواحل طولانی اقیانوس هند است.' },
+    { id: 'mm', name: 'میانمار', flag: '🇲🇲', flagImage: 'https://flagcdn.com/w80/mm.png', capital: 'نایپیداو', religion: 'بودیسم', population: '۵۵ میلیون', language: 'برمه‌ای', area: '۶۷۶,۵۷۸ کیلومتر مربع', government: 'جمهوری', currency: 'کیات', phone: '۹۵+', wiki: 'https://fa.wikipedia.org/wiki/میانمار', desc: 'میانمار کشوری در جنوب شرقی آسیا با معابد بودایی و تنوع قومی فراوان است.' },
+
+    { id: 'na', name: 'نامیبیا', flag: '🇳🇦', flagImage: 'https://flagcdn.com/w80/na.png', capital: 'ویندهوک', religion: 'مسیحیت', population: '۳.۱ میلیون', language: 'انگلیسی', area: '۸۲۵,۶۱۵ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'دلار نامیبیا', phone: '۲۶۴+', wiki: 'https://fa.wikipedia.org/wiki/نامیبیا', desc: 'نامیبیا به بیابان نامیب، تپه‌های شنی و حیات وحش گسترده مشهور است.' },
+    { id: 'nr', name: 'نائورو', flag: '🇳🇷', flagImage: 'https://flagcdn.com/w80/nr.png', capital: 'یارن', religion: 'مسیحیت', population: '۱۲ هزار', language: 'نائورویی و انگلیسی', area: '۲۱ کیلومتر مربع', government: 'جمهوری', currency: 'دلار استرالیا', phone: '۶۷۴+', wiki: 'https://fa.wikipedia.org/wiki/نائورو', desc: 'نائورو یکی از کوچک‌ترین کشورهای جهان و یک جزیره کوچک در اقیانوس آرام است.' },
+    { id: 'np', name: 'نپال', flag: '🇳🇵', flagImage: 'https://flagcdn.com/w80/np.png', capital: 'کاتماندو', religion: 'هندوئیسم و بودیسم', population: '۳۰ میلیون', language: 'نپالی', area: '۱۴۷,۵۱۶ کیلومتر مربع', government: 'جمهوری فدرال پارلمانی', currency: 'روپیه نپال', phone: '۹۷۷+', wiki: 'https://fa.wikipedia.org/wiki/نپال', desc: 'نپال در دامنه هیمالیا و محل قله اورست قرار دارد.' },
+    { id: 'nl', name: 'هلند', flag: '🇳🇱', flagImage: 'https://flagcdn.com/w80/nl.png', capital: 'آمستردام', religion: 'مسیحیت و بی‌دینی', population: '۱۸ میلیون', language: 'هلندی', area: '۴۱,۸۵۰ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'یورو', phone: '۳۱+', wiki: 'https://fa.wikipedia.org/wiki/هلند', desc: 'هلند به کانال‌ها، آسیاب‌های بادی، گل‌های لاله و شهرهای تاریخی مشهور است.' },
+    { id: 'nz', name: 'نیوزیلند', flag: '🇳🇿', flagImage: 'https://flagcdn.com/w80/nz.png', capital: 'ولینگتون', religion: 'مسیحیت و بی‌دینی', population: '۵.۳ میلیون', language: 'انگلیسی و مائوری', area: '۲۶۸,۰۲۱ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'دلار نیوزیلند', phone: '۶۴+', wiki: 'https://fa.wikipedia.org/wiki/نیوزیلند', desc: 'نیوزیلند کشوری جزیره‌ای با کوهستان‌ها، دریاچه‌ها و طبیعت بسیار متنوع است.' },
+    { id: 'ni', name: 'نیکاراگوئه', flag: '🇳🇮', flagImage: 'https://flagcdn.com/w80/ni.png', capital: 'ماناگوا', religion: 'مسیحیت', population: '۷ میلیون', language: 'اسپانیایی', area: '۱۳۰,۳۷۳ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'کوردوبا', phone: '۵۰۵+', wiki: 'https://fa.wikipedia.org/wiki/نیکاراگوئه', desc: 'نیکاراگوئه بزرگترین کشور آمریکای مرکزی و دارای دریاچه‌ها و آتشفشان‌های متعدد است.' },
+    { id: 'ne', name: 'نیجر', flag: '🇳🇪', flagImage: 'https://flagcdn.com/w80/ne.png', capital: 'نیامی', religion: 'اسلام (سنی)', population: '۲۸ میلیون', language: 'فرانسوی', area: '۱,۲۶۷,۰۰۰ کیلومتر مربع', government: 'جمهوری', currency: 'فرانک CFA آفریقای غربی', phone: '۲۲۷+', wiki: 'https://fa.wikipedia.org/wiki/نیجر', desc: 'نیجر کشوری پهناور و عمدتاً بیابانی در غرب آفریقا است.' },
+    { id: 'ng', name: 'نیجریه', flag: '🇳🇬', flagImage: 'https://flagcdn.com/w80/ng.png', capital: 'آبوجا', religion: 'اسلام و مسیحیت', population: '۲۳۳ میلیون', language: 'انگلیسی', area: '۹۲۳,۷۶۸ کیلومتر مربع', government: 'جمهوری فدرال ریاستی', currency: 'نایرا', phone: '۲۳۴+', wiki: 'https://fa.wikipedia.org/wiki/نیجریه', desc: 'نیجریه پرجمعیت‌ترین کشور آفریقا و یکی از بزرگترین اقتصادهای این قاره است.' },
+    { id: 'kp', name: 'کره شمالی', flag: '🇰🇵', flagImage: 'https://flagcdn.com/w80/kp.png', capital: 'پیونگ‌یانگ', religion: 'جوچه و باورهای سنتی', population: '۲۶ میلیون', language: 'کره‌ای', area: '۱۲۰,۵۳۸ کیلومتر مربع', government: 'جمهوری سوسیالیستی تک‌حزبی', currency: 'وون کره شمالی', phone: '۸۵۰+', wiki: 'https://fa.wikipedia.org/wiki/کره_شمالی', desc: 'کره شمالی کشوری در شرق آسیا و بخش شمالی شبه‌جزیره کره است.' },
+    { id: 'mk', name: 'مقدونیه شمالی', flag: '🇲🇰', flagImage: 'https://flagcdn.com/w80/mk.png', capital: 'اسکوپیه', religion: 'مسیحیت ارتدوکس و اسلام', population: '۱.۸ میلیون', language: 'مقدونی', area: '۲۵,۷۱۳ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'دینار مقدونیه', phone: '۳۸۹+', wiki: 'https://fa.wikipedia.org/wiki/مقدونیه_شمالی', desc: 'مقدونیه شمالی کشوری کوچک در قلب بالکان با کوهستان‌ها و دریاچه‌های زیبا است.' },
+    { id: 'no', name: 'نروژ', flag: '🇳🇴', flagImage: 'https://flagcdn.com/w80/no.png', capital: 'اسلو', religion: 'مسیحیت و بی‌دینی', population: '۵.۶ میلیون', language: 'نروژی', area: '۳۸۵,۲۰۷ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'کرون نروژ', phone: '۴۷+', wiki: 'https://fa.wikipedia.org/wiki/نروژ', desc: 'نروژ به آبدره‌های عمیق، شفق قطبی و طبیعت اسکاندیناوی مشهور است.' },
+
+    { id: 'om', name: 'عمان', flag: '🇴🇲', flagImage: 'https://flagcdn.com/w80/om.png', capital: 'مسقط', religion: 'اسلام (اباضی و سنی و شیعه)', population: '۵.۴ میلیون', language: 'عربی', area: '۳۰۹,۵۰۰ کیلومتر مربع', government: 'سلطنت مطلقه', currency: 'ریال عمان', phone: '۹۶۸+', wiki: 'https://fa.wikipedia.org/wiki/عمان', desc: 'عمان کشوری در جنوب شرقی شبه‌جزیره عربستان با سواحل طولانی و تاریخ دریانوردی است.' },
+
+    { id: 'pk', name: 'پاکستان', flag: '🇵🇰', flagImage: 'https://flagcdn.com/w80/pk.png', capital: 'اسلام‌آباد', religion: 'اسلام (سنی و شیعه)', population: '۲۵۵ میلیون', language: 'اردو و انگلیسی', area: '۸۸۱,۹۱۳ کیلومتر مربع', government: 'جمهوری فدرال پارلمانی', currency: 'روپیه پاکستان', phone: '۹۲+', wiki: 'https://fa.wikipedia.org/wiki/پاکستان', desc: 'پاکستان کشوری پرجمعیت در جنوب آسیا و محل بخشی از رشته‌کوه هیمالیا است.' },
+    { id: 'pw', name: 'پالائو', flag: '🇵🇼', flagImage: 'https://flagcdn.com/w80/pw.png', capital: 'نگرولمود', religion: 'مسیحیت و باورهای سنتی', population: '۱۸ هزار', language: 'انگلیسی و پالائویی', area: '۴۵۹ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'دلار آمریکا', phone: '۶۸۰+', wiki: 'https://fa.wikipedia.org/wiki/پالائو', desc: 'پالائو کشوری جزیره‌ای در اقیانوس آرام با آب‌های شفاف و صخره‌های مرجانی است.' },
+    { id: 'pa', name: 'پاناما', flag: '🇵🇦', flagImage: 'https://flagcdn.com/w80/pa.png', capital: 'پاناماسیتی', religion: 'مسیحیت', population: '۴.۵ میلیون', language: 'اسپانیایی', area: '۷۵,۴۱۷ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'بالبوا و دلار آمریکا', phone: '۵۰۷+', wiki: 'https://fa.wikipedia.org/wiki/پاناما', desc: 'پاناما به کانال پاناما معروف است که اقیانوس اطلس و آرام را به هم متصل می‌کند.' },
+    { id: 'pg', name: 'پاپوآ گینه نو', flag: '🇵🇬', flagImage: 'https://flagcdn.com/w80/pg.png', capital: 'پورت مورسبی', religion: 'مسیحیت و باورهای بومی', population: '۱۰ میلیون', language: 'انگلیسی و توک پیسین', area: '۴۶۲,۸۴۰ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'کینا', phone: '۶۷۵+', wiki: 'https://fa.wikipedia.org/wiki/پاپوآ_گینه_نو', desc: 'پاپوآ گینه نو کشوری بسیار متنوع از نظر قومی و زبانی در اقیانوس آرام است.' },
+    { id: 'py', name: 'پاراگوئه', flag: '🇵🇾', flagImage: 'https://flagcdn.com/w80/py.png', capital: 'آسونسیون', religion: 'مسیحیت (کاتولیک)', population: '۷ میلیون', language: 'اسپانیایی و گوارانی', area: '۴۰۶,۷۵۲ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'گوارانی', phone: '۵۹۵+', wiki: 'https://fa.wikipedia.org/wiki/پاراگوئه', desc: 'پاراگوئه کشوری محصور در خشکی در مرکز آمریکای جنوبی است.' },
+    { id: 'pe', name: 'پرو', flag: '🇵🇪', flagImage: 'https://flagcdn.com/w80/pe.png', capital: 'لیما', religion: 'مسیحیت (کاتولیک)', population: '۳۴ میلیون', language: 'اسپانیایی و کچوا', area: '۱,۲۸۵,۲۱۶ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'سول', phone: '۵۱+', wiki: 'https://fa.wikipedia.org/wiki/پرو', desc: 'پرو خانه تمدن اینکا، شهر تاریخی ماچوپیچو و بخش‌هایی از جنگل آمازون است.' },
+    { id: 'ph', name: 'فیلیپین', flag: '🇵🇭', flagImage: 'https://flagcdn.com/w80/ph.png', capital: 'مانیل', religion: 'مسیحیت (کاتولیک) و اسلام', population: '۱۱۶ میلیون', language: 'فیلیپینی و انگلیسی', area: '۳۰۰,۰۰۰ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'پزو فیلیپین', phone: '۶۳+', wiki: 'https://fa.wikipedia.org/wiki/فیلیپین', desc: 'فیلیپین مجمع‌الجزایری بزرگ در جنوب شرقی آسیا با بیش از هفت هزار جزیره است.' },
+    { id: 'pl', name: 'لهستان', flag: '🇵🇱', flagImage: 'https://flagcdn.com/w80/pl.png', capital: 'ورشو', religion: 'مسیحیت (کاتولیک)', population: '۳۷ میلیون', language: 'لهستانی', area: '۳۱۲,۶۹۶ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'زلوتی', phone: '۴۸+', wiki: 'https://fa.wikipedia.org/wiki/لهستان', desc: 'لهستان کشوری تاریخی در اروپای مرکزی با شهرهای قدیمی و میراث فرهنگی گسترده است.' },
+    { id: 'pt', name: 'پرتغال', flag: '🇵🇹', flagImage: 'https://flagcdn.com/w80/pt.png', capital: 'لیسبون', religion: 'مسیحیت (کاتولیک)', population: '۱۰.۷ میلیون', language: 'پرتغالی', area: '۹۲,۲۱۲ کیلومتر مربع', government: 'جمهوری نیمه‌ریاستی', currency: 'یورو', phone: '۳۵۱+', wiki: 'https://fa.wikipedia.org/wiki/پرتغال', desc: 'پرتغال کشوری در غرب شبه‌جزیره ایبری با تاریخ دریانوردی و سواحل اقیانوس اطلس است.' },
+
+    { id: 'qa', name: 'قطر', flag: '🇶🇦', flagImage: 'https://flagcdn.com/w80/qa.png', capital: 'دوحه', religion: 'اسلام (سنی)', population: '۳ میلیون', language: 'عربی', area: '۱۱,۵۸۶ کیلومتر مربع', government: 'امیرنشین', currency: 'ریال قطر', phone: '۹۷۴+', wiki: 'https://fa.wikipedia.org/wiki/قطر', desc: 'قطر کشوری کوچک و ثروتمند در خلیج فارس با اقتصاد قدرتمند انرژی است.' },
+
+    { id: 'ro', name: 'رومانی', flag: '🇷🇴', flagImage: 'https://flagcdn.com/w80/ro.png', capital: 'بخارست', religion: 'مسیحیت ارتدوکس', population: '۱۹ میلیون', language: 'رومانیایی', area: '۲۳۸,۳۹۷ کیلومتر مربع', government: 'جمهوری نیمه‌ریاستی', currency: 'لئو رومانی', phone: '۴۰+', wiki: 'https://fa.wikipedia.org/wiki/رومانی', desc: 'رومانی کشوری در اروپای شرقی با کوه‌های کارپات و شهرهای تاریخی است.' },
+    { id: 'ru', name: 'روسیه', flag: '🇷🇺', flagImage: 'https://flagcdn.com/w80/ru.png', capital: 'مسکو', religion: 'مسیحیت ارتدوکس و اسلام', population: '۱۴۴ میلیون', language: 'روسی', area: '۱۷,۰۹۸,۲۴۶ کیلومتر مربع', government: 'جمهوری فدرال', currency: 'روبل', phone: '۷+', wiki: 'https://fa.wikipedia.org/wiki/روسیه', desc: 'روسیه پهناورترین کشور جهان است و از اروپای شرقی تا اقیانوس آرام امتداد دارد.' },
+    { id: 'rw', name: 'رواندا', flag: '🇷🇼', flagImage: 'https://flagcdn.com/w80/rw.png', capital: 'کیگالی', religion: 'مسیحیت', population: '۱۴ میلیون', language: 'کینیارواندا، انگلیسی و فرانسوی', area: '۲۶,۳۳۸ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'فرانک رواندا', phone: '۲۵۰+', wiki: 'https://fa.wikipedia.org/wiki/رواندا', desc: 'رواندا کشوری سرسبز در شرق آفریقا است که به سرزمین هزار تپه شهرت دارد.' },
+
+    { id: 'kn', name: 'سنت کیتس و نویس', flag: '🇰🇳', flagImage: 'https://flagcdn.com/w80/kn.png', capital: 'باستر', religion: 'مسیحیت', population: '۴۷ هزار', language: 'انگلیسی', area: '۲۶۱ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'دلار کارائیب شرقی', phone: '۱-۸۶۹+', wiki: 'https://fa.wikipedia.org/wiki/سنت_کیتس_و_نویس', desc: 'سنت کیتس و نویس کشور کوچکی جزیره‌ای در دریای کارائیب است.' },
+    { id: 'lc', name: 'سنت لوسیا', flag: '🇱🇨', flagImage: 'https://flagcdn.com/w80/lc.png', capital: 'کاستریس', religion: 'مسیحیت', population: '۱۸۰ هزار', language: 'انگلیسی', area: '۶۱۷ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'دلار کارائیب شرقی', phone: '۱-۷۵۸+', wiki: 'https://fa.wikipedia.org/wiki/سنت_لوسیا', desc: 'سنت لوسیا جزیره‌ای کوهستانی و گرمسیری در کارائیب است.' },
+    { id: 'vc', name: 'سنت وینسنت و گرنادین‌ها', flag: '🇻🇨', flagImage: 'https://flagcdn.com/w80/vc.png', capital: 'کینگزتاون', religion: 'مسیحیت', population: '۱۰۰ هزار', language: 'انگلیسی', area: '۳۸۹ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'دلار کارائیب شرقی', phone: '۱-۷۸۴+', wiki: 'https://fa.wikipedia.org/wiki/سنت_وینسنت_و_گرنادین‌ها', desc: 'مجموعه‌ای از جزایر آتشفشانی و مرجانی در دریای کارائیب است.' },
+    { id: 'ws', name: 'ساموآ', flag: '🇼🇸', flagImage: 'https://flagcdn.com/w80/ws.png', capital: 'آپیا', religion: 'مسیحیت', population: '۲۰۰ هزار', language: 'ساموآیی و انگلیسی', area: '۲,۸۴۲ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'تالا', phone: '۶۸۵+', wiki: 'https://fa.wikipedia.org/wiki/ساموآ', desc: 'ساموآ کشوری جزیره‌ای در پلی‌نزی و اقیانوس آرام جنوبی است.' },
+    { id: 'sm', name: 'سن مارینو', flag: '🇸🇲', flagImage: 'https://flagcdn.com/w80/sm.png', capital: 'سن مارینو', religion: 'مسیحیت (کاتولیک)', population: '۳۴ هزار', language: 'ایتالیایی', area: '۶۱ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'یورو', phone: '۳۷۸+', wiki: 'https://fa.wikipedia.org/wiki/سن_مارینو', desc: 'سن مارینو یکی از قدیمی‌ترین جمهوری‌های جهان و کشوری کوچک درون ایتالیا است.' },
+    { id: 'st', name: 'سائوتومه و پرنسیپ', flag: '🇸🇹', flagImage: 'https://flagcdn.com/w80/st.png', capital: 'سائوتومه', religion: 'مسیحیت', population: '۲۴۰ هزار', language: 'پرتغالی', area: '۹۶۴ کیلومتر مربع', government: 'جمهوری نیمه‌ریاستی', currency: 'دوبرا', phone: '۲۳۹+', wiki: 'https://fa.wikipedia.org/wiki/سائوتومه_و_پرنسیپ', desc: 'سائوتومه و پرنسیپ کشور جزیره‌ای کوچکی در خلیج گینه است.' },
+    { id: 'sa', name: 'عربستان سعودی', flag: '🇸🇦', flagImage: 'https://flagcdn.com/w80/sa.png', capital: 'ریاض', religion: 'اسلام (سنی)', population: '۳۵ میلیون', language: 'عربی', area: '۲,۱۴۹,۶۹۰ کیلومتر مربع', government: 'پادشاهی مطلقه', currency: 'ریال سعودی', phone: '۹۶۶+', wiki: 'https://fa.wikipedia.org/wiki/عربستان_سعودی', desc: 'عربستان سعودی بزرگترین کشور شبه‌جزیره عربستان و محل مکه و مدینه است.' },
+    { id: 'sn', name: 'سنگال', flag: '🇸🇳', flagImage: 'https://flagcdn.com/w80/sn.png', capital: 'دَکار', religion: 'اسلام (سنی)', population: '۱۹ میلیون', language: 'فرانسوی', area: '۱۹۶,۷۲۲ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'فرانک CFA آفریقای غربی', phone: '۲۲۱+', wiki: 'https://fa.wikipedia.org/wiki/سنگال', desc: 'سنگال کشوری ساحلی در غرب آفریقا و یکی از مراکز فرهنگی منطقه است.' },
+    { id: 'rs', name: 'صربستان', flag: '🇷🇸', flagImage: 'https://flagcdn.com/w80/rs.png', capital: 'بلگراد', religion: 'مسیحیت ارتدوکس', population: '۶.۶ میلیون', language: 'صربی', area: '۸۸,۳۶۱ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'دینار صربستان', phone: '۳۸۱+', wiki: 'https://fa.wikipedia.org/wiki/صربستان', desc: 'صربستان کشوری در قلب بالکان و محل تلاقی رودهای دانوب و ساوا است.' },
+    { id: 'sc', name: 'سیشل', flag: '🇸🇨', flagImage: 'https://flagcdn.com/w80/sc.png', capital: 'ویکتوریا', religion: 'مسیحیت', population: '۱۲۰ هزار', language: 'کریول سیشلی، انگلیسی و فرانسوی', area: '۴۵۹ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'روپیه سیشل', phone: '۲۴۸+', wiki: 'https://fa.wikipedia.org/wiki/سیشل', desc: 'سیشل مجمع‌الجزایری استوایی در اقیانوس هند با سواحل و طبیعت بسیار زیبا است.' },
+    { id: 'sl', name: 'سیرالئون', flag: '🇸🇱', flagImage: 'https://flagcdn.com/w80/sl.png', capital: 'فری‌تاون', religion: 'اسلام و مسیحیت', population: '۸.۹ میلیون', language: 'انگلیسی', area: '۷۱,۷۴۰ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'لئون', phone: '۲۳۲+', wiki: 'https://fa.wikipedia.org/wiki/سیرالئون', desc: 'سیرالئون کشوری ساحلی در غرب آفریقا با سواحل زیبا و جنگل‌های گرمسیری است.' },
+    { id: 'sg', name: 'سنگاپور', flag: '🇸🇬', flagImage: 'https://flagcdn.com/w80/sg.png', capital: 'سنگاپور', religion: 'بودیسم و مسیحیت و اسلام', population: '۶ میلیون', language: 'انگلیسی، مالایی، چینی و تامیل', area: '۷۳۵ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'دلار سنگاپور', phone: '۶۵+', wiki: 'https://fa.wikipedia.org/wiki/سنگاپور', desc: 'سنگاپور دولت‌شهری مدرن و یکی از مهم‌ترین مراکز مالی و تجاری جهان است.' },
+    { id: 'sk', name: 'اسلواکی', flag: '🇸🇰', flagImage: 'https://flagcdn.com/w80/sk.png', capital: 'براتیسلاوا', religion: 'مسیحیت (کاتولیک)', population: '۵.۴ میلیون', language: 'اسلواکی', area: '۴۹,۰۳۵ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'یورو', phone: '۴۲۱+', wiki: 'https://fa.wikipedia.org/wiki/اسلواکی', desc: 'اسلواکی کشوری در اروپای مرکزی با کوه‌های کارپات و قلعه‌های تاریخی است.' },
+    { id: 'si', name: 'اسلوونی', flag: '🇸🇮', flagImage: 'https://flagcdn.com/w80/si.png', capital: 'لیوبلیانا', religion: 'مسیحیت (کاتولیک)', population: '۲.۱ میلیون', language: 'اسلوونیایی', area: '۲۰,۲۷۳ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'یورو', phone: '۳۸۶+', wiki: 'https://fa.wikipedia.org/wiki/اسلوونی', desc: 'اسلوونی کشوری کوچک در اروپای مرکزی با کوه‌های آلپ و دریاچه بلد است.' },
+    { id: 'sb', name: 'جزایر سلیمان', flag: '🇸🇧', flagImage: 'https://flagcdn.com/w80/sb.png', capital: 'هونیارا', religion: 'مسیحیت', population: '۷۵۰ هزار', language: 'انگلیسی', area: '۲۸,۸۹۶ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'دلار جزایر سلیمان', phone: '۶۷۷+', wiki: 'https://fa.wikipedia.org/wiki/جزایر_سلیمان', desc: 'جزایر سلیمان مجمع‌الجزایری در اقیانوس آرام جنوبی است.' },
+    { id: 'so', name: 'سومالی', flag: '🇸🇴', flagImage: 'https://flagcdn.com/w80/so.png', capital: 'موگادیشو', religion: 'اسلام (سنی)', population: '۱۹ میلیون', language: 'سومالیایی و عربی', area: '۶۳۷,۶۵۷ کیلومتر مربع', government: 'جمهوری فدرال', currency: 'شیلینگ سومالی', phone: '۲۵۲+', wiki: 'https://fa.wikipedia.org/wiki/سومالی', desc: 'سومالی در شاخ آفریقا و در امتداد یکی از طولانی‌ترین سواحل قاره قرار دارد.' },
+    { id: 'za', name: 'آفریقای جنوبی', flag: '🇿🇦', flagImage: 'https://flagcdn.com/w80/za.png', capital: 'پرتوریا', religion: 'مسیحیت و ادیان دیگر', population: '۶۳ میلیون', language: '۱۱ زبان رسمی', area: '۱,۲۲۱,۰۳۷ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'رَند', phone: '۲۷+', wiki: 'https://fa.wikipedia.org/wiki/آفریقای_جنوبی', desc: 'آفریقای جنوبی کشوری متنوع در جنوبی‌ترین بخش آفریقا با سه پایتخت و تنوع فرهنگی زیاد است.' },
+    { id: 'kr', name: 'کره جنوبی', flag: '🇰🇷', flagImage: 'https://flagcdn.com/w80/kr.png', capital: 'سئول', religion: 'مسیحیت، بودیسم و بی‌دینی', population: '۵۲ میلیون', language: 'کره‌ای', area: '۱۰۰,۲۱۰ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'وون', phone: '۸۲+', wiki: 'https://fa.wikipedia.org/wiki/کره_جنوبی', desc: 'کره جنوبی یکی از قدرت‌های بزرگ فناوری و اقتصاد شرق آسیا است.' },
+    { id: 'ss', name: 'سودان جنوبی', flag: '🇸🇸', flagImage: 'https://flagcdn.com/w80/ss.png', capital: 'جوبا', religion: 'مسیحیت و باورهای بومی', population: '۱۲ میلیون', language: 'انگلیسی', area: '۶۱۹,۷۴۵ کیلومتر مربع', government: 'جمهوری فدرال', currency: 'پوند سودان جنوبی', phone: '۲۱۱+', wiki: 'https://fa.wikipedia.org/wiki/سودان_جنوبی', desc: 'سودان جنوبی جوان‌ترین کشور جهان است که در سال ۲۰۱۱ استقلال یافت.' },
+    { id: 'es', name: 'اسپانیا', flag: '🇪🇸', flagImage: 'https://flagcdn.com/w80/es.png', capital: 'مادرید', religion: 'مسیحیت و بی‌دینی', population: '۴۹ میلیون', language: 'اسپانیایی', area: '۵۰۵,۹۹۰ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'یورو', phone: '۳۴+', wiki: 'https://fa.wikipedia.org/wiki/اسپانیا', desc: 'اسپانیا کشوری در جنوب غرب اروپا با فرهنگ، معماری، موسیقی و غذاهای مشهور است.' },
+    { id: 'lk', name: 'سری‌لانکا', flag: '🇱🇰', flagImage: 'https://flagcdn.com/w80/lk.png', capital: 'سری جایاواردنپورا کوته', religion: 'بودیسم و هندوئیسم و اسلام', population: '۲۲ میلیون', language: 'سینهالی و تامیل', area: '۶۵,۶۱۰ کیلومتر مربع', government: 'جمهوری نیمه‌ریاستی', currency: 'روپیه سری‌لانکا', phone: '۹۴+', wiki: 'https://fa.wikipedia.org/wiki/سری_لانکا', desc: 'سری‌لانکا جزیره‌ای در اقیانوس هند با سواحل گرمسیری و فرهنگ باستانی است.' },
+    { id: 'sd', name: 'سودان', flag: '🇸🇩', flagImage: 'https://flagcdn.com/w80/sd.png', capital: 'خارطوم', religion: 'اسلام (سنی)', population: '۵۱ میلیون', language: 'عربی و انگلیسی', area: '۱,۸۸۶,۰۶۸ کیلومتر مربع', government: 'جمهوری', currency: 'پوند سودان', phone: '۲۴۹+', wiki: 'https://fa.wikipedia.org/wiki/سودان', desc: 'سودان کشوری پهناور در شمال شرق آفریقا و محل تلاقی نیل سفید و نیل آبی است.' },
+    { id: 'sr', name: 'سورینام', flag: '🇸🇷', flagImage: 'https://flagcdn.com/w80/sr.png', capital: 'پاراماریبو', religion: 'مسیحیت و هندوئیسم و اسلام', population: '۶۳۰ هزار', language: 'هلندی', area: '۱۶۳,۸۲۰ کیلومتر مربع', government: 'جمهوری', currency: 'دلار سورینام', phone: '۵۹۷+', wiki: 'https://fa.wikipedia.org/wiki/سورینام', desc: 'سورینام کوچک‌ترین کشور مستقل آمریکای جنوبی و دارای جمعیت چندفرهنگی است.' },
+    { id: 'se', name: 'سوئد', flag: '🇸🇪', flagImage: 'https://flagcdn.com/w80/se.png', capital: 'استکهلم', religion: 'مسیحیت و بی‌دینی', population: '۱۰.۷ میلیون', language: 'سوئدی', area: '۴۵۰,۲۹۵ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'کرون سوئد', phone: '۴۶+', wiki: 'https://fa.wikipedia.org/wiki/سوئد', desc: 'سوئد کشوری اسکاندیناویایی با جنگل‌ها، دریاچه‌ها و فناوری پیشرفته است.' },
+    { id: 'ch', name: 'سوئیس', flag: '🇨🇭', flagImage: 'https://flagcdn.com/w80/ch.png', capital: 'برن', religion: 'مسیحیت و بی‌دینی', population: '۹ میلیون', language: 'آلمانی، فرانسوی، ایتالیایی و رومانش', area: '۴۱,۲۸۵ کیلومتر مربع', government: 'جمهوری فدرال', currency: 'فرانک سوئیس', phone: '۴۱+', wiki: 'https://fa.wikipedia.org/wiki/سوئیس', desc: 'سوئیس کشوری کوهستانی در قلب اروپا و مشهور به بانکداری، ساعت‌سازی و شکلات است.' },
+    { id: 'sy', name: 'سوریه', flag: '🇸🇾', flagImage: 'https://flagcdn.com/w80/sy.png', capital: 'دمشق', religion: 'اسلام و مسیحیت', population: '۲۵ میلیون', language: 'عربی', area: '۱۸۵,۱۸۰ کیلومتر مربع', government: 'جمهوری', currency: 'لیره سوریه', phone: '۹۶۳+', wiki: 'https://fa.wikipedia.org/wiki/سوریه', desc: 'سوریه در شرق مدیترانه و در منطقه‌ای با تمدن‌های بسیار کهن قرار دارد.' },
+
+    { id: 'tj', name: 'تاجیکستان', flag: '🇹🇯', flagImage: 'https://flagcdn.com/w80/tj.png', capital: 'دوشنبه', religion: 'اسلام (سنی)', population: '۱۰.۸ میلیون', language: 'تاجیکی', area: '۱۴۳,۱۰۰ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'سامانی', phone: '۹۹۲+', wiki: 'https://fa.wikipedia.org/wiki/تاجیکستان', desc: 'تاجیکستان کشوری کوهستانی در آسیای مرکزی و تنها کشور فارسی‌زبان آسیای مرکزی است.' },
+    { id: 'tz', name: 'تانزانیا', flag: '🇹🇿', flagImage: 'https://flagcdn.com/w80/tz.png', capital: 'دودوما', religion: 'مسیحیت و اسلام', population: '۷۰ میلیون', language: 'سواحیلی و انگلیسی', area: '۹۴۵,۰۸۷ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'شیلینگ تانزانیا', phone: '۲۵۵+', wiki: 'https://fa.wikipedia.org/wiki/تانزانیا', desc: 'تانزانیا خانه کوه کلیمانجارو، سرنگتی و جزیره زنگبار است.' },
+    { id: 'th', name: 'تایلند', flag: '🇹🇭', flagImage: 'https://flagcdn.com/w80/th.png', capital: 'بانکوک', religion: 'بودیسم', population: '۷۱ میلیون', language: 'تایلندی', area: '۵۱۳,۱۲۰ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'بات', phone: '۶۶+', wiki: 'https://fa.wikipedia.org/wiki/تایلند', desc: 'تایلند کشوری در جنوب شرقی آسیا با معابد بودایی و سواحل گرمسیری مشهور است.' },
+    { id: 'tl', name: 'تیمور شرقی', flag: '🇹🇱', flagImage: 'https://flagcdn.com/w80/tl.png', capital: 'دیلی', religion: 'مسیحیت (کاتولیک)', population: '۱.۴ میلیون', language: 'تتومی و پرتغالی', area: '۱۴,۸۷۴ کیلومتر مربع', government: 'جمهوری نیمه‌ریاستی', currency: 'دلار آمریکا', phone: '۶۷۰+', wiki: 'https://fa.wikipedia.org/wiki/تیمور_شرقی', desc: 'تیمور شرقی کشوری جوان در جنوب شرقی آسیا و نیمه شرقی جزیره تیمور است.' },
+    { id: 'tg', name: 'توگو', flag: '🇹🇬', flagImage: 'https://flagcdn.com/w80/tg.png', capital: 'لومه', religion: 'مسیحیت و اسلام و ادیان بومی', population: '۹.۵ میلیون', language: 'فرانسوی', area: '۵۶,۷۸۵ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'فرانک CFA آفریقای غربی', phone: '۲۲۸+', wiki: 'https://fa.wikipedia.org/wiki/توگو', desc: 'توگو کشوری باریک و ساحلی در غرب آفریقا است.' },
+    { id: 'to', name: 'تونگا', flag: '🇹🇴', flagImage: 'https://flagcdn.com/w80/to.png', capital: 'نوکوآلوفا', religion: 'مسیحیت', population: '۱۰۰ هزار', language: 'تونگایی و انگلیسی', area: '۷۴۷ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'پاآنگا', phone: '۶۷۶+', wiki: 'https://fa.wikipedia.org/wiki/تونگا', desc: 'تونگا مجمع‌الجزایری در پلی‌نزی اقیانوس آرام است.' },
+    { id: 'tt', name: 'ترینیداد و توباگو', flag: '🇹🇹', flagImage: 'https://flagcdn.com/w80/tt.png', capital: 'پورت آو اسپین', religion: 'مسیحیت و هندوئیسم و اسلام', population: '۱.۵ میلیون', language: 'انگلیسی', area: '۵,۱۳۰ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'دلار ترینیداد و توباگو', phone: '۱-۸۶۸+', wiki: 'https://fa.wikipedia.org/wiki/ترینیداد_و_توباگو', desc: 'ترینیداد و توباگو کشوری جزیره‌ای در جنوب کارائیب و زادگاه سبک موسیقی کالیپسو است.' },
+    { id: 'tn', name: 'تونس', flag: '🇹🇳', flagImage: 'https://flagcdn.com/w80/tn.png', capital: 'تونس', religion: 'اسلام (سنی)', population: '۱۲.۴ میلیون', language: 'عربی', area: '۱۶۳,۶۱۰ کیلومتر مربع', government: 'جمهوری', currency: 'دینار تونس', phone: '۲۱۶+', wiki: 'https://fa.wikipedia.org/wiki/تونس', desc: 'تونس کشوری در شمال آفریقا و محل تمدن باستانی کارتاژ است.' },
+    { id: 'tr', name: 'ترکیه', flag: '🇹🇷', flagImage: 'https://flagcdn.com/w80/tr.png', capital: 'آنکارا', religion: 'اسلام (عمدتاً سنی)', population: '۸۶ میلیون', language: 'ترکی استانبولی', area: '۷۸۳,۵۶۲ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'لیر ترکیه', phone: '۹۰+', wiki: 'https://fa.wikipedia.org/wiki/ترکیه', desc: 'ترکیه کشوری میان اروپا و آسیا با میراث عثمانی و شهر تاریخی استانبول است.' },
+    { id: 'tm', name: 'ترکمنستان', flag: '🇹🇲', flagImage: 'https://flagcdn.com/w80/tm.png', capital: 'عشق‌آباد', religion: 'اسلام (سنی)', population: '۷ میلیون', language: 'ترکمنی', area: '۴۹۱,۲۱۰ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'منات ترکمنستان', phone: '۹۹۳+', wiki: 'https://fa.wikipedia.org/wiki/ترکمنستان', desc: 'ترکمنستان کشوری در آسیای مرکزی و بخش بزرگی از آن پوشیده از صحرای قره‌قوم است.' },
+    { id: 'tv', name: 'تووالو', flag: '🇹🇻', flagImage: 'https://flagcdn.com/w80/tv.png', capital: 'فونافوتی', religion: 'مسیحیت', population: '۱۱ هزار', language: 'تووالویی و انگلیسی', area: '۲۶ کیلومتر مربع', government: 'پادشاهی مشروطه', currency: 'دلار استرالیا', phone: '۶۸۸+', wiki: 'https://fa.wikipedia.org/wiki/تووالو', desc: 'تووالو یکی از کوچک‌ترین کشورهای جهان و مجموعه‌ای از جزایر مرجانی در اقیانوس آرام است.' },
+
+    { id: 'ug', name: 'اوگاندا', flag: '🇺🇬', flagImage: 'https://flagcdn.com/w80/ug.png', capital: 'کامپالا', religion: 'مسیحیت و اسلام', population: '۵۱ میلیون', language: 'انگلیسی و سواحیلی', area: '۲۴۱,۵۵۰ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'شیلینگ اوگاندا', phone: '۲۵۶+', wiki: 'https://fa.wikipedia.org/wiki/اوگاندا', desc: 'اوگاندا کشوری در شرق آفریقا و یکی از منابع رود نیل است.' },
+    { id: 'ua', name: 'اوکراین', flag: '🇺🇦', flagImage: 'https://flagcdn.com/w80/ua.png', capital: 'کی‌یف', religion: 'مسیحیت ارتدوکس', population: '۳۷ میلیون', language: 'اوکراینی', area: '۶۰۳,۶۲۸ کیلومتر مربع', government: 'جمهوری نیمه‌ریاستی', currency: 'گریونا', phone: '۳۸۰+', wiki: 'https://fa.wikipedia.org/wiki/اوکراین', desc: 'اوکراین یکی از بزرگترین کشورهای اروپا و دارای زمین‌های کشاورزی حاصلخیز است.' },
+    { id: 'ae', name: 'امارات متحده عربی', flag: '🇦🇪', flagImage: 'https://flagcdn.com/w80/ae.png', capital: 'ابوظبی', religion: 'اسلام (سنی و شیعه)', population: '۱۱ میلیون', language: 'عربی', area: '۸۳,۶۰۰ کیلومتر مربع', government: 'فدراسیون امیرنشین‌ها', currency: 'درهم امارات', phone: '۹۷۱+', wiki: 'https://fa.wikipedia.org/wiki/امارات_متحده_عربی', desc: 'امارات کشوری فدرال در خلیج فارس و مرکز مهم تجارت، گردشگری و فناوری است.' },
+    { id: 'gb', name: 'بریتانیا', flag: '🇬🇧', flagImage: 'https://flagcdn.com/w80/gb.png', capital: 'لندن', religion: 'مسیحیت و بی‌دینی', population: '۶۹ میلیون', language: 'انگلیسی', area: '۲۴۳,۶۱۰ کیلومتر مربع', government: 'پادشاهی مشروطه پارلمانی', currency: 'پوند استرلینگ', phone: '۴۴+', wiki: 'https://fa.wikipedia.org/wiki/بریتانیا', desc: 'بریتانیا شامل انگلستان، اسکاتلند، ولز و ایرلند شمالی است.' },
+    { id: 'us', name: 'ایالات متحده', flag: '🇺🇸', flagImage: 'https://flagcdn.com/w80/us.png', capital: 'واشنگتن دی‌سی', religion: 'مسیحیت و بی‌دینی', population: '۳۴۷ میلیون', language: 'انگلیسی', area: '۹,۸۳۳,۵۱۷ کیلومتر مربع', government: 'جمهوری فدرال ریاستی', currency: 'دلار آمریکا', phone: '۱+', wiki: 'https://fa.wikipedia.org/wiki/ایالات_متحده_آمریکا', desc: 'ایالات متحده کشوری پهناور با تنوع جغرافیایی، فرهنگی و اقتصادی بسیار زیاد است.' },
+    { id: 'uy', name: 'اروگوئه', flag: '🇺🇾', flagImage: 'https://flagcdn.com/w80/uy.png', capital: 'مونته‌ویدئو', religion: 'مسیحیت و بی‌دینی', population: '۳.۴ میلیون', language: 'اسپانیایی', area: '۱۷۶,۲۱۵ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'پزو اروگوئه', phone: '۵۹۸+', wiki: 'https://fa.wikipedia.org/wiki/اروگوئه', desc: 'اروگوئه کشوری کوچک و نسبتاً توسعه‌یافته در جنوب شرقی آمریکای جنوبی است.' },
+    { id: 'uz', name: 'ازبکستان', flag: '🇺🇿', flagImage: 'https://flagcdn.com/w80/uz.png', capital: 'تاشکند', religion: 'اسلام (سنی)', population: '۳۷ میلیون', language: 'ازبکی', area: '۴۴۸,۹۷۸ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'سوم ازبکستان', phone: '۹۹۸+', wiki: 'https://fa.wikipedia.org/wiki/ازبکستان', desc: 'ازبکستان کشوری در قلب آسیای مرکزی و محل شهرهای تاریخی سمرقند و بخارا است.' },
+
+    { id: 'vu', name: 'وانواتو', flag: '🇻🇺', flagImage: 'https://flagcdn.com/w80/vu.png', capital: 'پورت ویلا', religion: 'مسیحیت و باورهای بومی', population: '۳۳۰ هزار', language: 'بیسلاما، انگلیسی و فرانسوی', area: '۱۲,۱۸۹ کیلومتر مربع', government: 'جمهوری پارلمانی', currency: 'واتو', phone: '۶۷۸+', wiki: 'https://fa.wikipedia.org/wiki/وانواتو', desc: 'وانواتو مجمع‌الجزایری آتشفشانی در اقیانوس آرام جنوبی است.' },
+    { id: 'va', name: 'واتیکان', flag: '🇻🇦', flagImage: 'https://flagcdn.com/w80/va.png', capital: 'واتیکان', religion: 'مسیحیت (کاتولیک)', population: '۸۰۰', language: 'لاتین و ایتالیایی', area: '۰.۴۹ کیلومتر مربع', government: 'سلطنت مطلقه انتخابی', currency: 'یورو', phone: '۳۷۹+', wiki: 'https://fa.wikipedia.org/wiki/واتیکان', desc: 'واتیکان کوچک‌ترین کشور جهان و مرکز کلیسای کاتولیک روم است.' },
+    { id: 've', name: 'ونزوئلا', flag: '🇻🇪', flagImage: 'https://flagcdn.com/w80/ve.png', capital: 'کاراکاس', religion: 'مسیحیت', population: '۲۹ میلیون', language: 'اسپانیایی', area: '۹۱۶,۴۴۵ کیلومتر مربع', government: 'جمهوری فدرال', currency: 'بولیوار', phone: '۵۸+', wiki: 'https://fa.wikipedia.org/wiki/ونزوئلا', desc: 'ونزوئلا در شمال آمریکای جنوبی و دارای ذخایر عظیم نفت و آبشار آنجل است.' },
+    { id: 'vn', name: 'ویتنام', flag: '🇻🇳', flagImage: 'https://flagcdn.com/w80/vn.png', capital: 'هانوی', religion: 'بودیسم و باورهای سنتی', population: '۱۰۱ میلیون', language: 'ویتنامی', area: '۳۳۱,۲۱۲ کیلومتر مربع', government: 'جمهوری سوسیالیستی تک‌حزبی', currency: 'دانگ', phone: '۸۴+', wiki: 'https://fa.wikipedia.org/wiki/ویتنام', desc: 'ویتنام کشوری در جنوب شرقی آسیا با سواحل طولانی و تاریخ فرهنگی غنی است.' },
+
+    { id: 'ye', name: 'یمن', flag: '🇾🇪', flagImage: 'https://flagcdn.com/w80/ye.png', capital: 'صنعا', religion: 'اسلام (سنی و شیعه)', population: '۴۱ میلیون', language: 'عربی', area: '۵۲۷,۹۶۸ کیلومتر مربع', government: 'جمهوری', currency: 'ریال یمن', phone: '۹۶۷+', wiki: 'https://fa.wikipedia.org/wiki/یمن', desc: 'یمن کشوری تاریخی در جنوب شبه‌جزیره عربستان با معماری و فرهنگ کهن است.' },
+    { id: 'zm', name: 'زامبیا', flag: '🇿🇲', flagImage: 'https://flagcdn.com/w80/zm.png', capital: 'لوساکا', religion: 'مسیحیت', population: '۲۲ میلیون', language: 'انگلیسی', area: '۷۵۲,۶۱۸ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'کواچا زامبیا', phone: '۲۶۰+', wiki: 'https://fa.wikipedia.org/wiki/زامبیا', desc: 'زامبیا کشوری در جنوب آفریقا و محل آبشار مشهور ویکتوریا است.' },
+    { id: 'zw', name: 'زیمبابوه', flag: '🇿🇼', flagImage: 'https://flagcdn.com/w80/zw.png', capital: 'هراره', religion: 'مسیحیت و باورهای سنتی', population: '۱۷ میلیون', language: 'انگلیسی، شونا و سیندبله', area: '۳۹۰,۷۵۷ کیلومتر مربع', government: 'جمهوری ریاستی', currency: 'دلار زیمبابوه و ارزهای خارجی', phone: '۲۶۳+', wiki: 'https://fa.wikipedia.org/wiki/زیمبابوه', desc: 'زیمبابوه کشوری در جنوب آفریقا با ویرانه‌های تاریخی و حیات وحش فراوان است.' },
+
+    { id: 'ir', name: 'ایران', flag: '🇮🇷', flagImage: 'https://flagcdn.com/w80/ir.png', capital: 'تهران', religion: 'اسلام (شیعه و سنی)', population: '۹۲ میلیون', language: 'فارسی', area: '۱,۶۴۸,۱۹۵ کیلومتر مربع', government: 'جمهوری اسلامی', currency: 'ریال', phone: '۹۸+', wiki: 'https://fa.wikipedia.org/wiki/ایران', desc: 'ایران کشوری در غرب آسیا با تاریخی کهن و تنوع فرهنگی و اقلیمی است.' },
+    { id: 'eg', name: 'مصر', flag: '🇪🇬', flagImage: 'https://flagcdn.com/w80/eg.png', capital: 'قاهره', religion: 'اسلام (سنی) و مسیحیت', population: '۱۱۸ میلیون', language: 'عربی', area: '۱,۰۰۱,۴۵۰ کیلومتر مربع', government: 'جمهوری', currency: 'پوند مصر', phone: '۲۰+', wiki: 'https://fa.wikipedia.org/wiki/مصر', desc: 'مصر سرزمین تمدن باستانی، اهرام، رود نیل و یکی از مهم‌ترین مراکز فرهنگی جهان عرب است.' },
+    { id: 'ca', name: 'کانادا', flag: '🇨🇦', flagImage: 'https://flagcdn.com/w80/ca.png', capital: 'اتاوا', religion: 'مسیحیت و بی‌دینی', population: '۴۱ میلیون', language: 'انگلیسی و فرانسوی', area: '۹,۹۸۴,۶۷۰ کیلومتر مربع', government: 'پادشاهی مشروطه فدرال', currency: 'دلار کانادا', phone: '۱+', wiki: 'https://fa.wikipedia.org/wiki/کانادا', desc: 'کانادا دومین کشور بزرگ جهان و دارای طبیعت گسترده و شهرهای چندفرهنگی است.' },
+    { id: 'ch', name: 'سوئیس', flag: '🇨🇭', flagImage: 'https://flagcdn.com/w80/ch.png', capital: 'برن', religion: 'مسیحیت و بی‌دینی', population: '۹ میلیون', language: 'آلمانی، فرانسوی، ایتالیایی و رومانش', area: '۴۱,۲۸۵ کیلومتر مربع', government: 'جمهوری فدرال', currency: 'فرانک سوئیس', phone: '۴۱+', wiki: 'https://fa.wikipedia.org/wiki/سوئیس', desc: 'سوئیس کشوری کوهستانی در قلب اروپا و مشهور به ساعت، بانکداری و شکلات است.' }
+    ];
+
+  
+
+
+    // عناصر DOM
+    const countryListEl = document.getElementById('countryList');
+    const searchInput = document.getElementById('searchInput');
+    const detailPanel = document.getElementById('detailPanel');
+    const closeDetailBtn = document.getElementById('closeDetailBtn');
+    const backHomeBtn = document.getElementById('backHomeBtn');
+    const emptyState = document.getElementById('emptyState');
+
+    // المان‌های جزئیات
+    const detailFlag = document.getElementById('detailFlag');
+    const detailName = document.getElementById('detailName');
+    const detailGrid = document.getElementById('detailGrid');
+    const detailDesc = document.getElementById('detailDesc');
+    const wikiLink = document.getElementById('wikiLink');
+
+    // متغیر state
+    let currentFiltered = [...countries];
+    let selectedCountryId = null;
+
+    // ----------------------------------- توابع -----------------------------------
+    function renderCountryList(filtered) {
+      countryListEl.innerHTML = '';
+      if (!filtered || filtered.length === 0) {
+        countryListEl.innerHTML = `<div class="empty-state">🌍 هیچ کشوری یافت نشد</div>`;
+        return;
+      }
+      filtered.forEach(c => {
+        const div = document.createElement('div');
+        div.className = 'country-item';
+        div.setAttribute('data-id', c.id);
+        div.innerHTML = `
+        <img class="country-flag-img" 
+            src="${c.flagImage}" 
+            alt="پرچم ${c.name}">
+        <span class="country-name">${c.name} <small>${c.capital}</small></span>
+        <span class="country-arrow">›</span>
+        `;
+        div.addEventListener('click', function(e) {
+          e.stopPropagation();
+          const id = this.getAttribute('data-id');
+          showDetail(id);
+        });
+        countryListEl.appendChild(div);
+      });
+    }
+
+    function showDetail(countryId) {
+      const country = countries.find(c => c.id === countryId);
+      if (!country) return;
+      selectedCountryId = countryId;
+      // پر کردن پنل
+      detailFlag.innerHTML = `<img class="detail-flag-img" src="${country.flagImage}" alt="پرچم ${country.name}">`;
+      detailName.textContent = country.name;
+      // grid
+      detailGrid.innerHTML = `
+        <div class="detail-item"><div class="label">پایتخت</div><div class="value">${country.capital}</div></div>
+        <div class="detail-item"><div class="label">مذهب</div><div class="value">${country.religion}</div></div>
+        <div class="detail-item"><div class="label">جمعیت</div><div class="value">${country.population}</div></div>
+        <div class="detail-item"><div class="label">زبان رسمی</div><div class="value">${country.language}</div></div>
+        <div class="detail-item"><div class="label">مساحت</div><div class="value">${country.area}</div></div>
+        <div class="detail-item"><div class="label">نوع حکومت</div><div class="value">${country.government}</div></div>
+        <div class="detail-item"><div class="label">پول رایج</div><div class="value">${country.currency}</div></div>
+        <div class="detail-item"><div class="label">پیش‌شماره</div><div class="value">+${country.phone}</div></div>
+      `;
+      detailDesc.textContent = country.desc || 'توضیحات تکمیلی در ویکی‌پدیا قابل مشاهده است.';
+      wikiLink.href = country.wiki || '#';
+      wikiLink.target = '_blank';
+      
+      detailPanel.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function hideDetail() {
+      detailPanel.classList.remove('active');
+      document.body.style.overflow = '';
+      selectedCountryId = null;
+    }
+
+    function filterCountries(query) {
+      const q = query.trim().toLowerCase();
+      if (q === '') {
+        currentFiltered = [...countries];
+      } else {
+        currentFiltered = countries.filter(c => 
+          c.name.includes(q) || 
+          c.capital.includes(q) || 
+          c.language.includes(q) ||
+          c.id.includes(q)
+        );
+      }
+      renderCountryList(currentFiltered);
+      // اگر جزئیات باز است و کشور انتخاب شده در فیلتر نیست، ببند
+      if (selectedCountryId) {
+        const stillExists = currentFiltered.some(c => c.id === selectedCountryId);
+        if (!stillExists) hideDetail();
+      }
+    }
+
+    // ----------------------------------- رویدادها -----------------------------------
+    // جستجو
+    searchInput.addEventListener('input', function(e) {
+      filterCountries(e.target.value);
+    });
+
+    // بستن جزئیات
+    closeDetailBtn.addEventListener('click', hideDetail);
+
+    // برگشت به صفحه اصلی (بستن جزئیات + پاک کردن جستجو + رفتن به بالای لیست)
+    backHomeBtn.addEventListener('click', function() {
+      hideDetail();
+      searchInput.value = '';
+      filterCountries('');
+      // اسکرول به بالای لیست
+      countryListEl.scrollTop = 0;
+      // اگر صفحه به بالا نرود، با فوکوس روی جستجو
+      searchInput.focus();
+      // با کمی تاخیر به بالای اپ
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      window.location.href = '../index.html';
+    });
+
+    // کلیک روی پس‌زمینه پنل آن را می‌بندد؛ محتوای پنل باز می‌ماند.
+    detailPanel.addEventListener('click', function(e) {
+      if (e.target === detailPanel) hideDetail();
+    });
+
+    // جلوگیری از بسته شدن هنگام کلیک روی لینک ویکی
+    wikiLink.addEventListener('click', function(e) {
+      e.stopPropagation();
+    });
+
+    // بستن پنل با کلید ESC
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && detailPanel.classList.contains('active')) {
+        hideDetail();
+      }
+    });
+
+    // رندر اولیه
+    renderCountryList(countries);
+
+    // نمایش اولین کشور به عنوان نمونه (اختیاری) - غیرفعال
+    // اما اگر کاربر خواست، می‌تواند جستجو کند.
+    // برای تجربه بهتر، اولین کشور را نشان نمی‌دهیم.
+
+    // اضافه کردن قابلیت تاچ برای اسکرول روان
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

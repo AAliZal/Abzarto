@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/counter.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>شمارنده <small>| ضربات</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="counter-container">
+      <div class="counter-display">
+        <div class="counter-number" id="counterDisplay">0</div>
+        <div class="counter-label">
+          <span class="count-type" id="countLabel">ضربه</span>
+        </div>
+      </div>
+
+      <button class="hit-btn" id="hitBtn">
+        <span class="icon">👆</span>
+        بزن!
+      </button>
+
+      <div class="controls">
+        <button class="btn-undo" id="undoBtn">↺ برگرد</button>
+        <button class="btn-reset" id="resetBtn">🗑️ صفر</button>
+        <button class="btn-save" id="saveBtn">💾 ذخیره</button>
+      </div>
+
+      <div class="history-box" id="historyBox">
+        <div class="history-title">
+          <span>📜 تاریخچه</span>
+          <span id="historyCount">۰</span>
+        </div>
+        <div id="historyList">
+          <div class="history-empty">هنوز ضربه‌ای ثبت نشده است</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== عناصر DOM =====
+    const counterDisplay = document.getElementById('counterDisplay');
+    const countLabel = document.getElementById('countLabel');
+    const hitBtn = document.getElementById('hitBtn');
+    const undoBtn = document.getElementById('undoBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    const historyList = document.getElementById('historyList');
+    const historyCount = document.getElementById('historyCount');
+    const toast = document.getElementById('toast');
+
+    let count = 0;
+    let history = [];
+    let toastTimer = null;
+
+    // ===== ذخیره‌سازی =====
+    function loadData() {
+      try {
+        const saved = localStorage.getItem('counter_data');
+        if (saved) {
+          const data = JSON.parse(saved);
+          count = Number.isSafeInteger(Number(data.count)) && Number(data.count) >= 0 ? Number(data.count) : 0;
+          history = Array.isArray(data.history)
+            ? data.history.filter(item => item && Number.isSafeInteger(Number(item.count)) && Number(item.count) >= 0 && Number.isFinite(Number(item.time))).map(item => ({ count: Number(item.count), time: Number(item.time) })).slice(-100)
+            : [];
+        }
+      } catch (e) {
+        count = 0;
+        history = [];
+      }
+      if (history.length) count = Math.max(count, history[history.length - 1].count);
+      updateDisplay();
+      renderHistory();
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem('counter_data', JSON.stringify({ count, history }));
+      } catch (e) {}
+    }
+
+    // ===== بروزرسانی نمایش =====
+    function updateDisplay() {
+      counterDisplay.textContent = count;
+      
+      // انیمیشن پاپ
+      counterDisplay.classList.remove('pop');
+      // Force reflow
+      void counterDisplay.offsetWidth;
+      counterDisplay.classList.add('pop');
+      
+      // بروزرسانی برچسب
+      if (count === 0) {
+        countLabel.textContent = 'هیچ ضربه‌ای';
+      } else if (count === 1) {
+        countLabel.textContent = '۱ ضربه';
+      } else {
+        countLabel.textContent = `${count} ضربه`;
+      }
+    }
+
+    // ===== تاریخچه =====
+    function renderHistory() {
+      historyList.replaceChildren();
+      if (history.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'history-empty';
+        empty.textContent = 'هنوز ضربه‌ای ثبت نشده است';
+        historyList.appendChild(empty);
+        historyCount.textContent = '۰';
+        return;
+      }
+
+      historyCount.textContent = history.length.toLocaleString('fa-IR');
+      // نمایش ۱۰ مورد آخر
+      const recent = history.slice(-10).reverse();
+      recent.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'history-item';
+        const hitCount = document.createElement('span');
+        hitCount.className = 'h-count';
+        hitCount.textContent = Number(item.count).toLocaleString('fa-IR');
+        const time = document.createElement('span');
+        time.className = 'h-time';
+        time.textContent = new Date(item.time).toLocaleTimeString('fa-IR');
+        row.append(hitCount, time);
+        historyList.appendChild(row);
+      });
+      if (history.length > 10) {
+        const more = document.createElement('div');
+        more.className = 'history-item';
+        more.style.cssText = 'color:#8a9cb0;font-size:0.7rem;text-align:center;border-bottom:none;';
+        more.textContent = `... و ${(history.length - 10).toLocaleString('fa-IR')} مورد دیگر`;
+        historyList.appendChild(more);
+      }
+    }
+
+    // ===== اضافه کردن ضربه =====
+    function addHit() {
+      count++;
+      history.push({ count, time: Date.now() });
+      if (history.length > 100) history.shift();
+      updateDisplay();
+      renderHistory();
+      saveData();
+      
+      // بازخورد لمسی
+      if (navigator.vibrate) navigator.vibrate(15);
+      
+      // به‌روزرسانی دکمه
+      hitBtn.style.transform = 'scale(0.92)';
+      setTimeout(() => {
+        hitBtn.style.transform = '';
+      }, 100);
+    }
+
+    // ===== برگرداندن آخرین ضربه =====
+    function undoHit() {
+      if (count <= 0) {
+        showToast('⚠️ هیچ ضربه‌ای برای برگرداندن وجود ندارد');
+        return;
+      }
+      count--;
+      if (history.length > 0) history.pop();
+      updateDisplay();
+      renderHistory();
+      saveData();
+      showToast('↺ آخرین ضربه برگردانده شد');
+      if (navigator.vibrate) navigator.vibrate(20);
+    }
+
+    // ===== تنظیم مجدد =====
+    function resetCounter() {
+      if (count === 0 && history.length === 0) {
+        showToast('⚠️ چیزی برای صفر کردن وجود ندارد');
+        return;
+      }
+      appConfirm('آیا از صفر کردن شمارنده مطمئن هستید؟', 'صفر کردن').then(function(ok){
+        if (!ok) return;
+        count = 0;
+        history = [];
+        updateDisplay();
+        renderHistory();
+        saveData();
+        showToast('🗑️ شمارنده صفر شد');
+        if (navigator.vibrate) navigator.vibrate(30);
+      });
+    }
+
+    // ===== ذخیره =====
+    function saveCounter() {
+      if (count === 0) {
+        showToast('⚠️ عددی برای ذخیره وجود ندارد');
+        return;
+      }
+      saveData();
+      showToast(`💾 شمارنده با ${count} ضربه ذخیره شد`);
+      if (navigator.vibrate) navigator.vibrate(20);
+    }
+
+    // ===== Toast =====
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    // ===== رویدادها =====
+    hitBtn.addEventListener('click', addHit);
+    undoBtn.addEventListener('click', undoHit);
+    resetBtn.addEventListener('click', resetCounter);
+    saveBtn.addEventListener('click', saveCounter);
+
+    // ===== میانبر صفحه کلید =====
+    document.addEventListener('keydown', function(e) {
+      if (e.key === ' ' || e.key === 'Space') {
+        e.preventDefault();
+        addHit();
+      }
+      if (e.key === 'z' || e.key === 'Z') {
+        e.preventDefault();
+        undoHit();
+      }
+      if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        resetCounter();
+      }
+      if (e.key === 's' || e.key === 'S') {
+        e.preventDefault();
+        saveCounter();
+      }
+    });
+
+    // ===== مقداردهی اولیه =====
+    loadData();
+    showToast('👆 برای شمارش ضربه بزنید');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

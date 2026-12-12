@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/geometry.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت">←</a>
+    <h1>هندسه‌یاب <small>| محاسبات</small></h1>
+  </div>
+  <div class="content">
+    <div class="section-title">اشکال دوبعدی</div>
+    <div class="shape-grid" id="grid2d"></div>
+    <div class="section-title">اشکال سه‌بعدی</div>
+    <div class="shape-grid" id="grid3d"></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <div style="width:40px"></div>
+    <h2 id="sheetTitle">شکل</h2>
+    <button class="sheet-close" id="sheetClose" aria-label="بستن">✕</button>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+    function svgWrap(inner) {
+    return '<svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg" class="geo">' + inner + '</svg>';
+  }
+  function lab(x, y, t) {
+    return '<text class="geo-label" x="' + x + '" y="' + y + '" text-anchor="middle">' + t + '</text>';
+  }
+  function edge(x1, y1, x2, y2, cls) {
+    return '<line class="geo-edge' + (cls ? ' ' + cls : '') + '" x1="' + x1 + '" y1="' + y1 +
+      '" x2="' + x2 + '" y2="' + y2 + '"/>';
+  }
+  function face(pts, cls) {
+    return '<polygon class="geo-face' + (cls ? ' ' + cls : '') + '" points="' + pts + '"/>';
+  }
+  // Half of a base ellipse. back = the hidden half (dashed).
+  function rim(cx, cy, rx, ry, back) {
+    return '<path class="geo-edge' + (back ? ' geo-hidden' : '') + '" d="M' + (cx - rx) + ',' + cy +
+      ' A' + rx + ',' + ry + ' 0 0 ' + (back ? 1 : 0) + ' ' + (cx + rx) + ',' + cy + '"/>';
+  }
+  function dot(x, y) {
+    return '<circle class="geo-dot" cx="' + x + '" cy="' + y + '" r="2.8"/>';
+  }
+
+  const thumbs = {
+    /* ---------- 2D ---------- */
+    square: svgWrap(face('55,30 145,30 145,110 55,110') + lab(100,22,'a')),
+    rect: svgWrap(face('32,38 168,38 168,102 32,102') + lab(100,30,'a') + lab(182,74,'b')),
+    para: svgWrap(face('42,108 154,108 168,34 56,34') + edge(56,34,56,108,'geo-dash') +
+      lab(98,126,'a') + lab(42,76,'h')),
+    rhomb: svgWrap(face('100,20 168,70 100,120 32,70') + edge(32,70,168,70,'geo-dash') +
+      edge(100,20,100,120,'geo-dash') + dot(100,70) + lab(146,42,'a')),
+    tri: svgWrap(face('100,24 172,116 28,116') + edge(100,24,100,116,'geo-dash') +
+      lab(100,133,'a') + lab(112,72,'h')),
+    trap: svgWrap(face('34,116 166,116 140,30 60,30') + edge(100,30,100,116,'geo-dash') +
+      lab(100,133,'a') + lab(100,22,'b') + lab(112,74,'h')),
+    pent: svgWrap(face('100,18 174,70 146,120 54,120 26,70') + lab(148,40,'a')),
+    hex: svgWrap(face('100,18 166,48 166,92 100,122 34,92 34,48') + lab(148,32,'a')),
+    oct: svgWrap(face('72,22 128,22 168,52 168,88 128,118 72,118 32,88 32,52') + lab(162,34,'a')),
+    circ: svgWrap('<circle class="geo-face" cx="100" cy="70" r="46"/>' + edge(100,70,146,70) +
+      dot(100,70) + lab(126,62,'r')),
+    sect: svgWrap('<path class="geo-face f2" d="M100,70 L100,24 A46,46 0 0 1 146,70 Z"/>' +
+      edge(100,70,146,70,'geo-thin') + dot(100,70) + lab(136,42,'θ') + lab(122,62,'r')),
+    ellip: svgWrap('<ellipse class="geo-face" cx="100" cy="70" rx="70" ry="38"/>' +
+      edge(100,70,170,70,'geo-thin') + edge(100,70,100,32,'geo-thin') +
+      dot(100,70) + lab(142,62,'a') + lab(110,50,'b')),
+
+    /* ---------- 3D ---------- */
+    cube: svgWrap(
+      face('48,52 80,30 144,30 112,52','f2') +
+      face('112,52 144,30 144,94 112,116','f3') +
+      face('48,52 112,52 112,116 48,116') +
+      lab(80,130,'a')),
+
+    box: svgWrap(
+      face('32,58 66,32 138,32 104,58','f2') +
+      face('104,58 138,32 138,92 104,118','f3') +
+      face('32,58 104,58 104,118 32,118') +
+      lab(68,131,'a') + lab(133,115,'b') + lab(22,88,'c')),
+
+    prism: svgWrap(
+      face('38,104 126,116 126,62 38,50','f2') +
+      face('126,116 104,74 104,20 126,62','f3') +
+      face('38,50 126,62 104,20') +
+      lab(144,94,'h')),
+
+    sphere: svgWrap(
+      '<defs><radialGradient id="geoSphere" cx="35%" cy="28%" r="80%">' +
+      '<stop offset="0%" stop-color="#d3f6f7"/><stop offset="55%" stop-color="#4fb2b9"/>' +
+      '<stop offset="100%" stop-color="#0b4c54"/></radialGradient></defs>' +
+      '<circle class="geo-solid" cx="100" cy="70" r="46" fill="url(#geoSphere)"/>' +
+      '<ellipse class="geo-edge geo-thin" cx="100" cy="70" rx="46" ry="15"/>' +
+      '<ellipse class="geo-edge geo-thin" cx="100" cy="70" rx="15" ry="46"/>' +
+      edge(100,70,146,70) + dot(100,70) + lab(126,62,'r')),
+
+    cap: svgWrap(
+      '<path class="geo-face" d="M50,40 H150 A30,30 0 0 1 150,100 H50 A30,30 0 0 1 50,40 Z"/>' +
+      '<ellipse class="geo-edge geo-thin" cx="50" cy="70" rx="10" ry="30"/>' +
+      '<ellipse class="geo-edge geo-thin" cx="150" cy="70" rx="10" ry="30"/>' +
+      edge(50,70,150,70,'geo-dash') +
+      lab(100,62,'a') + lab(152,128,'r')),
+
+    cyl: svgWrap(
+      '<path class="geo-face f3" d="M52,30 L52,108 A48,15 0 0 0 148,108 L148,30 Z"/>' +
+      '<ellipse class="geo-face f2" cx="100" cy="30" rx="48" ry="15"/>' +
+      rim(100,108,48,15,true) +
+      lab(162,74,'h') + lab(126,25,'r')),
+
+    pyr: svgWrap(
+      face('100,16 34,104 100,126','f3') +
+      face('100,16 100,126 166,104','f2') +
+      edge(100,16,100,82,'geo-hidden') +
+      edge(34,104,100,82,'geo-hidden') +
+      edge(166,104,100,82,'geo-hidden') +
+      edge(100,16,100,104,'geo-dash') + dot(100,104) +
+      lab(112,58,'h') + lab(70,120,'a')),
+
+    cone: svgWrap(
+      '<path class="geo-face" d="M42,108 L100,20 L158,108 A58,16 0 0 1 42,108 Z"/>' +
+      rim(100,108,58,16,true) +
+      edge(100,20,100,108,'geo-dash') +
+      lab(112,66,'h') + lab(146,124,'r')),
+
+    frust: svgWrap(
+      '<path class="geo-face f3" d="M68,34 L42,110 A58,16 0 0 0 158,110 L132,34 A32,10 0 0 1 68,34 Z"/>' +
+      '<ellipse class="geo-face f2" cx="100" cy="34" rx="32" ry="10"/>' +
+      rim(100,110,58,16,true) +
+      lab(112,74,'h') + lab(148,28,'r₂') + lab(150,126,'r₁')),
+
+    dode: svgWrap(
+      '<polygon class="geo-face" points="110.0,39.1 132.5,70.0 110.0,100.9 73.7,89.1 73.7,50.9"/>' +
+      '<polygon class="geo-face" points="73.7,50.9 73.7,89.1 57.5,100.9 47.4,70.0 57.5,39.1"/>' +
+      '<polygon class="geo-face" points="116.2,120.0 83.8,120.0 57.5,100.9 73.7,89.1 110.0,100.9"/>' +
+      '<polygon class="geo-face" points="110.0,39.1 73.7,50.9 57.5,39.1 83.8,20.0 116.2,20.0"/>' +
+      '<polygon class="geo-face" points="142.5,100.9 116.2,120.0 110.0,100.9 132.5,70.0 152.6,70.0"/>' +
+      '<polygon class="geo-face" points="152.6,70.0 132.5,70.0 110.0,39.1 116.2,20.0 142.5,39.1"/>' +
+      '<polygon class="geo-face" points="67.5,70.0 47.4,70.0 57.5,100.9 83.8,120.0 90.0,100.9"/>' +
+      '<polygon class="geo-face f3" points="142.5,100.9 126.3,89.1 90.0,100.9 83.8,120.0 116.2,120.0"/>' +
+      '<polygon class="geo-face f3" points="90.0,39.1 83.8,20.0 57.5,39.1 47.4,70.0 67.5,70.0"/>' +
+      '<polygon class="geo-face f3" points="116.2,20.0 83.8,20.0 90.0,39.1 126.3,50.9 142.5,39.1"/>' +
+      '<polygon class="geo-face f3" points="126.3,50.9 126.3,89.1 142.5,100.9 152.6,70.0 142.5,39.1"/>' +
+      '<polygon class="geo-face f2" points="90.0,39.1 67.5,70.0 90.0,100.9 126.3,89.1 126.3,50.9"/>' +
+      lab(100,133,'a')),
+
+    hexp: svgWrap(
+      '<polygon class="geo-face" points="69,32 69,106 100,124 131,106 131,32 100,14"/>' +
+      '<polygon class="geo-face f2" points="100,14 131,32 131,68 100,86 69,68 69,32"/>' +
+      edge(100,86,100,124) +
+      edge(100,52,131,70,'geo-hidden') + edge(100,52,69,70,'geo-hidden') +
+      lab(148,74,'h') + lab(112,112,'a'))
+  };
+
+  function pos(n) { return n > 0 && isFinite(n); }
+  function tidy(n) {
+    if (!isFinite(n)) return n;
+    return Number(Number(n).toPrecision(10));
+  }
+
+  const shapes = [
+    { id:'square', group:'2d', name:'مربع', thumb:thumbs.square, draw:thumbs.square,
+      formulas:[{n:'مساحت', m:'S = a × a'},{n:'محیط', m:'P = 4 × a'},{n:'قطر', m:'d = a × √2'}],
+      inputs:[{id:'a', fa:'طول ضلع', sym:'a'}],
+      calc:(v)=>{ const a=v.a; if(!pos(a)) return null; return {'مساحت':a*a,'محیط':4*a,'قطر':a*Math.SQRT2}; }
+    },
+    { id:'rect', group:'2d', name:'مستطیل', thumb:thumbs.rect, draw:thumbs.rect,
+      formulas:[{n:'مساحت', m:'S = a × b'},{n:'محیط', m:'P = 2 × (a + b)'},{n:'قطر', m:'d = √(a² + b²)'}],
+      inputs:[{id:'a', fa:'طول', sym:'a'},{id:'b', fa:'عرض', sym:'b'}],
+      calc:(v)=>{ const {a,b}=v; if(!pos(a)||!pos(b)) return null; return {'مساحت':a*b,'محیط':2*(a+b),'قطر':Math.hypot(a,b)}; }
+    },
+    { id:'para', group:'2d', name:'متوازی‌الاضلاع', thumb:thumbs.para, draw:thumbs.para,
+      formulas:[{n:'مساحت', m:'S = a × h'},{n:'محیط', m:'P = 2 × (a + b)'}],
+      inputs:[{id:'a', fa:'قاعده', sym:'a'},{id:'b', fa:'ضلع کناری', sym:'b'},{id:'h', fa:'ارتفاع', sym:'h'}],
+      calc:(v)=>{ const {a,b,h}=v; if(!pos(a)||!pos(b)||!pos(h)) return null; return {'مساحت':a*h,'محیط':2*(a+b)}; }
+    },
+    { id:'rhomb', group:'2d', name:'لوزی', thumb:thumbs.rhomb, draw:thumbs.rhomb,
+      formulas:[{n:'مساحت', m:'S = (d₁ × d₂) ÷ 2'},{n:'محیط', m:'P = 4 × a'}],
+      inputs:[{id:'a', fa:'طول ضلع', sym:'a'},{id:'d1', fa:'قطر اول', sym:'d₁'},{id:'d2', fa:'قطر دوم', sym:'d₂'}],
+      calc:(v)=>{ const {a,d1,d2}=v; if(!pos(a)||!pos(d1)||!pos(d2)) return null; return {'مساحت':(d1*d2)/2,'محیط':4*a}; }
+    },
+    { id:'tri', group:'2d', name:'مثلث', thumb:thumbs.tri, draw:thumbs.tri,
+      formulas:[{n:'مساحت', m:'S = (a × h) ÷ 2'},{n:'محیط', m:'P = a + b + c'}],
+      inputs:[{id:'a', fa:'قاعده', sym:'a'},{id:'b', fa:'ضلع دوم', sym:'b'},{id:'c', fa:'ضلع سوم', sym:'c'},{id:'h', fa:'ارتفاع', sym:'h'}],
+      calc:(v)=>{ const {a,b,c,h}=v; if(!pos(a)||!pos(b)||!pos(c)||!pos(h)) return null; return {'مساحت':(a*h)/2,'محیط':a+b+c}; }
+    },
+    { id:'trap', group:'2d', name:'ذوزنقه', thumb:thumbs.trap, draw:thumbs.trap,
+      formulas:[{n:'مساحت', m:'S = (a + b) × h ÷ 2'},{n:'محیط', m:'P = a + b + c + d'}],
+      inputs:[{id:'a', fa:'قاعده بزرگ', sym:'a'},{id:'b', fa:'قاعده کوچک', sym:'b'},{id:'h', fa:'ارتفاع', sym:'h'},{id:'c', fa:'ساق چپ', sym:'c'},{id:'d', fa:'ساق راست', sym:'d'}],
+      calc:(v)=>{ const {a,b,h,c,d}=v; if(!pos(a)||!pos(b)||!pos(h)||!pos(c)||!pos(d)) return null; return {'مساحت':(a+b)*h/2,'محیط':a+b+c+d}; }
+    },
+    { id:'pent', group:'2d', name:'پنج‌ضلعی منتظم', thumb:thumbs.pent, draw:thumbs.pent,
+      formulas:[{n:'مساحت', m:'S = (5 a²) ÷ (4 tan(36°))'},{n:'محیط', m:'P = 5 × a'}],
+      inputs:[{id:'a', fa:'طول ضلع', sym:'a'}],
+      calc:(v)=>{ const a=v.a; if(!pos(a)) return null; return {'مساحت':(5*a*a)/(4*Math.tan(Math.PI/5)),'محیط':5*a}; }
+    },
+    { id:'hex', group:'2d', name:'شش‌ضلعی منتظم', thumb:thumbs.hex, draw:thumbs.hex,
+      formulas:[{n:'مساحت', m:'S = (3√3 × a²) ÷ 2'},{n:'محیط', m:'P = 6 × a'}],
+      inputs:[{id:'a', fa:'طول ضلع', sym:'a'}],
+      calc:(v)=>{ const a=v.a; if(!pos(a)) return null; return {'مساحت':(3*Math.sqrt(3)*a*a)/2,'محیط':6*a}; }
+    },
+    { id:'oct', group:'2d', name:'هشت‌ضلعی منتظم', thumb:thumbs.oct, draw:thumbs.oct,
+      formulas:[{n:'مساحت', m:'S = 2 (1 + √2) a²'},{n:'محیط', m:'P = 8 × a'}],
+      inputs:[{id:'a', fa:'طول ضلع', sym:'a'}],
+      calc:(v)=>{ const a=v.a; if(!pos(a)) return null; return {'مساحت':2*(1+Math.SQRT2)*a*a,'محیط':8*a}; }
+    },
+    { id:'circ', group:'2d', name:'دایره', thumb:thumbs.circ, draw:thumbs.circ,
+      formulas:[{n:'مساحت', m:'S = π × r²'},{n:'محیط', m:'P = 2 × π × r'}],
+      inputs:[{id:'r', fa:'شعاع', sym:'r'}],
+      calc:(v)=>{ const r=v.r; if(!pos(r)) return null; return {'مساحت':Math.PI*r*r,'محیط':2*Math.PI*r}; }
+    },
+    { id:'sect', group:'2d', name:'قطاع دایره', thumb:thumbs.sect, draw:thumbs.sect,
+      formulas:[{n:'مساحت', m:'S = (θ ÷ 360) × π × r²'},{n:'طول کمان', m:'L = (θ ÷ 360) × 2πr'}],
+      inputs:[{id:'r', fa:'شعاع', sym:'r'},{id:'th', fa:'زاویه به درجه', sym:'θ'}],
+      calc:(v)=>{ const {r,th}=v; if(!pos(r)||!pos(th)||th>360) return null; return {'مساحت':(th/360)*Math.PI*r*r,'طول کمان':(th/360)*2*Math.PI*r}; }
+    },
+    { id:'ellip', group:'2d', name:'بیضی', thumb:thumbs.ellip, draw:thumbs.ellip,
+      formulas:[{n:'مساحت', m:'S = π × a × b'},{n:'محیط تقریبی', m:'P ≈ 2π √((a²+b²)/2)'}],
+      inputs:[{id:'a', fa:'نیم‌قطر بزرگ', sym:'a'},{id:'b', fa:'نیم‌قطر کوچک', sym:'b'}],
+      calc:(v)=>{ const {a,b}=v; if(!pos(a)||!pos(b)) return null; return {'مساحت':Math.PI*a*b,'محیط تقریبی':2*Math.PI*Math.sqrt((a*a+b*b)/2)}; }
+    },
+    { id:'cube', group:'3d', name:'مکعب', thumb:thumbs.cube, draw:thumbs.cube,
+      formulas:[{n:'حجم', m:'V = a³'},{n:'مساحت کل', m:'A = 6 a²'},{n:'قطر فضا', m:'d = a √3'}],
+      inputs:[{id:'a', fa:'طول یال', sym:'a'}],
+      calc:(v)=>{ const a=v.a; if(!pos(a)) return null; return {'حجم':a*a*a,'مساحت کل':6*a*a,'قطر فضا':a*Math.sqrt(3)}; }
+    },
+    { id:'box', group:'3d', name:'مکعب‌مستطیل', thumb:thumbs.box, draw:thumbs.box,
+      formulas:[{n:'حجم', m:'V = a × b × c'},{n:'مساحت کل', m:'A = 2(ab + bc + ca)'}],
+      inputs:[{id:'a', fa:'طول', sym:'a'},{id:'b', fa:'عرض', sym:'b'},{id:'c', fa:'ارتفاع', sym:'c'}],
+      calc:(v)=>{ const {a,b,c}=v; if(!pos(a)||!pos(b)||!pos(c)) return null; return {'حجم':a*b*c,'مساحت کل':2*(a*b+b*c+c*a),'قطر فضا':Math.hypot(a,b,c)}; }
+    },
+    { id:'prism', group:'3d', name:'منشور', thumb:thumbs.prism, draw:thumbs.prism,
+      formulas:[{n:'حجم', m:'V = S × h'},{n:'مساحت کل', m:'A = 2S + P × h'}],
+      inputs:[{id:'S', fa:'مساحت قاعده', sym:'S'},{id:'P', fa:'محیط قاعده', sym:'P'},{id:'h', fa:'ارتفاع منشور', sym:'h'}],
+      calc:(v)=>{ const {S,P,h}=v; if(!pos(S)||!pos(P)||!pos(h)) return null; return {'حجم':S*h,'مساحت کل':2*S+P*h}; }
+    },
+    { id:'sphere', group:'3d', name:'کره', thumb:thumbs.sphere, draw:thumbs.sphere,
+      formulas:[{n:'حجم', m:'V = (4/3) π r³'},{n:'مساحت سطح', m:'A = 4 π r²'}],
+      inputs:[{id:'r', fa:'شعاع', sym:'r'}],
+      calc:(v)=>{ const r=v.r; if(!pos(r)) return null; return {'حجم':(4/3)*Math.PI*r*r*r,'مساحت سطح':4*Math.PI*r*r}; }
+    },
+    { id:'cap', group:'3d', name:'کپسول', thumb:thumbs.cap, draw:thumbs.cap,
+      formulas:[{n:'حجم', m:'V = π r² (a + 4r/3)'},{n:'مساحت سطح', m:'A = 2π r (a + 2r)'}],
+      inputs:[{id:'r', fa:'شعاع دو سر', sym:'r'},{id:'a', fa:'طول بخش میانی', sym:'a'}],
+      calc:(v)=>{ const {r,a}=v; if(!pos(r)||!pos(a)) return null; return {'حجم':Math.PI*r*r*(a+(4/3)*r),'مساحت سطح':2*Math.PI*r*(a+2*r)}; }
+    },
+    { id:'cyl', group:'3d', name:'استوانه', thumb:thumbs.cyl, draw:thumbs.cyl,
+      formulas:[{n:'حجم', m:'V = π r² h'},{n:'مساحت کل', m:'A = 2π r (r + h)'}],
+      inputs:[{id:'r', fa:'شعاع قاعده', sym:'r'},{id:'h', fa:'ارتفاع', sym:'h'}],
+      calc:(v)=>{ const {r,h}=v; if(!pos(r)||!pos(h)) return null; return {'حجم':Math.PI*r*r*h,'مساحت کل':2*Math.PI*r*(r+h)}; }
+    },
+    { id:'pyr', group:'3d', name:'هرم', thumb:thumbs.pyr, draw:thumbs.pyr,
+      formulas:[{n:'حجم', m:'V = (S × h) ÷ 3'},{n:'مساحت کل', m:'A = S + (P × l) ÷ 2'}],
+      inputs:[{id:'S', fa:'مساحت قاعده', sym:'S'},{id:'h', fa:'ارتفاع هرم', sym:'h'},{id:'P', fa:'محیط قاعده', sym:'P'},{id:'l', fa:'ارتفاع جانبی', sym:'l'}],
+      calc:(v)=>{ const {S,h,P,l}=v; if(!pos(S)||!pos(h)||!pos(P)||!pos(l)) return null; return {'حجم':(S*h)/3,'مساحت کل':S+(P*l)/2}; }
+    },
+    { id:'cone', group:'3d', name:'مخروط', thumb:thumbs.cone, draw:thumbs.cone,
+      formulas:[{n:'حجم', m:'V = (π r² h) ÷ 3'},{n:'مساحت کل', m:'A = π r (r + l)'}],
+      inputs:[{id:'r', fa:'شعاع قاعده', sym:'r'},{id:'h', fa:'ارتفاع', sym:'h'},{id:'l', fa:'مولد / ارتفاع جانبی', sym:'l'}],
+      calc:(v)=>{ const {r,h,l}=v; if(!pos(r)||!pos(h)||!pos(l)) return null; return {'حجم':(Math.PI*r*r*h)/3,'مساحت کل':Math.PI*r*(r+l)}; }
+    },
+    { id:'frust', group:'3d', name:'مخروط ناقص', thumb:thumbs.frust, draw:thumbs.frust,
+      formulas:[{n:'حجم', m:'V = π h (r₁² + r₂² + r₁ r₂) ÷ 3'},{n:'مساحت کل', m:'A = π(r₁+r₂)l + π r₁² + π r₂²'}],
+      inputs:[{id:'r1', fa:'شعاع قاعده بزرگ', sym:'r₁'},{id:'r2', fa:'شعاع قاعده کوچک', sym:'r₂'},{id:'h', fa:'ارتفاع', sym:'h'},{id:'l', fa:'مولد', sym:'l'}],
+      calc:(v)=>{ const {r1,r2,h,l}=v; if(!pos(r1)||!pos(r2)||!pos(h)||!pos(l)) return null; return {'حجم':(Math.PI*h/3)*(r1*r1+r2*r2+r1*r2),'مساحت کل':Math.PI*(r1+r2)*l+Math.PI*(r1*r1+r2*r2)}; }
+    },
+    { id:'dode', group:'3d', name:'دوازده‌وجهی منتظم', thumb:thumbs.dode, draw:thumbs.dode,
+      formulas:[{n:'حجم', m:'V = (15 + 7√5) a³ ÷ 4'},{n:'مساحت کل', m:'A = 3 a² √(25 + 10√5)'}],
+      inputs:[{id:'a', fa:'طول یال', sym:'a'}],
+      calc:(v)=>{ const a=v.a; if(!pos(a)) return null; const s=Math.sqrt(5); return {'حجم':(15+7*s)*a*a*a/4,'مساحت کل':3*a*a*Math.sqrt(25+10*s)}; }
+    },
+    { id:'hexp', group:'3d', name:'منشور شش‌ضلعی', thumb:thumbs.hexp, draw:thumbs.hexp,
+      formulas:[{n:'حجم', m:'V = (3√3 / 2) a² h'},{n:'مساحت کل', m:'A = 3√3 a² + 6 a h'}],
+      inputs:[{id:'a', fa:'ضلع قاعده', sym:'a'},{id:'h', fa:'ارتفاع منشور', sym:'h'}],
+      calc:(v)=>{ const {a,h}=v; if(!pos(a)||!pos(h)) return null; return {'حجم':(3*Math.sqrt(3)/2)*a*a*h,'مساحت کل':3*Math.sqrt(3)*a*a+6*a*h}; }
+    }
+  ];
+
+  const FA = '۰۱۲۳۴۵۶۷۸۹';
+  function toEn(s) {
+    return String(s).replace(/[۰-۹]/g, d => String(FA.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  }
+  function fmt(n) {
+    n = tidy(n);
+    const s = Math.abs(n) >= 1e7 || (Math.abs(n) < 1e-4 && n !== 0)
+      ? n.toExponential(4)
+      : String(Number(n.toFixed(6)));
+    return s.replace(/\d/g, d => FA[d]);
+  }
+
+  const grid2d = document.getElementById('grid2d');
+  const grid3d = document.getElementById('grid3d');
+  const overlay = document.getElementById('overlay');
+  const sheet = document.getElementById('sheet');
+  const sheetTitle = document.getElementById('sheetTitle');
+  const sheetBody = document.getElementById('sheetBody');
+  const toast = document.getElementById('toast');
+  let toastTimer = null;
+  let current = null;
+
+  function showToast(m) {
+    toast.textContent = m;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+  }
+
+  function renderGrids() {
+    shapes.forEach(s => {
+      const btn = document.createElement('button');
+      btn.className = 'shape-btn';
+      btn.innerHTML = '<span class="thumb">' + s.thumb + '</span><span class="label">' + s.name + '</span>';
+      btn.addEventListener('click', () => openSheet(s));
+      (s.group === '2d' ? grid2d : grid3d).appendChild(btn);
+    });
+  }
+
+  function openSheet(s) {
+    current = s;
+    sheetTitle.textContent = s.name;
+    let html = '<div class="drawing">' + s.draw + '</div><div class="formulas">';
+    s.formulas.forEach(f => {
+      html += '<div class="formula"><div class="name">' + f.n + '</div><div class="math">' + f.m + '</div></div>';
+    });
+    html += '</div>';
+    s.inputs.forEach(inp => {
+      html += '<div class="input-group"><label><span>' + inp.fa + '</span><span class="sym">' + inp.sym + '</span></label>' +
+        '<input type="text" inputmode="decimal" id="in_' + inp.id + '" placeholder="عدد را وارد کنید"></div>';
+    });
+    html += '<button class="calc-btn" id="doCalc">محاسبه</button><div class="result-box" id="resultBox"></div>';
+    sheetBody.innerHTML = html;
+    document.getElementById('doCalc').addEventListener('click', runCalc);
+    overlay.classList.add('open');
+    sheet.classList.add('open');
+    sheetBody.scrollTop = 0;
+  }
+
+  function closeSheet() {
+    overlay.classList.remove('open');
+    sheet.classList.remove('open');
+  }
+
+  function runCalc() {
+    if (!current) return;
+    const vals = {};
+    let ok = true;
+    current.inputs.forEach(inp => {
+      const el = document.getElementById('in_' + inp.id);
+      const n = parseFloat(toEn(el.value));
+      if (!pos(n)) { el.style.borderColor = '#e74c3c'; ok = false; }
+      else { el.style.borderColor = '#2ecc71'; vals[inp.id] = n; }
+    });
+    if (!ok) { showToast('همه مقدارها باید عدد مثبت باشند'); return; }
+    const out = current.calc(vals);
+    if (!out) { showToast('محاسبه ممکن نشد'); return; }
+    const box = document.getElementById('resultBox');
+    box.innerHTML = Object.keys(out).map(k =>
+      '<div class="result-item"><span class="r-label">' + k + '</span><span class="r-value">' + fmt(out[k]) + '</span></div>'
+    ).join('');
+    box.classList.add('show');
+  }
+
+  document.getElementById('sheetClose').addEventListener('click', closeSheet);
+  overlay.addEventListener('click', closeSheet);
+  renderGrids();
+})();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

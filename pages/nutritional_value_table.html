@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/nutritional_value_table.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>ارزش غذایی <small>| میوه و سبزیجات</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="جستجوی میوه یا سبزی..." autocomplete="off">
+      <button id="searchBtn">🔍</button>
+    </div>
+
+    <div class="filter-row" id="filterRow">
+      <button class="active" data-vitamin="all">همه</button>
+      <button data-vitamin="a">A</button>
+      <button data-vitamin="b">B</button>
+      <button data-vitamin="c">C</button>
+      <button data-vitamin="d">D</button>
+      <button data-vitamin="e">E</button>
+      <button data-vitamin="k">K</button>
+    </div>
+
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>نام</th>
+            <th>کالری</th>
+            <th>ویتامین‌ها</th>
+            <th>مواد معدنی</th>
+          </tr>
+        </thead>
+        <tbody id="foodTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== دیتابیس میوه‌ها و سبزیجات =====
+    const foods = [
+      { name: 'سیب', emoji: '🍎', calories: 52, vitamins: ['c', 'b'], minerals: ['پتاسیم', 'کلسیم'], category: 'میوه' },
+      { name: 'موز', emoji: '🍌', calories: 89, vitamins: ['b', 'c', 'e'], minerals: ['پتاسیم', 'منیزیم'], category: 'میوه' },
+      { name: 'پرتقال', emoji: '🍊', calories: 47, vitamins: ['c'], minerals: ['کلسیم', 'پتاسیم'], category: 'میوه' },
+      { name: 'انگور', emoji: '🍇', calories: 69, vitamins: ['c', 'k'], minerals: ['پتاسیم', 'آهن'], category: 'میوه' },
+      { name: 'توت فرنگی', emoji: '🍓', calories: 32, vitamins: ['c', 'e'], minerals: ['منگنز', 'پتاسیم'], category: 'میوه' },
+      { name: 'هندوانه', emoji: '🍉', calories: 30, vitamins: ['c', 'a'], minerals: ['پتاسیم', 'منیزیم'], category: 'میوه' },
+      { name: 'انبه', emoji: '🥭', calories: 60, vitamins: ['a', 'c', 'e'], minerals: ['پتاسیم', 'مس'], category: 'میوه' },
+      { name: 'کیوی', emoji: '🥝', calories: 61, vitamins: ['c', 'e', 'k'], minerals: ['پتاسیم', 'مس'], category: 'میوه' },
+      { name: 'آووکادو', emoji: '🥑', calories: 160, vitamins: ['e', 'c', 'b', 'k'], minerals: ['پتاسیم', 'منیزیم'], category: 'میوه' },
+      { name: 'لیمو', emoji: '🍋', calories: 29, vitamins: ['c'], minerals: ['کلسیم', 'پتاسیم'], category: 'میوه' },
+      
+      // سبزیجات
+      { name: 'اسفناج', emoji: '🥬', calories: 23, vitamins: ['a', 'c', 'k', 'e', 'b'], minerals: ['آهن', 'کلسیم', 'منیزیم'], category: 'سبزی' },
+      { name: 'کلم بروکلی', emoji: '🥦', calories: 34, vitamins: ['c', 'a', 'k', 'b'], minerals: ['کلسیم', 'آهن', 'پتاسیم'], category: 'سبزی' },
+      { name: 'هویج', emoji: '🥕', calories: 41, vitamins: ['a', 'c', 'k', 'b'], minerals: ['پتاسیم', 'کلسیم'], category: 'سبزی' },
+      { name: 'خیار', emoji: '🥒', calories: 15, vitamins: ['c', 'k'], minerals: ['پتاسیم', 'منیزیم'], category: 'سبزی' },
+      { name: 'گوجه فرنگی', emoji: '🍅', calories: 18, vitamins: ['c', 'a', 'e'], minerals: ['پتاسیم', 'کلسیم'], category: 'سبزی' },
+      { name: 'سیب زمینی', emoji: '🥔', calories: 77, vitamins: ['c', 'b'], minerals: ['پتاسیم', 'آهن'], category: 'سبزی' },
+      { name: 'پیاز', emoji: '🧅', calories: 40, vitamins: ['c', 'b'], minerals: ['پتاسیم', 'کلسیم'], category: 'سبزی' },
+      { name: 'سیر', emoji: '🧄', calories: 149, vitamins: ['c', 'b'], minerals: ['منگنز', 'کلسیم'], category: 'سبزی' },
+      { name: 'فلفل دلمه‌ای', emoji: '🫑', calories: 26, vitamins: ['c', 'a', 'b'], minerals: ['پتاسیم', 'منیزیم'], category: 'سبزی' },
+      { name: 'کاهو', emoji: '🥗', calories: 15, vitamins: ['a', 'c', 'k'], minerals: ['آهن', 'کلسیم'], category: 'سبزی' },
+      { name: 'کرفس', emoji: '🌿', calories: 16, vitamins: ['c', 'k', 'a'], minerals: ['پتاسیم', 'کلسیم'], category: 'سبزی' },
+    ];
+
+    // ===== عناصر DOM =====
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const filterRow = document.getElementById('filterRow');
+    const foodTable = document.getElementById('foodTable');
+    const toast = document.getElementById('toast');
+
+    let currentFilter = 'all';
+    let currentSearch = '';
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    // ===== رندر جدول =====
+    function renderTable() {
+      let filtered = foods;
+
+      // فیلتر جستجو
+      if (currentSearch.trim()) {
+        const q = currentSearch.trim().toLowerCase();
+        filtered = filtered.filter(f => 
+          f.name.includes(q) || 
+          f.category.includes(q)
+        );
+      }
+
+      // فیلتر ویتامین
+      if (currentFilter !== 'all') {
+        filtered = filtered.filter(f => 
+          f.vitamins.includes(currentFilter)
+        );
+      }
+
+      if (filtered.length === 0) {
+        foodTable.innerHTML = `
+          <tr>
+            <td colspan="4" class="empty-state">🔍 نتیجه‌ای یافت نشد</td>
+          </tr>
+        `;
+        return;
+      }
+
+      let html = '';
+      filtered.forEach(f => {
+        // نوار کالری
+        const calPercent = Math.min(100, (f.calories / 200) * 100);
+        const calBarColor = f.calories > 100 ? 'bg-red' : (f.calories > 50 ? 'bg-yellow' : '');
+
+        // برچسب ویتامین‌ها
+        const vitaminLabels = {
+          a: 'A', b: 'B', c: 'C', d: 'D', e: 'E', k: 'K'
+        };
+        let vitaminHtml = '';
+        f.vitamins.forEach(v => {
+          const label = vitaminLabels[v] || v;
+          vitaminHtml += `<span class="vitamin-badge ${v}">${label}</span>`;
+        });
+
+        html += `
+          <tr>
+            <td>
+              <div class="item-name">
+                <span class="emoji">${f.emoji}</span>
+                ${f.name}
+                <span style="font-size:0.55rem;color:#8a9cb0;margin-right:4px;">(${f.category})</span>
+              </div>
+            </td>
+            <td>
+              ${f.calories}
+              <div class="calorie-bar ${calBarColor}" style="width:${calPercent}%;"></div>
+            </td>
+            <td>${vitaminHtml}</td>
+            <td style="font-size:0.65rem;color:#4a6a7a;">${f.minerals.join('، ')}</td>
+          </tr>
+        `;
+      });
+
+      foodTable.innerHTML = html;
+    }
+
+    // ===== جستجو =====
+    function searchFood() {
+      currentSearch = searchInput.value;
+      renderTable();
+    }
+
+    // ===== فیلتر =====
+    function setFilter(vitamin) {
+      currentFilter = vitamin;
+      filterRow.querySelectorAll('button').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.vitamin === vitamin);
+      });
+      renderTable();
+    }
+
+    // ===== رویدادها =====
+    searchBtn.addEventListener('click', searchFood);
+    searchInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        searchFood();
+      }
+    });
+
+    filterRow.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', function() {
+        setFilter(this.dataset.vitamin);
+      });
+    });
+
+    // ===== مقداردهی اولیه =====
+    renderTable();
+    showToast('🥗 جدول ارزش غذایی میوه‌ها و سبزیجات');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

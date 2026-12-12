@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/heads_or_tails.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>شیر یا خط <small>| سکه</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="coin-container" id="coinContainer">
+      <div class="coin show-heads" id="coin">
+        <div class="side heads">
+          <div>
+            <span class="icon">🦁</span>
+            <span class="label">شیر</span>
+          </div>
+        </div>
+        <div class="side tails">
+          <div>
+            <span class="icon">📏</span>
+            <span class="label">خط</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="result-display">
+      <div class="value" id="resultValue">🪙</div>
+      <div class="sub" id="resultSub">سکه را پرتاب کنید</div>
+    </div>
+
+    <div class="guess-section" id="guessSection">
+      <button data-guess="heads" id="guessHeads">🦁 شیر</button>
+      <button data-guess="tails" id="guessTails">📏 خط</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat-item">
+        <div class="number" id="totalCount">۰</div>
+        <div class="label">کل پرتاب‌ها</div>
+      </div>
+      <div class="stat-item">
+        <div class="number" id="headsCount">۰</div>
+        <div class="label">🦁 شیر</div>
+      </div>
+      <div class="stat-item">
+        <div class="number" id="tailsCount">۰</div>
+        <div class="label">📏 خط</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-flip" id="flipBtn">🔄 پرتاب سکه</button>
+      <button class="btn-reset" id="resetBtn">↺ تنظیم مجدد</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== عناصر DOM =====
+    const coin = document.getElementById('coin');
+    const coinContainer = document.getElementById('coinContainer');
+    const resultValue = document.getElementById('resultValue');
+    const resultSub = document.getElementById('resultSub');
+    const flipBtn = document.getElementById('flipBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const guessHeads = document.getElementById('guessHeads');
+    const guessTails = document.getElementById('guessTails');
+    const totalCount = document.getElementById('totalCount');
+    const headsCount = document.getElementById('headsCount');
+    const tailsCount = document.getElementById('tailsCount');
+    const toast = document.getElementById('toast');
+
+    let isFlipping = false;
+    let isHeads = true;
+    let total = 0;
+    let heads = 0;
+    let tails = 0;
+    let guess = null;
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    // ===== پرتاب سکه =====
+    function flipCoin() {
+      if (isFlipping) return;
+      
+      isFlipping = true;
+      flipBtn.disabled = true;
+      document.querySelectorAll('.guess-section button').forEach(b => {
+        b.classList.remove('correct', 'wrong');
+      });
+      
+      coin.classList.remove('flipping', 'show-heads', 'show-tails');
+      void coin.offsetWidth;
+      coin.classList.add('flipping');
+      
+      // ویبره
+      if (navigator.vibrate) navigator.vibrate(30);
+      
+      // نتیجه تصادفی
+      const result = Math.random() < 0.5 ? 'heads' : 'tails';
+      isHeads = result === 'heads';
+      
+      setTimeout(() => {
+        // نمایش نتیجه
+        coin.classList.remove('flipping');
+        if (isHeads) {
+          coin.classList.remove('show-tails');
+          coin.classList.add('show-heads');
+          resultValue.textContent = '🦁';
+          resultSub.textContent = 'شیر!';
+        } else {
+          coin.classList.remove('show-heads');
+          coin.classList.add('show-tails');
+          resultValue.textContent = '📏';
+          resultSub.textContent = 'خط!';
+        }
+        
+        // بروزرسانی آمار
+        total++;
+        if (isHeads) heads++;
+        else tails++;
+        updateStats();
+        
+        // بررسی حدس
+        if (guess) {
+          const isCorrect = guess === result;
+          const btn = guess === 'heads' ? guessHeads : guessTails;
+          btn.classList.add(isCorrect ? 'correct' : 'wrong');
+          
+          if (isCorrect) {
+            showToast('✅ درست حدس زدید!');
+            if (navigator.vibrate) navigator.vibrate(50);
+          } else {
+            showToast('❌ اشتباه حدس زدید!');
+            if (navigator.vibrate) navigator.vibrate([30, 30, 30]);
+          }
+        } else {
+          showToast(`🪙 ${isHeads ? 'شیر' : 'خط'}`);
+        }
+        
+        isFlipping = false;
+        flipBtn.disabled = false;
+        guess = null;
+        
+      }, 800);
+    }
+
+    // ===== بروزرسانی آمار =====
+    function updateStats() {
+      totalCount.textContent = total;
+      headsCount.textContent = heads;
+      tailsCount.textContent = tails;
+    }
+
+    // ===== تنظیم مجدد =====
+    function resetGame() {
+      if (isFlipping) return;
+      
+      total = 0;
+      heads = 0;
+      tails = 0;
+      guess = null;
+      updateStats();
+      
+      resultValue.textContent = '🪙';
+      resultSub.textContent = 'سکه را پرتاب کنید';
+      
+      document.querySelectorAll('.guess-section button').forEach(b => {
+        b.classList.remove('correct', 'wrong', 'active');
+      });
+      
+      coin.classList.remove('flipping', 'show-tails');
+      coin.classList.add('show-heads');
+      coin.style.transform = '';
+      
+      showToast('↺ تنظیم مجدد شد');
+    }
+
+    // ===== حدس =====
+    function setGuess(g) {
+      if (isFlipping) return;
+      
+      guess = g;
+      document.querySelectorAll('.guess-section button').forEach(b => {
+        b.classList.remove('active');
+      });
+      const btn = g === 'heads' ? guessHeads : guessTails;
+      btn.classList.add('active');
+      
+      showToast(`حدس: ${g === 'heads' ? 'شیر' : 'خط'}`);
+    }
+
+    // ===== رویدادها =====
+    flipBtn.addEventListener('click', flipCoin);
+    resetBtn.addEventListener('click', resetGame);
+    guessHeads.addEventListener('click', () => setGuess('heads'));
+    guessTails.addEventListener('click', () => setGuess('tails'));
+
+    // کلیک روی سکه
+    coinContainer.addEventListener('click', flipCoin);
+
+    // ===== مقداردهی اولیه =====
+    updateStats();
+    showToast('🪙 سکه را پرتاب کنید یا حدس بزنید');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

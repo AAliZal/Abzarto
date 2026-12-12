@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+<title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+<link rel="stylesheet" href="../assets/css/app.css">
+
+  <link rel="stylesheet" href="../assets/css/vision_test.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">←</a>
+    <h1>تست بینایی <small>| چشم</small></h1>
+  </div>
+
+  <main class="content">
+    <div class="distance-warning" id="distanceWarning">
+      <span class="icon">👁️</span>
+      <div class="title">فاصله استاندارد</div>
+      <div class="desc">
+        گوشی را حدود <strong>۳۰ تا ۴۰ سانتی‌متر</strong> از چشم نگه دارید.<br>
+        اگر عینک یا لنز معمول خود را استفاده می‌کنید، آن را بزنید.
+      </div>
+      <button id="distanceConfirmBtn">✅ آماده‌ام، شروع کن</button>
+    </div>
+
+    <div class="eye-chart">
+      <div id="letterDisplay">E</div>
+      <div class="size-label" id="sizeLabel">آماده شروع</div>
+      <div class="info-text" id="statusText">جهت بازشدگی E را انتخاب کنید</div>
+    </div>
+
+    <!-- فقط ۴ جهت -->
+    <div class="direction-controls" id="directionControls">
+      <button data-dir="↑" disabled>↑</button>
+      <button data-dir="→" disabled>→</button>
+      <button data-dir="←" disabled>←</button>
+      <button data-dir="↓" disabled>↓</button>
+    </div>
+
+    <div class="controls">
+      <button class="btn-result" id="resultBtn">📊 نتیجه</button>
+      <button class="btn-reset" id="resetBtn">↺ تنظیم مجدد</button>
+    </div>
+
+    <div class="result-card" id="resultCard">
+      <div class="r-title">📊 نتیجه تست</div>
+      <div id="resultList"></div>
+      <div class="note" id="resultSummary"></div>
+    </div>
+  </main>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+const $=id=>document.getElementById(id);
+
+const letterDisplay=$("letterDisplay");
+const sizeLabel=$("sizeLabel");
+const statusText=$("statusText");
+const distanceWarning=$("distanceWarning");
+const distanceConfirmBtn=$("distanceConfirmBtn");
+const directionControls=$("directionControls");
+const resultBtn=$("resultBtn");
+const resetBtn=$("resetBtn");
+const resultCard=$("resultCard");
+const resultList=$("resultList");
+const resultSummary=$("resultSummary");
+const toast=$("toast");
+
+/*
+  فقط ۴ جهت:
+  E اولیه به سمت راست باز است.
+  بنابراین:
+  0°   = →
+  90°  = ↓
+  180° = ←
+  270° = ↑
+*/
+const directions=[
+  {key:"→",rotation:0},
+  {key:"↓",rotation:90},
+  {key:"←",rotation:180},
+  {key:"↑",rotation:270}
+];
+
+/*
+  ۱۰ سطح با کوچک شدن تدریجی.
+  سطح 1 بزرگ‌ترین و سطح 32 کوچک‌ترین است.
+*/
+const sizes=Array.from({length:10},(_,i)=>{
+  // فقط ۱۰ سطح؛ سطح ۱۰ عمداً بسیار ریز است.
+  const levelSizes=[130,95,68,48,34,24,17,12,8,5];
+  return {level:i+1,px:levelSizes[i]};
+});
+
+let confirmed=false;
+let running=false;
+let finished=false;
+
+let currentLevel=0;
+let currentDirection=null;
+
+let levelCorrect=0;
+let totalCorrect=0;
+let totalWrong=0;
+
+let smallestPassedLevel=-1;
+let results=[];
+let toastTimer=null;
+
+function showToast(message){
+  toast.textContent=message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>toast.classList.remove("show"),1800);
+}
+
+function setButtons(enabled){
+  directionControls.querySelectorAll("button[data-dir]").forEach(btn=>{
+    btn.disabled=!enabled;
+  });
+}
+
+function randomDirection(){
+  return directions[Math.floor(Math.random()*directions.length)];
+}
+
+function renderE(){
+  currentDirection=randomDirection();
+
+  const size=sizes[currentLevel];
+
+  letterDisplay.textContent="E";
+  letterDisplay.style.fontSize=size.px+"px";
+
+  /*
+    اینجا E واقعاً همان جهتی را نشان می‌دهد
+    که در currentDirection ثبت شده است.
+  */
+  letterDisplay.style.transform=
+    "rotate("+currentDirection.rotation+"deg)";
+
+  sizeLabel.textContent=
+    "سطح "+size.level+" از "+sizes.length+
+    " • اندازه "+Math.round(size.px)+"px";
+
+  statusText.textContent="جهت بازشدگی E را انتخاب کنید";
+  statusText.style.color="var(--muted)";
+}
+
+function startTest(){
+  confirmed=true;
+  running=true;
+  finished=false;
+
+  currentLevel=0;
+  currentDirection=null;
+
+  levelCorrect=0;
+  totalCorrect=0;
+  totalWrong=0;
+  smallestPassedLevel=-1;
+  results=[];
+
+  distanceWarning.style.display="none";
+  resultCard.classList.remove("show");
+
+  setButtons(true);
+  renderE();
+
+  showToast("👁️ تست شروع شد");
+}
+
+function answer(answer){
+  if(!confirmed || !running || finished || !currentDirection)return;
+
+  const correct=answer===currentDirection.key;
+
+  results.push({
+    level:currentLevel,
+    px:sizes[currentLevel].px,
+    correct:correct
+  });
+
+  if(correct){
+    totalCorrect++;
+    smallestPassedLevel=Math.max(smallestPassedLevel,currentLevel);
+    statusText.textContent="✅ درست! مرحله بعد";
+    statusText.style.color="#2ecc71";
+  }else{
+    totalWrong++;
+    statusText.textContent="❌ اشتباه؛ مرحله بعد";
+    statusText.style.color="#e74c3c";
+  }
+
+  // چه پاسخ درست باشد و چه غلط، تست همیشه به مرحله بعد می‌رود.
+  currentLevel++;
+  setButtons(false);
+
+  if(currentLevel>=sizes.length){
+    setTimeout(()=>finishTest(),350);
+    return;
+  }
+
+  setTimeout(()=>{
+    if(!finished){
+      renderE();
+      setButtons(true);
+    }
+  },350);
+}
+
+function finishTest(){
+  finished=true;
+  running=false;
+  currentDirection=null;
+
+  setButtons(false);
+
+  statusText.textContent="🎉 تست کامل شد";
+  statusText.style.color="var(--primary)";
+
+  sizeLabel.textContent=
+    "کوچک‌ترین سطح ثبت‌شده";
+
+  showToast("🎉 تست کامل شد");
+
+  showResults();
+}
+
+function showResults(){
+  if(results.length===0){
+    showToast("⚠️ هنوز تستی انجام نشده است");
+    return;
+  }
+
+  const passed=
+    smallestPassedLevel>=0
+    ? sizes[smallestPassedLevel]
+    : null;
+
+  const accuracy=Math.round(
+    (totalCorrect/Math.max(1,totalCorrect+totalWrong))*100
+  );
+
+  resultList.innerHTML=`
+    <div class="result-item">
+      <span class="r-label">کوچک‌ترین سطح عبورکرده</span>
+      <span class="r-value">
+        ${passed?passed.level:"—"} از ${sizes.length}
+      </span>
+    </div>
+
+    <div class="result-item">
+      <span class="r-label">اندازه تقریبی E</span>
+      <span class="r-value">
+        ${passed?Math.round(passed.px)+" px":"—"}
+      </span>
+    </div>
+
+    <div class="result-item">
+      <span class="r-label">پاسخ درست</span>
+      <span class="r-value good">${totalCorrect}</span>
+    </div>
+
+    <div class="result-item">
+      <span class="r-label">پاسخ اشتباه</span>
+      <span class="r-value">${totalWrong}</span>
+    </div>
+
+    <div class="result-item">
+      <span class="r-label">دقت پاسخ‌ها</span>
+      <span class="r-value">${accuracy}%</span>
+    </div>
+  `;
+
+  resultSummary.textContent=
+    "این تست خانگی تقریبی است و جایگزین معاینه چشم‌پزشکی نیست.";
+
+  resultCard.classList.add("show");
+  resultCard.scrollIntoView({
+    behavior:"smooth",
+    block:"nearest"
+  });
+}
+
+function resetTest(){
+  confirmed=false;
+  running=false;
+  finished=false;
+
+  currentLevel=0;
+  currentDirection=null;
+
+  levelCorrect=0;
+  totalCorrect=0;
+  totalWrong=0;
+  smallestPassedLevel=-1;
+  results=[];
+
+  setButtons(false);
+  resultCard.classList.remove("show");
+
+  letterDisplay.textContent="E";
+  letterDisplay.style.fontSize="130px";
+  letterDisplay.style.transform="rotate(0deg)";
+
+  sizeLabel.textContent="آماده شروع";
+  statusText.textContent=
+    "ابتدا فاصله استاندارد را رعایت کنید";
+  statusText.style.color="var(--muted)";
+
+  distanceWarning.style.display="block";
+
+  showToast("↺ تست تنظیم مجدد شد");
+}
+
+distanceConfirmBtn.addEventListener("click",startTest);
+
+directionControls
+  .querySelectorAll("button[data-dir]")
+  .forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      answer(btn.dataset.dir);
+    });
+  });
+
+resultBtn.addEventListener("click",showResults);
+resetBtn.addEventListener("click",resetTest);
+
+/*
+  میانبرهای کامپیوتر:
+  ↑ ↓ ← →
+*/
+document.addEventListener("keydown",e=>{
+  if(!running || finished)return;
+
+  if(
+    e.key==="ArrowUp" ||
+    e.key==="ArrowDown" ||
+    e.key==="ArrowLeft" ||
+    e.key==="ArrowRight"
+  ){
+    e.preventDefault();
+
+    const map={
+      ArrowUp:"↑",
+      ArrowDown:"↓",
+      ArrowLeft:"←",
+      ArrowRight:"→"
+    };
+
+    answer(map[e.key]);
+  }
+});
+
+setButtons(false);
+
+letterDisplay.style.fontSize="130px";
+letterDisplay.style.transform="rotate(0deg)";
+
+showToast("👁️ فاصله استاندارد را رعایت کنید");
+
+})();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

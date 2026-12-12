@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/number_to_words.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>تبدیل اعداد <small>| به حروف</small></h1>
+  </div>
+
+  <div class="content">
+    <!-- نمایشگر -->
+    <div class="display-box">
+      <div class="display-number" id="displayNumber">
+        <span class="placeholder">عدد را وارد کنید</span>
+      </div>
+      <div class="display-text" id="displayText">
+        <span class="empty">متن عدد اینجا نمایش داده می‌شود</span>
+      </div>
+    </div>
+
+    <!-- صفحه کلید اختصاصی -->
+    <div class="keyboard">
+      <!-- ردیف 1 -->
+      <div class="keyboard-row">
+        <button class="key" data-value="7">۷</button>
+        <button class="key" data-value="8">۸</button>
+        <button class="key" data-value="9">۹</button>
+        <button class="key key-clear" data-value="clear">⌫</button>
+      </div>
+      <!-- ردیف 2 -->
+      <div class="keyboard-row">
+        <button class="key" data-value="4">۴</button>
+        <button class="key" data-value="5">۵</button>
+        <button class="key" data-value="6">۶</button>
+        <button class="key key-action" data-value="convert">تبدیل</button>
+      </div>
+      <!-- ردیف 3 -->
+      <div class="keyboard-row">
+        <button class="key" data-value="1">۱</button>
+        <button class="key" data-value="2">۲</button>
+        <button class="key" data-value="3">۳</button>
+        <button class="key key-clear" data-value="clearall">🗑️</button>
+      </div>
+      <!-- ردیف 4 -->
+      <div class="keyboard-row">
+        <button class="key key-zero" data-value="0">۰</button>
+        <button class="key key-convert" data-value="convertbig">تبدیل کامل</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== عناصر DOM =====
+    const displayNumber = document.getElementById('displayNumber');
+    const displayText = document.getElementById('displayText');
+    const keys = document.querySelectorAll('.key[data-value]');
+    const toast = document.getElementById('toast');
+
+    let currentNumber = '';
+
+    // ===== Toast =====
+    let toastTimer = null;
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2000);
+    }
+
+    // ===== تبدیل عدد به حروف فارسی =====
+    function numberToWords(num) {
+      if (num === '' || num === '0') return 'صفر';
+      
+      const digits = num.replace(/[^0-9]/g, '');
+      if (digits === '') return 'صفر';
+      
+      const number = parseInt(digits, 10);
+      if (isNaN(number) || number === 0) return 'صفر';
+
+      const units = ['', 'یک', 'دو', 'سه', 'چهار', 'پنج', 'شش', 'هفت', 'هشت', 'نه'];
+      const teens = ['ده', 'یازده', 'دوازده', 'سیزده', 'چهارده', 'پانزده', 'شانزده', 'هفده', 'هجده', 'نوزده'];
+      const tens = ['', '', 'بیست', 'سی', 'چهل', 'پنجاه', 'شصت', 'هفتاد', 'هشتاد', 'نود'];
+      const hundreds = ['', 'صد', 'دویست', 'سیصد', 'چهارصد', 'پانصد', 'ششصد', 'هفتصد', 'هشتصد', 'نهصد'];
+
+      function convertThreeDigits(n) {
+        if (n === 0) return '';
+        
+        let result = '';
+        const h = Math.floor(n / 100);
+        const remainder = n % 100;
+        
+        if (h > 0) {
+          result += hundreds[h];
+          if (remainder > 0) result += ' و ';
+        }
+        
+        if (remainder > 0) {
+          if (remainder < 10) {
+            result += units[remainder];
+          } else if (remainder < 20) {
+            result += teens[remainder - 10];
+          } else {
+            const t = Math.floor(remainder / 10);
+            const u = remainder % 10;
+            result += tens[t];
+            if (u > 0) {
+              result += ' و ' + units[u];
+            }
+          }
+        }
+        
+        return result;
+      }
+
+      // تقسیم به گروه‌های سه رقمی
+      const numStr = number.toString();
+      const groups = [];
+      let temp = numStr;
+      
+      while (temp.length > 0) {
+        const len = temp.length;
+        const take = len % 3 === 0 ? 3 : len % 3;
+        groups.push(parseInt(temp.substring(0, take), 10));
+        temp = temp.substring(take);
+      }
+
+      const groupNames = ['', 'هزار', 'میلیون', 'میلیارد', 'تریلیون'];
+      let result = [];
+      
+      for (let i = 0; i < groups.length; i++) {
+        const groupValue = groups[i];
+        const groupIndex = groups.length - 1 - i;
+        
+        if (groupValue === 0) continue;
+        
+        let part = convertThreeDigits(groupValue);
+        if (groupIndex > 0 && groupNames[groupIndex]) {
+          part += ' ' + groupNames[groupIndex];
+        }
+        result.push(part);
+      }
+
+      return result.join(' و ');
+    }
+
+    // ===== بروزرسانی نمایشگر =====
+    function updateDisplay() {
+      if (currentNumber === '') {
+        displayNumber.innerHTML = '<span class="placeholder">عدد را وارد کنید</span>';
+        displayText.innerHTML = '<span class="empty">متن عدد اینجا نمایش داده می‌شود</span>';
+        return;
+      }
+
+      // نمایش عدد با جداکننده هزارگان
+      const numStr = currentNumber.replace(/[^0-9]/g, '');
+      const formatted = numStr.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      displayNumber.textContent = formatted;
+
+      // تبدیل به حروف
+      const words = numberToWords(numStr);
+      displayText.textContent = words;
+    }
+
+    // ===== مدیریت ورودی =====
+    function handleInput(value) {
+      if (value === 'clear') {
+        // حذف آخرین کاراکتر
+        currentNumber = currentNumber.slice(0, -1);
+        updateDisplay();
+        return;
+      }
+
+      if (value === 'clearall') {
+        // پاک کردن همه
+        currentNumber = '';
+        updateDisplay();
+        showToast('🗑️ پاک شد');
+        return;
+      }
+
+      if (value === 'convert' || value === 'convertbig') {
+        // تبدیل (همان بروزرسانی)
+        if (currentNumber === '') {
+          showToast('⚠️ لطفاً عددی وارد کنید');
+          return;
+        }
+        updateDisplay();
+        showToast('✅ تبدیل انجام شد');
+        if (navigator.vibrate) navigator.vibrate(20);
+        return;
+      }
+
+      // افزودن رقم
+      if (currentNumber.length >= 15) {
+        showToast('⚠️ عدد بیش از حد بزرگ است');
+        return;
+      }
+
+      // جلوگیری از صفرهای اضافی در ابتدا
+      if (currentNumber === '0' && value === '0') {
+        return;
+      }
+      if (currentNumber === '0') {
+        currentNumber = value;
+      } else {
+        currentNumber += value;
+      }
+      
+      // تبدیل خودکار برای اعداد کوچک
+      updateDisplay();
+    }
+
+    // ===== رویدادهای کلیدها =====
+    keys.forEach(key => {
+      key.addEventListener('click', function(e) {
+        e.preventDefault();
+        const value = this.dataset.value;
+        handleInput(value);
+        
+        // بازخورد لمسی
+        this.style.transform = 'scale(0.92)';
+        setTimeout(() => {
+          this.style.transform = '';
+        }, 150);
+      });
+
+      // جلوگیری از انتخاب متن
+      key.addEventListener('mousedown', function(e) {
+        e.preventDefault();
+      });
+    });
+
+    // ===== پشتیبانی از صفحه کلید فیزیکی =====
+    document.addEventListener('keydown', function(e) {
+      const key = e.key;
+      
+      if (key >= '0' && key <= '9') {
+        e.preventDefault();
+        // تبدیل به عدد فارسی یا انگلیسی
+        const numMap = {
+          '0': '0', '1': '1', '2': '2', '3': '3', '4': '4',
+          '5': '5', '6': '6', '7': '7', '8': '8', '9': '9'
+        };
+        handleInput(numMap[key] || key);
+        return;
+      }
+
+      if (key === 'Backspace') {
+        e.preventDefault();
+        handleInput('clear');
+        return;
+      }
+
+      if (key === 'Enter') {
+        e.preventDefault();
+        if (currentNumber !== '') {
+          handleInput('convert');
+        }
+        return;
+      }
+
+      if (key === 'Delete') {
+        e.preventDefault();
+        handleInput('clearall');
+        return;
+      }
+    });
+
+    // ===== مقداردهی اولیه =====
+    updateDisplay();
+    showToast('🔢 عدد را با صفحه کلید وارد کنید');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

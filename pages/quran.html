@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+
+<title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+<link rel="stylesheet" href="../assets/css/app.css">
+
+  <link rel="stylesheet" href="../assets/css/quran.css">
+</head>
+
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+
+  <div class="top-bar">
+
+    <a
+      href="../index.html"
+      class="back-home-btn"
+      aria-label="بازگشت به صفحه اصلی"
+    >←</a>
+
+    <h1>
+      قرآن کریم
+      <small>| ترجمه فارسی</small>
+    </h1>
+
+  </div>
+
+
+  <div class="content">
+
+    <!-- بارگذاری -->
+
+    <div
+      class="loading"
+      id="loading"
+    >
+
+      <div class="spinner"></div>
+
+      <div id="loadingText">
+        در حال بارگذاری قرآن...
+      </div>
+
+    </div>
+
+
+    <!-- لیست سوره‌ها -->
+
+    <div
+      id="surahListView"
+      style="display:none;"
+    >
+
+      <div class="search-box">
+
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="جستجوی سوره... مثلا بقره، یس یا 36"
+          autocomplete="off"
+          spellcheck="false"
+        >
+
+        <button
+          id="searchBtn"
+          aria-label="جستجو"
+        >
+          🔍
+        </button>
+
+      </div>
+
+
+      <div
+        class="surah-list"
+        id="surahList"
+      ></div>
+
+    </div>
+
+
+    <!-- نمایش سوره -->
+
+    <div
+      class="surah-view"
+      id="surahView"
+    >
+
+      <button
+        class="back-btn"
+        id="backBtn"
+      >
+        ‹ بازگشت به لیست
+      </button>
+
+
+      <div class="surah-header">
+
+        <div
+          class="s-name"
+          id="surahName"
+        >—</div>
+
+        <div
+          class="s-en"
+          id="surahEn"
+        >—</div>
+
+        <div
+          class="s-meta"
+          id="surahMeta"
+        >—</div>
+
+      </div>
+
+
+      <div
+        id="versesContainer"
+      ></div>
+
+    </div>
+
+  </div>
+
+
+  <div
+    class="toast"
+    id="toast"
+  ></div>
+
+</div>
+
+
+<script>
+
+(function(){
+
+"use strict";
+
+
+/* =================================================
+   API
+================================================= */
+
+const ARABIC_API =
+  "https://api.alquran.cloud/v1";
+
+const PERSIAN_API =
+  "https://quranenc.com/api/v1";
+
+
+/* =================================================
+   DOM
+================================================= */
+
+const loading =
+  document.getElementById("loading");
+
+const surahListView =
+  document.getElementById("surahListView");
+
+const surahView =
+  document.getElementById("surahView");
+
+const surahList =
+  document.getElementById("surahList");
+
+const surahName =
+  document.getElementById("surahName");
+
+const surahEn =
+  document.getElementById("surahEn");
+
+const surahMeta =
+  document.getElementById("surahMeta");
+
+const versesContainer =
+  document.getElementById("versesContainer");
+
+const searchInput =
+  document.getElementById("searchInput");
+
+const searchBtn =
+  document.getElementById("searchBtn");
+
+const backBtn =
+  document.getElementById("backBtn");
+
+const toast =
+  document.getElementById("toast");
+
+
+let allSurahs = [];
+
+let currentSurah = null;
+
+let toastTimer = null;
+
+
+/* =================================================
+   Toast
+================================================= */
+
+function showToast(message){
+
+  toast.textContent =
+    message;
+
+  toast.classList.add(
+    "show"
+  );
+
+  clearTimeout(
+    toastTimer
+  );
+
+  toastTimer =
+    setTimeout(
+      ()=>{
+        toast.classList.remove(
+          "show"
+        );
+      },
+      2500
+    );
+
+}
+
+
+/* =================================================
+   دریافت JSON
+================================================= */
+
+async function getJSON(url){
+
+  const response =
+    await fetch(
+      url,
+      {
+        method:"GET",
+        headers:{
+          "Accept":
+            "application/json"
+        },
+        cache:"no-cache"
+      }
+    );
+
+
+  if(!response.ok){
+
+    throw new Error(
+      "HTTP "+response.status
+    );
+
+  }
+
+
+  return await response.json();
+
+}
+
+
+/* =================================================
+   نرمال‌سازی فارسی
+================================================= */
+
+function normalizeText(value){
+
+  return String(value || "")
+
+    /*
+      ي → ی
+    */
+
+    .replace(/ي/g,"ی")
+
+    /*
+      ك → ک
+    */
+
+    .replace(/ك/g,"ک")
+
+    /*
+      ة → ه
+    */
+
+    .replace(/ة/g,"ه")
+
+    /*
+      حذف اعراب
+    */
+
+    .replace(
+      /[\u064B-\u065F\u0670]/g,
+      ""
+    )
+
+    /*
+      حذف نیم‌فاصله
+    */
+
+    .replace(/\u200C/g,"")
+
+    /*
+      حذف فاصله
+    */
+
+    .replace(/\s+/g,"")
+
+    /*
+      عربی/فارسی یکسان
+    */
+
+    .trim()
+    .toLowerCase();
+
+}
+
+
+/* =================================================
+   نام‌های فارسی سوره‌ها
+================================================= */
+
+const persianNames = [
+
+  "فاتحه",
+  "بقره",
+  "آل عمران",
+  "نساء",
+  "مائده",
+  "انعام",
+  "اعراف",
+  "انفال",
+  "توبه",
+  "یونس",
+  "هود",
+  "یوسف",
+  "رعد",
+  "ابراهیم",
+  "حجر",
+  "نحل",
+  "اسراء",
+  "کهف",
+  "مریم",
+  "طه",
+  "انبیاء",
+  "حج",
+  "مؤمنون",
+  "نور",
+  "فرقان",
+  "شعراء",
+  "نمل",
+  "قصص",
+  "عنکبوت",
+  "روم",
+  "لقمان",
+  "سجده",
+  "احزاب",
+  "سبأ",
+  "فاطر",
+  "یس",
+  "صافات",
+  "ص",
+  "زمر",
+  "غافر",
+  "فصلت",
+  "شوری",
+  "زخرف",
+  "دخان",
+  "جاثیه",
+  "احقاف",
+  "محمد",
+  "فتح",
+  "حجرات",
+  "ق",
+  "ذاریات",
+  "طور",
+  "نجم",
+  "قمر",
+  "الرحمن",
+  "واقعه",
+  "حدید",
+  "مجادله",
+  "حشر",
+  "ممتحنه",
+  "صف",
+  "جمعه",
+  "منافقون",
+  "تغابن",
+  "طلاق",
+  "تحریم",
+  "ملک",
+  "قلم",
+  "حاقه",
+  "معارج",
+  "نوح",
+  "جن",
+  "مزمل",
+  "مدثر",
+  "قیامت",
+  "انسان",
+  "مرسلات",
+  "نبأ",
+  "نازعات",
+  "عبس",
+  "تکویر",
+  "انفطار",
+  "مطففین",
+  "انشقاق",
+  "بروج",
+  "طارق",
+  "اعلی",
+  "غاشیه",
+  "فجر",
+  "بلد",
+  "شمس",
+  "لیل",
+  "ضحی",
+  "شرح",
+  "تین",
+  "علق",
+  "قدر",
+  "بینه",
+  "زلزال",
+  "عادیات",
+  "قارعه",
+  "تکاثر",
+  "عصر",
+  "همزه",
+  "فیل",
+  "قریش",
+  "ماعون",
+  "کوثر",
+  "کافرون",
+  "نصر",
+  "مسد",
+  "اخلاص",
+  "فلق",
+  "ناس"
+
+];
+
+
+/* =================================================
+   دریافت لیست سوره‌ها
+================================================= */
+
+async function fetchSurahs(){
+
+  try{
+
+    loading.style.display =
+      "block";
+
+
+    const result =
+      await getJSON(
+        `${ARABIC_API}/surah`
+      );
+
+
+    if(
+      !result ||
+      !Array.isArray(result.data)
+    ){
+
+      throw new Error(
+        "ساختار API نامعتبر است"
+      );
+
+    }
+
+
+    allSurahs =
+      result.data.map(
+        (s,index)=>({
+
+          number:
+            Number(s.number),
+
+          /*
+            اول نام فارسی خودمان
+            بعد نام API
+          */
+
+          name:
+            persianNames[index] ||
+            s.name ||
+            "",
+
+          arabicName:
+            s.name ||
+            "",
+
+          englishName:
+            s.englishName ||
+            "",
+
+          englishTranslation:
+            s.englishNameTranslation ||
+            "",
+
+          numberOfAyahs:
+            Number(
+              s.numberOfAyahs
+            ) || 0,
+
+          revelationType:
+            s.revelationType ||
+            ""
+
+        })
+      );
+
+
+    /*
+      نمایش لیست بلافاصله بعد
+      از دریافت اطلاعات
+    */
+
+    renderSurahs(
+      allSurahs
+    );
+
+
+    loading.style.display =
+      "none";
+
+
+    surahListView.style.display =
+      "block";
+
+
+    showToast(
+      "📖 ۱۱۴ سوره آماده است"
+    );
+
+
+  }catch(error){
+
+    console.error(
+      "Surah list error:",
+      error
+    );
+
+
+    loading.innerHTML = `
+
+      <div class="error-state">
+
+        ❌ بارگذاری قرآن انجام نشد
+
+        <br>
+
+        <span style="font-size:.8rem;">
+          اتصال اینترنت را بررسی کنید.
+        </span>
+
+        <br>
+
+        <button
+          class="retry-btn"
+          id="retryBtn"
+        >
+          🔄 تلاش دوباره
+        </button>
+
+      </div>
+
+    `;
+
+
+    document
+      .getElementById(
+        "retryBtn"
+      )
+      ?.addEventListener(
+        "click",
+        fetchSurahs
+      );
+
+  }
+
+}
+
+
+/* =================================================
+   دریافت یک سوره
+================================================= */
+
+async function fetchSurah(
+  surahNumber
+){
+
+  try{
+
+    showToast(
+      "📖 در حال بارگذاری سوره..."
+    );
+
+
+    const [
+      arabicResult,
+      persianResult
+    ] =
+      await Promise.all([
+
+        getJSON(
+          `${ARABIC_API}/surah/${surahNumber}/quran-uthmani`
+        ),
+
+        getJSON(
+          `${PERSIAN_API}/translation/sura/persian_ih/${surahNumber}`
+        )
+
+      ]);
+
+
+    if(
+      !arabicResult ||
+      !arabicResult.data ||
+      !Array.isArray(
+        arabicResult.data.ayahs
+      )
+    ){
+
+      throw new Error(
+        "متن عربی نامعتبر است"
+      );
+
+    }
+
+
+    const arabicAyahs =
+      arabicResult.data.ayahs;
+
+
+    let persianAyahs = [];
+
+
+    if(
+      Array.isArray(
+        persianResult
+      )
+    ){
+
+      persianAyahs =
+        persianResult;
+
+    }
+    else if(
+      Array.isArray(
+        persianResult?.result
+      )
+    ){
+
+      persianAyahs =
+        persianResult.result;
+
+    }
+    else if(
+      Array.isArray(
+        persianResult?.data
+      )
+    ){
+
+      persianAyahs =
+        persianResult.data;
+
+    }
+
+
+    const translationMap =
+      new Map();
+
+
+    persianAyahs.forEach(
+      item=>{
+
+        const number =
+          Number(
+            item.aya ??
+            item.ayah ??
+            item.number
+          );
+
+
+        if(
+          Number.isFinite(number)
+        ){
+
+          translationMap.set(
+            number,
+            item.translation ||
+            item.text ||
+            ""
+          );
+
+        }
+
+      }
+    );
+
+
+    const info =
+      allSurahs.find(
+        s =>
+          s.number ===
+          Number(surahNumber)
+      );
+
+
+    currentSurah = {
+
+      number:
+        Number(surahNumber),
+
+      name:
+        info?.name ||
+        persianNames[
+          Number(surahNumber)-1
+        ] ||
+        "",
+
+      arabicName:
+        arabicResult.data.name ||
+        "",
+
+      englishName:
+        info?.englishName ||
+        "",
+
+      numberOfAyahs:
+        arabicAyahs.length,
+
+      revelationType:
+        info?.revelationType ||
+        "",
+
+      ayahs:
+        arabicAyahs.map(
+          ayah=>({
+
+            number:
+              ayah.numberInSurah,
+
+            text:
+              ayah.text,
+
+            translation:
+              translationMap.get(
+                ayah.numberInSurah
+              ) ||
+              "ترجمه این آیه در دسترس نیست."
+
+          })
+        )
+
+    };
+
+
+    showSurah(
+      currentSurah
+    );
+
+
+  }catch(error){
+
+    console.error(
+      "Surah error:",
+      error
+    );
+
+
+    showToast(
+      "❌ دریافت سوره ناموفق بود"
+    );
+
+  }
+
+}
+
+
+/* =================================================
+   رندر سوره‌ها
+================================================= */
+
+function renderSurahs(
+  surahs
+){
+
+  surahList.innerHTML =
+    "";
+
+
+  if(
+    !surahs.length
+  ){
+
+    surahList.innerHTML = `
+
+      <div class="empty-state">
+
+        🔍 سوره‌ای با این نام پیدا نشد
+
+      </div>
+
+    `;
+
+    return;
+
+  }
+
+
+  const fragment =
+    document.createDocumentFragment();
+
+
+  surahs.forEach(
+    s=>{
+
+      const div =
+        document.createElement(
+          "div"
+        );
+
+
+      div.className =
+        "surah-item";
+
+
+      const info =
+        document.createElement(
+          "div"
+        );
+
+      info.className =
+        "info";
+
+
+      const name =
+        document.createElement(
+          "div"
+        );
+
+      name.className =
+        "name";
+
+
+      /*
+        نمایش فارسی
+      */
+
+      name.textContent =
+        s.name;
+
+
+      const en =
+        document.createElement(
+          "span"
+        );
+
+      en.className =
+        "en";
+
+
+      en.textContent =
+        s.englishName;
+
+
+      name.appendChild(
+        en
+      );
+
+
+      const meta =
+        document.createElement(
+          "div"
+        );
+
+      meta.className =
+        "meta";
+
+
+      meta.textContent =
+        `${
+          s.revelationType === "Meccan"
+            ? "مکی"
+            : "مدنی"
+        } • ${
+          s.numberOfAyahs
+        } آیه`;
+
+
+      info.appendChild(
+        name
+      );
+
+      info.appendChild(
+        meta
+      );
+
+
+      const number =
+        document.createElement(
+          "span"
+        );
+
+      number.className =
+        "number";
+
+
+      number.textContent =
+        s.number;
+
+
+      div.appendChild(
+        info
+      );
+
+      div.appendChild(
+        number
+      );
+
+
+      div.addEventListener(
+        "click",
+        ()=>{
+          fetchSurah(
+            s.number
+          );
+        }
+      );
+
+
+      fragment.appendChild(
+        div
+      );
+
+    }
+  );
+
+
+  surahList.appendChild(
+    fragment
+  );
+
+}
+
+
+/* =================================================
+   نمایش آیات
+================================================= */
+
+function showSurah(
+  data
+){
+
+  surahListView.style.display =
+    "none";
+
+
+  surahView.classList.add(
+    "show"
+  );
+
+
+  surahName.textContent =
+    data.name;
+
+
+  surahEn.textContent =
+    data.englishName;
+
+
+  const type =
+    data.revelationType === "Meccan"
+      ? "مکی"
+      : "مدنی";
+
+
+  surahMeta.textContent =
+    `${type} • ${data.numberOfAyahs} آیه • سوره ${data.number}`;
+
+
+  versesContainer.innerHTML =
+    "";
+
+
+  const fragment =
+    document.createDocumentFragment();
+
+
+  data.ayahs.forEach(
+    verse=>{
+
+      const article =
+        document.createElement(
+          "div"
+        );
+
+
+      article.className =
+        "verse";
+
+
+      const number =
+        document.createElement(
+          "div"
+        );
+
+
+      number.className =
+        "verse-number";
+
+
+      number.textContent =
+        `آیه ${verse.number}`;
+
+
+      const arabic =
+        document.createElement(
+          "div"
+        );
+
+
+      arabic.className =
+        "arabic";
+
+
+      arabic.textContent =
+        verse.text;
+
+
+      const translation =
+        document.createElement(
+          "div"
+        );
+
+
+      translation.className =
+        "translation";
+
+
+      translation.textContent =
+        verse.translation;
+
+
+      article.appendChild(
+        number
+      );
+
+      article.appendChild(
+        arabic
+      );
+
+      article.appendChild(
+        translation
+      );
+
+
+      fragment.appendChild(
+        article
+      );
+
+    }
+  );
+
+
+  versesContainer.appendChild(
+    fragment
+  );
+
+
+  document
+    .querySelector(".content")
+    .scrollTop=0;
+
+
+  showToast(
+    `📖 ${data.name}`
+  );
+
+}
+
+
+/* =================================================
+   جستجو
+================================================= */
+
+function searchSurahs(
+  query
+){
+
+  const q =
+    normalizeText(
+      query
+    );
+
+
+  /*
+    اگر خالی باشد،
+    حتماً کل ۱۱۴ سوره را برگردان
+  */
+
+  if(!q){
+
+    renderSurahs(
+      allSurahs
+    );
+
+    return;
+
+  }
+
+
+  const filtered =
+    allSurahs.filter(
+      s=>{
+
+        const names = [
+
+          s.name,
+
+          s.arabicName,
+
+          s.englishName,
+
+          s.englishTranslation,
+
+          String(s.number)
+
+        ];
+
+
+        return names.some(
+          name =>
+            normalizeText(
+              name
+            ).includes(q)
+        );
+
+      }
+    );
+
+
+  renderSurahs(
+    filtered
+  );
+
+}
+
+
+/* =================================================
+   بازگشت
+================================================= */
+
+function goBack(){
+
+  surahView.classList.remove(
+    "show"
+  );
+
+
+  surahListView.style.display =
+    "block";
+
+
+  currentSurah =
+    null;
+
+
+  /*
+    بعد از برگشت،
+    لیست کامل نمایش داده شود
+  */
+
+  searchInput.value =
+    "";
+
+
+  renderSurahs(
+    allSurahs
+  );
+
+}
+
+
+/* =================================================
+   رویداد جستجو
+================================================= */
+
+
+/*
+  مهم:
+  با هر حرفی که تایپ شود
+  جستجو انجام می‌شود.
+*/
+
+searchInput.addEventListener(
+  "input",
+  function(){
+
+    searchSurahs(
+      this.value
+    );
+
+  }
+);
+
+
+/*
+  دکمه سرچ هم کار می‌کند
+*/
+
+searchBtn.addEventListener(
+  "click",
+  function(){
+
+    searchSurahs(
+      searchInput.value
+    );
+
+  }
+);
+
+
+/*
+  Enter
+*/
+
+searchInput.addEventListener(
+  "keydown",
+  function(event){
+
+    if(
+      event.key === "Enter"
+    ){
+
+      event.preventDefault();
+
+      searchSurahs(
+        this.value
+      );
+
+    }
+
+  }
+);
+
+
+/*
+  برگشت
+*/
+
+backBtn.addEventListener(
+  "click",
+  goBack
+);
+
+
+/* =================================================
+   شروع
+================================================= */
+
+
+/*
+  این قسمت بسیار مهم است:
+  با باز شدن صفحه مستقیماً
+  لیست سوره‌ها دریافت می‌شود.
+*/
+
+fetchSurahs();
+
+
+})();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

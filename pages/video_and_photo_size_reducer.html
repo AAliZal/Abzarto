@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+  <link rel="stylesheet" href="../assets/css/video_and_photo_size_reducer.css">
+
+</head>
+<body>
+
+<script>
+  (function() {
+    try {
+      var theme = localStorage.getItem('app_theme');
+      if (theme === 'dark') document.body.classList.add('dark');
+    } catch (_) {}
+  })();
+</script>
+
+<div class="app">
+  <!-- ================= HEADER ================= -->
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>کم‌کننده حجم <small>| عکس و فیلم</small></h1>
+  </div>
+
+  <!-- ================= CONTENT ================= -->
+  <div class="content">
+    <!-- آپلود -->
+    <div class="upload-area" id="uploadArea">
+      <span class="icon">📁</span>
+      <div class="text">برای انتخاب فایل کلیک کنید</div>
+      <div class="sub">عکس (JPG, PNG, WEBP) • فیلم (MP4, WEBM)</div>
+      <input type="file" id="fileInput" accept="image/*,video/*">
+    </div>
+
+    <!-- اطلاعات فایل -->
+    <div class="file-info" id="fileInfo">
+      <div class="row">
+        <span class="label">نام فایل</span>
+        <span class="value" id="fileName">—</span>
+      </div>
+      <div class="row">
+        <span class="label">نوع</span>
+        <span class="value" id="fileType">—</span>
+      </div>
+      <div class="row">
+        <span class="label">حجم</span>
+        <span class="value" id="fileSize">—</span>
+      </div>
+    </div>
+
+    <!-- پیش‌نمایش -->
+    <div class="preview-container" id="previewContainer">
+      <div class="preview-title">📸 پیش‌نمایش</div>
+      <img id="previewImage" style="display:none;" alt="پیش‌نمایش عکس">
+      <video id="previewVideo" style="display:none;" controls></video>
+    </div>
+
+    <!-- کنترل کیفیت -->
+    <div class="quality-control">
+      <div class="title">⚙️ تنظیم کیفیت</div>
+      <div class="quality-row">
+        <label>کیفیت</label>
+        <input type="range" id="qualitySlider" min="10" max="100" value="70">
+        <span class="value" id="qualityValue">۷۰%</span>
+      </div>
+    </div>
+
+    <!-- دکمه‌ها -->
+    <div class="btn-row">
+      <button class="btn-compress" id="compressBtn">🗜️ کم‌کردن حجم</button>
+      <button class="btn-download" id="downloadBtn" disabled>⬇️ دانلود</button>
+      <button class="btn-reset" id="resetBtn">↺ پاک کردن</button>
+    </div>
+
+    <!-- نتیجه -->
+    <div class="result-box" id="resultBox">
+      <div class="title">📊 نتیجه</div>
+      <div class="result-row">
+        <span class="r-label">حجم اصلی</span>
+        <span class="r-value" id="originalSize">—</span>
+      </div>
+      <div class="result-row">
+        <span class="r-label">حجم جدید</span>
+        <span class="r-value" id="newSize">—</span>
+      </div>
+      <div class="result-row">
+        <span class="r-label">کاهش حجم</span>
+        <span class="r-value saved" id="savedSize">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="../assets/js/app.js"></script>
+
+<script>
+(function () {
+  'use strict';
+
+  // =========================================================
+  // DOM
+  // =========================================================
+
+  const uploadArea = document.getElementById('uploadArea');
+  const fileInput = document.getElementById('fileInput');
+
+  const fileInfo = document.getElementById('fileInfo');
+  const fileName = document.getElementById('fileName');
+  const fileType = document.getElementById('fileType');
+  const fileSize = document.getElementById('fileSize');
+
+  const previewContainer =
+    document.getElementById('previewContainer');
+
+  const previewImage =
+    document.getElementById('previewImage');
+
+  const previewVideo =
+    document.getElementById('previewVideo');
+
+  const qualitySlider =
+    document.getElementById('qualitySlider');
+
+  const qualityValue =
+    document.getElementById('qualityValue');
+
+  const compressBtn =
+    document.getElementById('compressBtn');
+
+  const downloadBtn =
+    document.getElementById('downloadBtn');
+
+  const resetBtn =
+    document.getElementById('resetBtn');
+
+  const resultBox =
+    document.getElementById('resultBox');
+
+  const originalSize =
+    document.getElementById('originalSize');
+
+  const newSize =
+    document.getElementById('newSize');
+
+  const savedSize =
+    document.getElementById('savedSize');
+
+  const toast =
+    document.getElementById('toast');
+
+
+  // =========================================================
+  // VARIABLES
+  // =========================================================
+
+  let originalFile = null;
+  let compressedBlob = null;
+  let compressedExtension = '';
+
+  let previewImageURL = null;
+  let previewVideoURL = null;
+
+  let toastTimer = null;
+
+
+  // =========================================================
+  // TOAST
+  // =========================================================
+
+  function showToast(message) {
+
+    toast.textContent = message;
+    toast.classList.add('show');
+
+    clearTimeout(toastTimer);
+
+    toastTimer = setTimeout(function () {
+      toast.classList.remove('show');
+    }, 3000);
+  }
+
+
+  // =========================================================
+  // FORMAT SIZE
+  // =========================================================
+
+  function formatSize(bytes) {
+
+    if (!Number.isFinite(bytes)) {
+      return '—';
+    }
+
+    if (bytes < 1024) {
+      return bytes + ' B';
+    }
+
+    if (bytes < 1024 * 1024) {
+      return (bytes / 1024).toFixed(1) + ' KB';
+    }
+
+    if (bytes < 1024 * 1024 * 1024) {
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    return (
+      bytes /
+      (1024 * 1024 * 1024)
+    ).toFixed(2) + ' GB';
+  }
+
+
+  // =========================================================
+  // PERSIAN NUMBER
+  // =========================================================
+
+  function toPersianNumber(value) {
+
+    return String(value).replace(
+      /\d/g,
+      function (digit) {
+        return '۰۱۲۳۴۵۶۷۸۹'[digit];
+      }
+    );
+  }
+
+
+  // =========================================================
+  // BUTTON STATE
+  // =========================================================
+
+  function setCompressButton(
+    enabled,
+    text
+  ) {
+
+    compressBtn.disabled = !enabled;
+
+    compressBtn.textContent =
+      text || '🗜️ کم‌کردن حجم';
+  }
+
+
+  // =========================================================
+  // CLEAN PREVIEW URLS
+  // =========================================================
+
+  function cleanPreviewURLs() {
+
+    if (previewImageURL) {
+
+      URL.revokeObjectURL(
+        previewImageURL
+      );
+
+      previewImageURL = null;
+    }
+
+    if (previewVideoURL) {
+
+      URL.revokeObjectURL(
+        previewVideoURL
+      );
+
+      previewVideoURL = null;
+    }
+  }
+
+
+  // =========================================================
+  // LOAD FILE
+  // =========================================================
+
+  function loadFile(file) {
+
+    if (!file) {
+      return;
+    }
+
+
+    // فقط عکس و فیلم
+    if (
+      !file.type.startsWith('image/') &&
+      !file.type.startsWith('video/')
+    ) {
+
+      showToast(
+        '⚠️ فقط فایل عکس یا فیلم انتخاب کنید'
+      );
+
+      return;
+    }
+
+
+    // ذخیره فایل
+    originalFile = file;
+
+    compressedBlob = null;
+    compressedExtension = '';
+
+    downloadBtn.disabled = true;
+
+    resultBox.classList.remove('show');
+
+
+    // اطلاعات فایل
+    fileName.textContent =
+      file.name;
+
+    fileType.textContent =
+      file.type || 'نامشخص';
+
+    fileSize.textContent =
+      formatSize(file.size);
+
+    fileInfo.classList.add('show');
+
+
+    // پاک کردن URL های قبلی
+    cleanPreviewURLs();
+
+
+    // =======================================================
+    // IMAGE
+    // =======================================================
+
+    if (
+      file.type.startsWith('image/')
+    ) {
+
+      previewImage.style.display =
+        'block';
+
+      previewVideo.style.display =
+        'none';
+
+      previewImageURL =
+        URL.createObjectURL(file);
+
+      previewImage.src =
+        previewImageURL;
+    }
+
+
+    // =======================================================
+    // VIDEO
+    // =======================================================
+
+    else if (
+      file.type.startsWith('video/')
+    ) {
+
+      previewImage.style.display =
+        'none';
+
+      previewVideo.style.display =
+        'block';
+
+      previewVideoURL =
+        URL.createObjectURL(file);
+
+      previewVideo.src =
+        previewVideoURL;
+
+      previewVideo.load();
+    }
+
+
+    previewContainer.classList.add(
+      'show'
+    );
+
+
+    showToast(
+      '📁 فایل با موفقیت انتخاب شد'
+    );
+  }
+
+
+  // =========================================================
+  // MAIN COMPRESS FUNCTION
+  // =========================================================
+
+  async function compressFile() {
+
+    if (!originalFile) {
+
+      showToast(
+        '⚠️ ابتدا یک فایل انتخاب کنید'
+      );
+
+      return;
+    }
+
+
+    const quality =
+      Number(
+        qualitySlider.value
+      ) / 100;
+
+
+    setCompressButton(
+      false,
+      '⏳ در حال پردازش...'
+    );
+
+
+    try {
+
+      // عکس
+      if (
+        originalFile.type.startsWith(
+          'image/'
+        )
+      ) {
+
+        await compressImage(
+          originalFile,
+          quality
+        );
+
+      }
+
+
+      // فیلم
+      else if (
+        originalFile.type.startsWith(
+          'video/'
+        )
+      ) {
+
+        await compressVideo(
+          originalFile,
+          quality
+        );
+
+      }
+
+
+      else {
+
+        throw new Error(
+          'فرمت فایل پشتیبانی نمی‌شود'
+        );
+      }
+
+
+    } catch (error) {
+
+      console.error(
+        'Compression Error:',
+        error
+      );
+
+      showToast(
+        '❌ ' +
+        (
+          error.message ||
+          'خطا در پردازش فایل'
+        )
+      );
+
+      setCompressButton(
+        true,
+        '🗜️ کم‌کردن حجم'
+      );
+    }
+  }
+
+
+  // =========================================================
+  // IMAGE COMPRESSION
+  // =========================================================
+
+  function compressImage(
+    file,
+    quality
+  ) {
+
+    return new Promise(
+      function (resolve, reject) {
+
+        const reader =
+          new FileReader();
+
+
+        reader.onload =
+          function (event) {
+
+            const image =
+              new Image();
+
+
+            image.onload =
+              function () {
+
+                try {
+
+                  // -----------------------------------------
+                  // حداکثر اندازه
+                  // -----------------------------------------
+
+                  const MAX_WIDTH = 1920;
+                  const MAX_HEIGHT = 1920;
+
+                  let width =
+                    image.naturalWidth;
+
+                  let height =
+                    image.naturalHeight;
+
+
+                  // -----------------------------------------
+                  // کاهش ابعاد
+                  // -----------------------------------------
+
+                  if (
+                    width > MAX_WIDTH ||
+                    height > MAX_HEIGHT
+                  ) {
+
+                    const scale =
+                      Math.min(
+                        MAX_WIDTH / width,
+                        MAX_HEIGHT / height
+                      );
+
+                    width =
+                      Math.round(
+                        width * scale
+                      );
+
+                    height =
+                      Math.round(
+                        height * scale
+                      );
+                  }
+
+
+                  // -----------------------------------------
+                  // Canvas
+                  // -----------------------------------------
+
+                  const canvas =
+                    document.createElement(
+                      'canvas'
+                    );
+
+                  canvas.width =
+                    width;
+
+                  canvas.height =
+                    height;
+
+
+                  const ctx =
+                    canvas.getContext(
+                      '2d',
+                      {
+                        alpha: false
+                      }
+                    );
+
+
+                  if (!ctx) {
+
+                    reject(
+                      new Error(
+                        'Canvas پشتیبانی نمی‌شود'
+                      )
+                    );
+
+                    return;
+                  }
+
+
+                  // -----------------------------------------
+                  // زمینه سفید
+                  // -----------------------------------------
+
+                  ctx.fillStyle =
+                    '#ffffff';
+
+                  ctx.fillRect(
+                    0,
+                    0,
+                    width,
+                    height
+                  );
+
+
+                  // -----------------------------------------
+                  // رسم تصویر
+                  // -----------------------------------------
+
+                  ctx.drawImage(
+                    image,
+                    0,
+                    0,
+                    width,
+                    height
+                  );
+
+
+                  // -----------------------------------------
+                  // JPEG
+                  // -----------------------------------------
+
+                  canvas.toBlob(
+                    function (blob) {
+
+                      if (!blob) {
+
+                        reject(
+                          new Error(
+                            'ساخت فایل فشرده‌شده ناموفق بود'
+                          )
+                        );
+
+                        return;
+                      }
+
+
+                      // -------------------------------------
+                      // اگر بزرگ‌تر شد، کیفیت را پایین‌تر
+                      // می‌آوریم
+                      // -------------------------------------
+
+                      if (
+                        blob.size >= file.size &&
+                        quality > 0.3
+                      ) {
+
+                        canvas.toBlob(
+                          function (
+                            secondBlob
+                          ) {
+
+                            if (
+                              secondBlob &&
+                              secondBlob.size <
+                              blob.size
+                            ) {
+
+                              compressedBlob =
+                                secondBlob;
+
+                            } else {
+
+                              compressedBlob =
+                                blob;
+                            }
+
+
+                            compressedExtension =
+                              'jpg';
+
+
+                            finishCompression(
+                              file
+                            );
+
+
+                            resolve();
+
+                          },
+                          'image/jpeg',
+                          Math.max(
+                            0.25,
+                            quality * 0.55
+                          )
+                        );
+
+                      }
+
+
+                      // -------------------------------------
+                      // حالت عادی
+                      // -------------------------------------
+
+                      else {
+
+                        compressedBlob =
+                          blob;
+
+                        compressedExtension =
+                          'jpg';
+
+
+                        finishCompression(
+                          file
+                        );
+
+
+                        resolve();
+                      }
+
+                    },
+                    'image/jpeg',
+                    quality
+                  );
+
+
+                } catch (error) {
+
+                  reject(error);
+                }
+              };
+
+
+            image.onerror =
+              function () {
+
+                reject(
+                  new Error(
+                    'خواندن تصویر ناموفق بود'
+                  )
+                );
+              };
+
+
+            image.src =
+              event.target.result;
+          };
+
+
+        reader.onerror =
+          function () {
+
+            reject(
+              new Error(
+                'خواندن فایل ناموفق بود'
+              )
+            );
+          };
+
+
+        reader.readAsDataURL(file);
+      }
+    );
+  }
+
+
+  // =========================================================
+  // VIDEO COMPRESSION
+  // =========================================================
+
+  async function compressVideo(
+    file,
+    quality
+  ) {
+
+    // -----------------------------------------
+    // Browser Support
+    // -----------------------------------------
+
+    if (
+      !window.MediaRecorder
+    ) {
+
+      throw new Error(
+        'مرورگر شما MediaRecorder را پشتیبانی نمی‌کند'
+      );
+    }
+
+
+    if (
+      !HTMLCanvasElement
+        .prototype
+        .captureStream
+    ) {
+
+      throw new Error(
+        'مرورگر شما فشرده‌سازی ویدئو را پشتیبانی نمی‌کند'
+      );
+    }
+
+
+    // -----------------------------------------
+    // URL
+    // -----------------------------------------
+
+    const videoURL =
+      URL.createObjectURL(file);
+
+
+    let video = null;
+    let canvasStream = null;
+    let sourceStream = null;
+    let finalStream = null;
+    let animationId = null;
+
+
+    try {
+
+      // -----------------------------------------
+      // Video Element
+      // -----------------------------------------
+
+      video =
+        document.createElement(
+          'video'
+        );
+
+      video.muted = true;
+      video.volume = 0;
+      video.playsInline = true;
+      video.preload = 'auto';
+      video.src = videoURL;
+
+
+      // -----------------------------------------
+      // Metadata
+      // -----------------------------------------
+
+      await new Promise(
+        function (resolve, reject) {
+
+          video.onloadedmetadata =
+            function () {
+
+              resolve();
+            };
+
+
+          video.onerror =
+            function () {
+
+              reject(
+                new Error(
+                  'خواندن اطلاعات ویدئو ناموفق بود'
+                )
+              );
+            };
+
+
+          video.load();
+        }
+      );
+
+
+      // -----------------------------------------
+      // ابعاد
+      // -----------------------------------------
+
+      const MAX_WIDTH = 1280;
+      const MAX_HEIGHT = 720;
+
+
+      let width =
+        video.videoWidth;
+
+      let height =
+        video.videoHeight;
+
+
+      if (
+        !width ||
+        !height
+      ) {
+
+        throw new Error(
+          'ابعاد ویدئو قابل تشخیص نیست'
+        );
+      }
+
+
+      // -----------------------------------------
+      // Resize
+      // -----------------------------------------
+
+      if (
+        width > MAX_WIDTH ||
+        height > MAX_HEIGHT
+      ) {
+
+        const scale =
+          Math.min(
+            MAX_WIDTH / width,
+            MAX_HEIGHT / height
+          );
+
+
+        width =
+          Math.round(
+            width * scale
+          );
+
+        height =
+          Math.round(
+            height * scale
+          );
+      }
+
+
+      // عدد زوج
+      width =
+        width % 2 === 0
+          ? width
+          : width - 1;
+
+      height =
+        height % 2 === 0
+          ? height
+          : height - 1;
+
+
+      // -----------------------------------------
+      // Canvas
+      // -----------------------------------------
+
+      const canvas =
+        document.createElement(
+          'canvas'
+        );
+
+      canvas.width =
+        width;
+
+      canvas.height =
+        height;
+
+
+      const ctx =
+        canvas.getContext(
+          '2d'
+        );
+
+
+      if (!ctx) {
+
+        throw new Error(
+          'Canvas قابل استفاده نیست'
+        );
+      }
+
+
+      // -----------------------------------------
+      // Codec
+      // -----------------------------------------
+
+      const mimeTypes = [
+
+        'video/webm;codecs=vp9,opus',
+
+        'video/webm;codecs=vp8,opus',
+
+        'video/webm'
+
+      ];
+
+
+      let mimeType = '';
+
+
+      for (
+        const type of mimeTypes
+      ) {
+
+        if (
+          MediaRecorder.isTypeSupported(
+            type
+          )
+        ) {
+
+          mimeType =
+            type;
+
+          break;
+        }
+      }
+
+
+      if (!mimeType) {
+
+        throw new Error(
+          'مرورگر شما WebM را پشتیبانی نمی‌کند'
+        );
+      }
+
+
+      // -----------------------------------------
+      // Video Bitrate
+      // -----------------------------------------
+
+      const minVideoBitrate =
+        450000;
+
+      const maxVideoBitrate =
+        2500000;
+
+
+      const videoBitsPerSecond =
+        Math.round(
+          minVideoBitrate +
+          (
+            maxVideoBitrate -
+            minVideoBitrate
+          ) * quality
+        );
+
+
+      // -----------------------------------------
+      // Canvas Stream
+      // -----------------------------------------
+
+      canvasStream =
+        canvas.captureStream(
+          24
+        );
+
+
+      const canvasVideoTracks =
+        canvasStream.getVideoTracks();
+
+
+      if (
+        !canvasVideoTracks.length
+      ) {
+
+        throw new Error(
+          'ساخت ترک ویدئو ناموفق بود'
+        );
+      }
+
+
+      // =====================================================
+      // گرفتن صدای اصلی ویدئو
+      // =====================================================
+
+      /*
+       * بعضی مرورگرها:
+       * video.captureStream()
+       *
+       * بعضی نسخه‌های Firefox:
+       * video.mozCaptureStream()
+       */
+
+      if (
+        typeof video.captureStream ===
+        'function'
+      ) {
+
+        sourceStream =
+          video.captureStream();
+
+      } else if (
+        typeof video.mozCaptureStream ===
+        'function'
+      ) {
+
+        sourceStream =
+          video.mozCaptureStream();
+
+      }
+
+
+      // -----------------------------------------
+      // Audio Tracks
+      // -----------------------------------------
+
+      let audioTracks = [];
+
+
+      if (sourceStream) {
+
+        audioTracks =
+          sourceStream.getAudioTracks();
+      }
+
+
+      // -----------------------------------------
+      // Stream نهایی
+      // -----------------------------------------
+
+      finalStream =
+        new MediaStream();
+
+
+      // تصویر
+      finalStream.addTrack(
+        canvasVideoTracks[0]
+      );
+
+
+      // صدا
+      if (
+        audioTracks.length > 0
+      ) {
+
+        finalStream.addTrack(
+          audioTracks[0]
+        );
+
+      } else {
+
+        console.warn(
+          'Audio track پیدا نشد'
+        );
+      }
+
+
+      // -----------------------------------------
+      // Audio Bitrate
+      // -----------------------------------------
+
+      const audioBitrate =
+        96000;
+
+
+      // -----------------------------------------
+      // MediaRecorder
+      // -----------------------------------------
+
+      const recorder =
+        new MediaRecorder(
+          finalStream,
+          {
+            mimeType:
+              mimeType,
+
+            videoBitsPerSecond:
+              videoBitsPerSecond,
+
+            audioBitsPerSecond:
+              audioBitrate
+          }
+        );
+
+
+      const chunks = [];
+
+
+      // -----------------------------------------
+      // Data
+      // -----------------------------------------
+
+      recorder.ondataavailable =
+        function (event) {
+
+          if (
+            event.data &&
+            event.data.size > 0
+          ) {
+
+            chunks.push(
+              event.data
+            );
+          }
+        };
+
+
+      // -----------------------------------------
+      // Recording Promise
+      // -----------------------------------------
+
+      const recordingFinished =
+        new Promise(
+          function (
+            resolve,
+            reject
+          ) {
+
+            recorder.onerror =
+              function () {
+
+                reject(
+                  new Error(
+                    'خطا هنگام ضبط ویدئو'
+                  )
+                );
+              };
+
+
+            recorder.onstop =
+              function () {
+
+                try {
+
+                  const blob =
+                    new Blob(
+                      chunks,
+                      {
+                        type:
+                          mimeType
+                      }
+                    );
+
+
+                  resolve(
+                    blob
+                  );
+
+                } catch (error) {
+
+                  reject(error);
+                }
+              };
+          }
+        );
+
+
+      // -----------------------------------------
+      // شروع از اول
+      // -----------------------------------------
+
+      video.currentTime = 0;
+
+
+      await video.play();
+
+
+      // -----------------------------------------
+      // Draw Frames
+      // -----------------------------------------
+
+      function drawFrame() {
+
+        if (
+          video.ended ||
+          video.paused
+        ) {
+
+          return;
+        }
+
+
+        ctx.drawImage(
+          video,
+          0,
+          0,
+          width,
+          height
+        );
+
+
+        animationId =
+          requestAnimationFrame(
+            drawFrame
+          );
+      }
+
+
+      drawFrame();
+
+
+      // -----------------------------------------
+      // Start Recording
+      // -----------------------------------------
+
+      recorder.start(
+        1000
+      );
+
+
+      // -----------------------------------------
+      // Wait for Video End
+      // -----------------------------------------
+
+      await new Promise(
+        function (resolve) {
+
+          video.onended =
+            function () {
+
+              resolve();
+            };
+        }
+      );
+
+
+      // -----------------------------------------
+      // آخرین فریم
+      // -----------------------------------------
+
+      await new Promise(
+        function (resolve) {
+
+          setTimeout(
+            resolve,
+            300
+          );
+        }
+      );
+
+
+      // -----------------------------------------
+      // Stop
+      // -----------------------------------------
+
+      if (
+        recorder.state !==
+        'inactive'
+      ) {
+
+        recorder.stop();
+      }
+
+
+      // -----------------------------------------
+      // Blob
+      // -----------------------------------------
+
+      const blob =
+        await recordingFinished;
+
+
+      // -----------------------------------------
+      // Cancel Animation
+      // -----------------------------------------
+
+      if (animationId) {
+
+        cancelAnimationFrame(
+          animationId
+        );
+
+        animationId = null;
+      }
+
+
+      // -----------------------------------------
+      // Stop Streams
+      // -----------------------------------------
+
+      if (finalStream) {
+
+        finalStream
+          .getTracks()
+          .forEach(
+            function (track) {
+              track.stop();
+            }
+          );
+      }
+
+
+      if (canvasStream) {
+
+        canvasStream
+          .getTracks()
+          .forEach(
+            function (track) {
+              track.stop();
+            }
+          );
+      }
+
+
+      if (sourceStream) {
+
+        sourceStream
+          .getTracks()
+          .forEach(
+            function (track) {
+              track.stop();
+            }
+          );
+      }
+
+
+      // -----------------------------------------
+      // Stop Video
+      // -----------------------------------------
+
+      video.pause();
+
+
+      // -----------------------------------------
+      // Validate
+      // -----------------------------------------
+
+      if (
+        !blob ||
+        blob.size === 0
+      ) {
+
+        throw new Error(
+          'فایل خروجی خالی است'
+        );
+      }
+
+
+      // -----------------------------------------
+      // Save
+      // -----------------------------------------
+
+      compressedBlob =
+        blob;
+
+      compressedExtension =
+        'webm';
+
+
+      // -----------------------------------------
+      // Finish
+      // -----------------------------------------
+
+      finishCompression(
+        file
+      );
+
+
+    } finally {
+
+      if (animationId) {
+
+        cancelAnimationFrame(
+          animationId
+        );
+      }
+
+
+      if (video) {
+
+        video.pause();
+      }
+
+
+      if (finalStream) {
+
+        finalStream
+          .getTracks()
+          .forEach(
+            function (track) {
+              track.stop();
+            }
+          );
+      }
+
+
+      if (canvasStream) {
+
+        canvasStream
+          .getTracks()
+          .forEach(
+            function (track) {
+              track.stop();
+            }
+          );
+      }
+
+
+      if (sourceStream) {
+
+        sourceStream
+          .getTracks()
+          .forEach(
+            function (track) {
+              track.stop();
+            }
+          );
+      }
+
+
+      URL.revokeObjectURL(
+        videoURL
+      );
+    }
+  }
+
+
+  // =========================================================
+  // FINISH COMPRESSION
+  // =========================================================
+
+  function finishCompression(
+    file
+  ) {
+
+    if (!compressedBlob) {
+
+      showToast(
+        '❌ فایل خروجی ساخته نشد'
+      );
+
+      setCompressButton(
+        true
+      );
+
+      return;
+    }
+
+
+    showResult(
+      file.size,
+      compressedBlob.size
+    );
+
+
+    downloadBtn.disabled =
+      false;
+
+
+    setCompressButton(
+      true,
+      '🗜️ کم‌کردن حجم'
+    );
+
+
+    // -----------------------------------------
+    // بررسی کاهش حجم
+    // -----------------------------------------
+
+    if (
+      compressedBlob.size <
+      file.size
+    ) {
+
+      showToast(
+        '✅ حجم فایل کم شد'
+      );
+
+    } else {
+
+      showToast(
+        '⚠️ فایل جدید کوچک‌تر نشد'
+      );
+    }
+  }
+
+
+  // =========================================================
+  // RESULT
+  // =========================================================
+
+  function showResult(
+    original,
+    compressed
+  ) {
+
+    originalSize.textContent =
+      formatSize(original);
+
+
+    newSize.textContent =
+      formatSize(compressed);
+
+
+    const saved =
+      original -
+      compressed;
+
+
+    const percent =
+      original > 0
+        ? Math.round(
+            (
+              saved /
+              original
+            ) * 100
+          )
+        : 0;
+
+
+    if (saved > 0) {
+
+      savedSize.textContent =
+        formatSize(saved) +
+        ' (' +
+        toPersianNumber(
+          percent
+        ) +
+        '%)';
+
+
+      savedSize.className =
+        'r-value saved';
+
+    } else {
+
+      savedSize.textContent =
+        '+' +
+        formatSize(
+          Math.abs(saved)
+        ) +
+        ' (افزایش حجم)';
+
+
+      savedSize.className =
+        'r-value negative';
+    }
+
+
+    resultBox.classList.add(
+      'show'
+    );
+  }
+
+
+  // =========================================================
+  // DOWNLOAD
+  // =========================================================
+
+  function downloadFile() {
+
+    if (!compressedBlob) {
+
+      showToast(
+        '⚠️ ابتدا فایل را کم‌حجم کنید'
+      );
+
+      return;
+    }
+
+
+    const baseName =
+      originalFile.name.replace(
+        /\.[^.]+$/,
+        ''
+      );
+
+
+    const extension =
+      compressedExtension ||
+      'bin';
+
+
+    const newName =
+      baseName +
+      '_کم‌شده.' +
+      extension;
+
+
+    const url =
+      URL.createObjectURL(
+        compressedBlob
+      );
+
+
+    const link =
+      document.createElement(
+        'a'
+      );
+
+
+    link.href =
+      url;
+
+    link.download =
+      newName;
+
+
+    document.body.appendChild(
+      link
+    );
+
+
+    link.click();
+
+
+    link.remove();
+
+
+    setTimeout(
+      function () {
+
+        URL.revokeObjectURL(
+          url
+        );
+
+      },
+      1000
+    );
+
+
+    showToast(
+      '⬇️ فایل دانلود شد'
+    );
+  }
+
+
+  // =========================================================
+  // RESET
+  // =========================================================
+
+  function resetAll() {
+
+    originalFile = null;
+
+    compressedBlob = null;
+
+    compressedExtension = '';
+
+
+    downloadBtn.disabled =
+      true;
+
+
+    fileInfo.classList.remove(
+      'show'
+    );
+
+    previewContainer.classList.remove(
+      'show'
+    );
+
+    resultBox.classList.remove(
+      'show'
+    );
+
+
+    previewImage.style.display =
+      'none';
+
+    previewVideo.style.display =
+      'none';
+
+
+    previewImage.src =
+      '';
+
+    previewVideo.pause();
+
+    previewVideo.src =
+      '';
+
+
+    cleanPreviewURLs();
+
+
+    fileInput.value =
+      '';
+
+
+    setCompressButton(
+      true,
+      '🗜️ کم‌کردن حجم'
+    );
+
+
+    qualitySlider.value =
+      70;
+
+
+    qualityValue.textContent =
+      '۷۰%';
+
+
+    showToast(
+      '↺ تنظیم مجدد شد'
+    );
+  }
+
+
+  // =========================================================
+  // QUALITY SLIDER
+  // =========================================================
+
+  qualitySlider.addEventListener(
+    'input',
+    function () {
+
+      qualityValue.textContent =
+        toPersianNumber(
+          this.value
+        ) +
+        '%';
+    }
+  );
+
+
+  // =========================================================
+  // UPLOAD
+  // =========================================================
+
+  uploadArea.addEventListener(
+    'click',
+    function () {
+
+      fileInput.click();
+    }
+  );
+
+
+  fileInput.addEventListener(
+    'change',
+    function () {
+
+      if (
+        this.files &&
+        this.files.length > 0
+      ) {
+
+        loadFile(
+          this.files[0]
+        );
+      }
+    }
+  );
+
+
+  // =========================================================
+  // DRAG OVER
+  // =========================================================
+
+  uploadArea.addEventListener(
+    'dragover',
+    function (event) {
+
+      event.preventDefault();
+
+      this.style.borderColor =
+        '#0077b6';
+
+      this.style.background =
+        'rgba(0,109,119,0.05)';
+    }
+  );
+
+
+  // =========================================================
+  // DRAG LEAVE
+  // =========================================================
+
+  uploadArea.addEventListener(
+    'dragleave',
+    function (event) {
+
+      event.preventDefault();
+
+      this.style.borderColor =
+        '#d4eef2';
+
+      this.style.background =
+        '';
+    }
+  );
+
+
+  // =========================================================
+  // DROP
+  // =========================================================
+
+  uploadArea.addEventListener(
+    'drop',
+    function (event) {
+
+      event.preventDefault();
+
+      this.style.borderColor =
+        '#d4eef2';
+
+      this.style.background =
+        '';
+
+
+      const files =
+        event.dataTransfer.files;
+
+
+      if (
+        files &&
+        files.length > 0
+      ) {
+
+        loadFile(
+          files[0]
+        );
+      }
+    }
+  );
+
+
+  // =========================================================
+  // BUTTON EVENTS
+  // =========================================================
+
+  compressBtn.addEventListener(
+    'click',
+    compressFile
+  );
+
+
+  downloadBtn.addEventListener(
+    'click',
+    downloadFile
+  );
+
+
+  resetBtn.addEventListener(
+    'click',
+    resetAll
+  );
+
+
+  // =========================================================
+  // INITIALIZE
+  // =========================================================
+
+  
+
+
+})();
+</script>
+
+
+
+
+
+</body>
+</html>

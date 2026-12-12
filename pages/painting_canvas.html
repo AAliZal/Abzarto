@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/painting_canvas.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>بوم نقاشی <small>| طراحی</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="canvas-wrapper">
+      <canvas id="canvas"></canvas>
+    </div>
+
+    <div class="controls">
+      <div class="controls-row">
+        <div class="color-picker">
+          <input type="color" id="colorPicker" value="#006d77">
+        </div>
+
+        <div class="brush-size">
+          <label>ضخامت</label>
+          <input type="range" id="sizeSlider" min="1" max="20" value="3">
+          <span class="size-value" id="sizeValue">۳</span>
+        </div>
+
+        <button class="btn-undo" id="undoBtn">↺</button>
+        <button class="btn-redo" id="redoBtn">↻</button>
+      </div>
+
+      <div class="controls-row">
+        <button class="btn-save" id="saveBtn">💾 ذخیره در گالری</button>
+        <button class="btn-clear" id="clearBtn">🗑️ پاک کردن</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== عناصر DOM =====
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const colorPicker = document.getElementById('colorPicker');
+    const sizeSlider = document.getElementById('sizeSlider');
+    const sizeValue = document.getElementById('sizeValue');
+    const saveBtn = document.getElementById('saveBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const undoBtn = document.getElementById('undoBtn');
+    const redoBtn = document.getElementById('redoBtn');
+    const toast = document.getElementById('toast');
+
+    // ===== تنظیمات =====
+    let isDrawing = false;
+    let lastX = 0;
+    let lastY = 0;
+    let color = '#006d77';
+    let brushSize = 3;
+    let history = [];
+    let historyIndex = -1;
+    const MAX_HISTORY = 30;
+
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    // ===== تنظیم اندازه بوم =====
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const width = rect.width || 400;
+      const height = width;
+      
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+      
+      ctx.scale(dpr, dpr);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      
+      // بازگرداندن آخرین نقاشی
+      restoreCanvas();
+    }
+
+    // ===== ذخیره تاریخچه =====
+    function saveHistory() {
+      // حذف تاریخچه‌های بعد از index فعلی
+      history = history.slice(0, historyIndex + 1);
+      const dataUrl = canvas.toDataURL();
+      history.push(dataUrl);
+      if (history.length > MAX_HISTORY) {
+        history.shift();
+      }
+      historyIndex = history.length - 1;
+    }
+
+    function restoreCanvas() {
+      if (historyIndex >= 0 && historyIndex < history.length) {
+        const img = new Image();
+        img.onload = function() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        };
+        img.src = history[historyIndex];
+      }
+    }
+
+    function saveState() {
+      const dataUrl = canvas.toDataURL();
+      history = history.slice(0, historyIndex + 1);
+      history.push(dataUrl);
+      if (history.length > MAX_HISTORY) {
+        history.shift();
+      }
+      historyIndex = history.length - 1;
+    }
+
+    // ===== شروع نقاشی =====
+    function startDrawing(e) {
+      isDrawing = true;
+      const pos = getPosition(e);
+      lastX = pos.x;
+      lastY = pos.y;
+      
+      // نقطه شروع
+      ctx.beginPath();
+      ctx.arc(lastX, lastY, brushSize / 2, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+
+    function draw(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+      
+      const pos = getPosition(e);
+      const x = pos.x;
+      const y = pos.y;
+      
+      ctx.beginPath();
+      ctx.moveTo(lastX, lastY);
+      ctx.lineTo(x, y);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = brushSize;
+      ctx.stroke();
+      
+      lastX = x;
+      lastY = y;
+    }
+
+    function stopDrawing() {
+      if (isDrawing) {
+        isDrawing = false;
+        saveState();
+      }
+    }
+
+    // ===== دریافت موقعیت موس/لمس =====
+    function getPosition(e) {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX || (e.touches && e.touches[0].clientX)) - rect.left;
+      const y = (e.clientY || (e.touches && e.touches[0].clientY)) - rect.top;
+      return { x, y };
+    }
+
+    // ===== رویدادهای موس =====
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stopDrawing);
+    canvas.addEventListener('mouseleave', stopDrawing);
+
+    // ===== رویدادهای لمسی =====
+    canvas.addEventListener('touchstart', function(e) {
+      e.preventDefault();
+      startDrawing(e);
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', function(e) {
+      e.preventDefault();
+      draw(e);
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', function(e) {
+      e.preventDefault();
+      stopDrawing();
+    }, { passive: false });
+
+    // ===== تغییر رنگ =====
+    colorPicker.addEventListener('input', function() {
+      color = this.value;
+    });
+
+    // ===== تغییر ضخامت =====
+    sizeSlider.addEventListener('input', function() {
+      brushSize = parseInt(this.value);
+      sizeValue.textContent = brushSize;
+    });
+
+    // ===== ذخیره در گالری =====
+    function saveImage() {
+      try {
+        const link = document.createElement('a');
+        link.download = `نقاشی_${Date.now()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('💾 نقاشی در گالری ذخیره شد');
+        if (navigator.vibrate) navigator.vibrate(20);
+      } catch (e) {
+        showToast('❌ خطا در ذخیره');
+        console.error(e);
+      }
+    }
+
+    // ===== پاک کردن بوم =====
+    function clearCanvas() {
+      if (history.length === 0) {
+        showToast('⚠️ چیزی برای پاک کردن نیست');
+        return;
+      }
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      saveState();
+      showToast('🗑️ بوم پاک شد');
+      if (navigator.vibrate) navigator.vibrate(20);
+    }
+
+    // ===== بازگشت =====
+    function undo() {
+      if (historyIndex > 0) {
+        historyIndex--;
+        restoreCanvas();
+        showToast('↺ بازگشت');
+        if (navigator.vibrate) navigator.vibrate(10);
+      } else {
+        showToast('⚠️ قبلاً در ابتدا هستید');
+      }
+    }
+
+    // ===== جلو =====
+    function redo() {
+      if (historyIndex < history.length - 1) {
+        historyIndex++;
+        restoreCanvas();
+        showToast('↻ جلو');
+        if (navigator.vibrate) navigator.vibrate(10);
+      } else {
+        showToast('⚠️ قبلاً در انتها هستید');
+      }
+    }
+
+    // ===== رویدادهای دکمه‌ها =====
+    saveBtn.addEventListener('click', saveImage);
+    clearBtn.addEventListener('click', clearCanvas);
+    undoBtn.addEventListener('click', undo);
+    redoBtn.addEventListener('click', redo);
+
+    // ===== میانبرهای صفحه کلید =====
+    document.addEventListener('keydown', function(e) {
+      if (e.ctrlKey && e.key === 'z') {
+        e.preventDefault();
+        undo();
+      }
+      if (e.ctrlKey && e.key === 'y') {
+        e.preventDefault();
+        redo();
+      }
+      if (e.ctrlKey && e.key === 's') {
+        e.preventDefault();
+        saveImage();
+      }
+    });
+
+    // ===== مقداردهی اولیه =====
+    resizeCanvas();
+    saveState();
+    showToast('🎨 نقاشی را شروع کنید');
+
+    window.addEventListener('resize', resizeCanvas);
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

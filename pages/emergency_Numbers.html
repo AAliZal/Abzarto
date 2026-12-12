@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/emergency_Numbers.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>شماره‌های ضروری <small>| ایران</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="جستجوی نام یا شماره...">
+      <button id="searchBtn">🔍</button>
+    </div>
+
+    <div class="category-filter" id="categoryFilter">
+      <button class="active" data-cat="all">همه</button>
+      <button data-cat="emergency">🚨 اضطراری</button>
+      <button data-cat="service">🛠️ خدماتی</button>
+      <button data-cat="info">ℹ️ اطلاعاتی</button>
+    </div>
+
+    <div class="number-list" id="numberList"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== داده‌های شماره‌های ضروری =====
+    const numbers = [
+      // اضطراری (رایگان)
+      { id: 1, name: 'پلیس (فوریت‌های پلیسی)', number: '۱۱۰', desc: 'جرائم، درگیری، حوادث رانندگی، مسائل امنیتی', category: 'emergency', free: true },
+      { id: 2, name: 'اورژانس پزشکی', number: '۱۱۵', desc: 'فوریت‌های پزشکی، سکته، تصادف جرحی، بیهوشی', category: 'emergency', free: true },
+      { id: 3, name: 'آتش‌نشانی', number: '۱۲۵', desc: 'آتش‌سوزی، نشت گاز، حوادث نجات (آسانسور، چاه)', category: 'emergency', free: true },
+      { id: 4, name: 'هلال احمر (امداد و نجات)', number: '۱۱۲', desc: 'حوادث جاده‌ای، کوهستان، سیل، زلزله (قابل تماس بدون سیم‌کارت)', category: 'emergency', free: true },
+      { id: 5, name: 'اورژانس اجتماعی (بهزیستی)', number: '۱۲۳', desc: 'کودک‌آزاری، همسرآزاری، خشونت خانگی، خودکشی', category: 'emergency', free: true },
+      { id: 6, name: 'پلیس راه (اعلام تصادفات)', number: '۱۲۰', desc: 'اطلاع از وضعیت جاده‌ها، تصادف، انسداد راه‌ها', category: 'emergency', free: true },
+      { id: 7, name: 'وزارت اطلاعات', number: '۱۱۳', desc: 'گزارش‌های امنیتی و موارد مشکوک', category: 'emergency', free: true },
+      { id: 8, name: 'اطلاعات سپاه', number: '۱۱۴', desc: 'گزارش‌های امنیتی', category: 'emergency', free: true },
+      { id: 9, name: 'حراست انتظامی', number: '۱۱۶', desc: 'حراست نیروی انتظامی', category: 'emergency', free: true },
+      { id: 10, name: 'دادگستری', number: '۱۲۹', desc: 'ارتباط با قوه قضائیه', category: 'emergency', free: true },
+      
+      // خدماتی
+      { id: 11, name: 'حوادث گاز', number: '۱۹۴', desc: 'نشت گاز، قطعی گاز (با رعایت فاصله ایمن)', category: 'service', free: false },
+      { id: 12, name: 'حوادث برق', number: '۱۲۱', desc: 'قطع برق، اتصالی، سقوط کابل', category: 'service', free: true },
+      { id: 13, name: 'حوادث آب و فاضلاب', number: '۱۲۲', desc: 'ترکیدگی لوله، قطعی آب', category: 'service', free: true },
+      { id: 14, name: 'شهرداری', number: '۱۳۷', desc: 'مشکلات شهری (چاله، زباله، درخت خطرناک)', category: 'service', free: false },
+      { id: 15, name: 'مبارزه با گرانفروشی', number: '۱۲۴', desc: 'سازمان بازرسی و نظارت بر توزیع کالا', category: 'service', free: true },
+      { id: 16, name: 'تاکسی برون شهری', number: '۱۳۳', desc: 'تاکسی تلفنی برون شهری', category: 'service', free: false },
+      { id: 17, name: 'سازمان تامین اجتماعی', number: '۱۴۲', desc: 'خدمات تامین اجتماعی', category: 'service', free: false },
+      { id: 18, name: 'اداره پست', number: '۱۹۳', desc: 'خدمات پستی', category: 'service', free: false },
+      { id: 19, name: 'جهاد کشاورزی', number: '۱۳۱', desc: 'خدمات کشاورزی', category: 'service', free: false },
+      { id: 20, name: 'سازمان حفاظت محیط زیست', number: '۱۵۴۰', desc: 'گزارش تخلفات زیست‌محیطی', category: 'service', free: false },
+      { id: 21, name: 'حفظ منابع طبیعی', number: '۱۵۰۴', desc: 'گزارش تخلفات منابع طبیعی', category: 'service', free: false },
+      
+      // اطلاعاتی
+      { id: 22, name: 'اطلاعات تلفن ثابت', number: '۱۱۸', desc: 'جستجوی شماره تماس مراکز مختلف', category: 'info', free: true },
+      { id: 23, name: 'داروخانه‌های شبانه‌روزی', number: '۱۹۱', desc: 'نشانی و شماره تماس داروخانه‌های فعال', category: 'info', free: false },
+      { id: 24, name: 'هواشناسی', number: '۱۳۴', desc: 'وضعیت آب‌وهوا، هشدار طوفان و بارش', category: 'info', free: false },
+      { id: 25, name: 'اطلاعات پرواز فرودگاه', number: '۱۹۹', desc: 'پیگیری تأخیر یا لغو پرواز', category: 'info', free: false },
+      { id: 26, name: 'صدای مشاور (بهزیستی)', number: '۱۴۸۰', desc: 'مشاوره روانشناسی، خانواده، تحصیلی', category: 'info', free: false },
+      { id: 27, name: 'وزارت بهداشت', number: '۱۴۹۰', desc: 'اطلاعات دارویی، شکایات بهداشتی', category: 'info', free: false },
+      { id: 28, name: 'ساعات شرعی', number: '۱۹۲', desc: 'اطلاع از تقویم و اوقات شرعی', category: 'info', free: false },
+      { id: 29, name: 'ساعت گویا', number: '۱۱۹', desc: 'اعلام ساعت رسمی کشور', category: 'info', free: true },
+      { id: 30, name: 'گردشگری استان‌ها', number: '۰۹۶۶۹', desc: 'اطلاعات گردشگری استان‌ها', category: 'info', free: false },
+      { id: 31, name: 'سامانه ملی سفر', number: '۰۹۶۲۹', desc: 'اطلاعات سفر در ایران', category: 'info', free: false },
+      { id: 32, name: 'پلیس فتا', number: '۰۹۶۳۸۰', desc: 'گزارش جرائم اینترنتی و کلاهبرداری دیجیتال', category: 'info', free: false },
+    ];
+
+    // ===== عناصر DOM =====
+    const numberList = document.getElementById('numberList');
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const categoryFilter = document.getElementById('categoryFilter');
+    const toast = document.getElementById('toast');
+
+    let currentCategory = 'all';
+    let currentSearch = '';
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    // ===== رندر شماره‌ها =====
+    function renderNumbers() {
+      let filtered = numbers;
+
+      if (currentCategory !== 'all') {
+        filtered = filtered.filter(n => n.category === currentCategory);
+      }
+
+      if (currentSearch.trim()) {
+        const q = currentSearch.trim().toLowerCase();
+        filtered = filtered.filter(n => 
+          n.name.includes(q) || 
+          n.number.includes(q) || 
+          n.desc.includes(q)
+        );
+      }
+
+      if (filtered.length === 0) {
+        numberList.innerHTML = '<div class="empty-state">🔍 هیچ شماره‌ای یافت نشد</div>';
+        return;
+      }
+
+      const categoryLabels = {
+        emergency: 'اضطراری',
+        service: 'خدماتی',
+        info: 'اطلاعاتی'
+      };
+
+      const categoryClasses = {
+        emergency: 'emergency',
+        service: 'service',
+        info: 'info'
+      };
+
+      let html = '';
+      filtered.forEach(n => {
+        const freeLabel = n.free ? 'رایگان' : 'غیر رایگان';
+        const freeClass = n.free ? 'free' : 'paid';
+        const catLabel = categoryLabels[n.category] || n.category;
+        const catClass = categoryClasses[n.category] || '';
+
+        html += `
+          <div class="number-item">
+            <div class="info">
+              <div class="name">${n.name}</div>
+              <div class="desc">${n.desc}</div>
+            </div>
+            <span class="number">${n.number} <span class="${freeClass}">${freeLabel}</span></span>
+            <span class="category-badge ${catClass}">${catLabel}</span>
+          </div>
+        `;
+      });
+
+      numberList.innerHTML = html;
+    }
+
+    // ===== جستجو =====
+    function searchNumbers() {
+      currentSearch = searchInput.value;
+      renderNumbers();
+    }
+
+    // ===== رویدادها =====
+    searchBtn.addEventListener('click', searchNumbers);
+    searchInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        searchNumbers();
+      }
+    });
+
+    categoryFilter.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', function() {
+        categoryFilter.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        currentCategory = this.dataset.cat;
+        renderNumbers();
+        const label = this.textContent.trim().replace(/[🚨🛠️ℹ️]/g, '');
+        showToast(`📋 نمایش ${label}ها`);
+      });
+    });
+
+    // ===== مقداردهی اولیه =====
+    renderNumbers();
+    showToast('📞 شماره‌های ضروری ایران');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

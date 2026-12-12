@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/code_generator.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>رمز ساز <small>| حرفه‌ای</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="password-display">
+      <div class="password-box">
+        <input type="text" id="passwordOutput" readonly placeholder="رمز ساخته شده">
+        <div class="password-actions">
+          <button class="refresh-btn" id="generateBtn" title="ساخت رمز جدید">🔃</button>
+          <button class="copy-btn" id="copyBtn" title="کپی رمز">📋</button>
+        </div>
+      </div>
+      <div class="strength-indicator" id="strengthIndicator">
+        <span style="font-size:0.8rem;">🔒</span>
+        <div class="strength-bar" id="strengthBar">
+          <div class="segment" id="seg1"></div>
+          <div class="segment" id="seg2"></div>
+          <div class="segment" id="seg3"></div>
+          <div class="segment" id="seg4"></div>
+        </div>
+        <span class="strength-text" id="strengthText">ضعیف</span>
+      </div>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-title">⚙️ تنظیمات رمز</div>
+      
+      <div class="setting-row">
+        <label>طول رمز</label>
+        <input type="range" id="lengthSlider" min="4" max="32" value="12">
+        <span class="value" id="lengthValue">12</span>
+        <input type="number" id="lengthNumber" min="4" max="32" value="12">
+      </div>
+
+      <div class="setting-row">
+        <label>تعداد رمز</label>
+        <input type="range" id="countSlider" min="1" max="10" value="1">
+        <span class="value" id="countValue">1</span>
+        <input type="number" id="countNumber" min="1" max="10" value="1">
+      </div>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-title">🔤 فیلترهای کاراکتر</div>
+      <div class="filters-grid">
+        <div class="filter-item">
+          <input type="checkbox" id="filterUppercase" checked>
+          <label for="filterUppercase">حروف بزرگ (A-Z)</label>
+        </div>
+        <div class="filter-item">
+          <input type="checkbox" id="filterLowercase" checked>
+          <label for="filterLowercase">حروف کوچک (a-z)</label>
+        </div>
+        <div class="filter-item">
+          <input type="checkbox" id="filterNumbers" checked>
+          <label for="filterNumbers">اعداد (0-9)</label>
+        </div>
+        <div class="filter-item">
+          <input type="checkbox" id="filterSymbols" checked>
+          <label for="filterSymbols">علائم (!@#$%^&*)</label>
+        </div>
+        <div class="filter-item" style="grid-column: span 2;">
+          <input type="checkbox" id="filterExcludeSimilar">
+          <label for="filterExcludeSimilar">حذف کاراکترهای مشابه (0O1lI)</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="keywords-box">
+      <div class="keywords-title">🔑 کلمات کلیدی (اختیاری)</div>
+      <div class="keywords-input">
+        <input type="text" id="keywordInput" placeholder="مثال: نام، تاریخ تولد...">
+        <button id="addKeywordBtn">➕ افزودن</button>
+      </div>
+      <div class="keywords-list" id="keywordsList"></div>
+      <div class="keywords-hint">کلمات کلیدی به صورت تصادفی در رمز قرار می‌گیرند</div>
+    </div>
+
+    <button class="generate-main-btn" id="generateMainBtn">
+      🔄 ساخت رمز جدید
+    </button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    const passwordOutput = document.getElementById('passwordOutput');
+    const generateBtn = document.getElementById('generateBtn');
+    const generateMainBtn = document.getElementById('generateMainBtn');
+    const copyBtn = document.getElementById('copyBtn');
+
+    const lengthSlider = document.getElementById('lengthSlider');
+    const lengthNumber = document.getElementById('lengthNumber');
+    const lengthValue = document.getElementById('lengthValue');
+    const countSlider = document.getElementById('countSlider');
+    const countNumber = document.getElementById('countNumber');
+    const countValue = document.getElementById('countValue');
+
+    const filterUppercase = document.getElementById('filterUppercase');
+    const filterLowercase = document.getElementById('filterLowercase');
+    const filterNumbers = document.getElementById('filterNumbers');
+    const filterSymbols = document.getElementById('filterSymbols');
+    const filterExcludeSimilar = document.getElementById('filterExcludeSimilar');
+
+    const keywordInput = document.getElementById('keywordInput');
+    const addKeywordBtn = document.getElementById('addKeywordBtn');
+    const keywordsList = document.getElementById('keywordsList');
+
+    const strengthText = document.getElementById('strengthText');
+    const seg1 = document.getElementById('seg1');
+    const seg2 = document.getElementById('seg2');
+    const seg3 = document.getElementById('seg3');
+    const seg4 = document.getElementById('seg4');
+
+    const toast = document.getElementById('toast');
+
+    let keywords = [];
+
+    let toastTimer = null;
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2000);
+    }
+
+    function generatePassword() {
+      const length = parseInt(lengthSlider.value);
+      const count = parseInt(countSlider.value);
+      
+      let chars = '';
+      if (filterUppercase.checked) chars += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      if (filterLowercase.checked) chars += 'abcdefghijklmnopqrstuvwxyz';
+      if (filterNumbers.checked) chars += '0123456789';
+      if (filterSymbols.checked) chars += '!@#$%^&*()_+-=[]{}|;:,.<>?';
+
+      if (filterExcludeSimilar.checked) {
+        chars = chars.replace(/[0O1lI]/g, '');
+      }
+
+      if (chars.length === 0) {
+        showToast('⚠️ حداقل یک فیلتر را فعال کنید');
+        return [];
+      }
+
+      const passwords = [];
+      const keywordList = [...keywords];
+
+      for (let p = 0; p < count; p++) {
+        let password = '';
+        let availableChars = chars;
+
+        // انتخاب کلمات کلیدی که جا می‌شوند
+        let usedKeywords = [];
+        if (keywordList.length > 0) {
+          // حداکثر ۲ کلمه کلیدی
+          const maxKeywords = Math.min(keywordList.length, 2);
+          const shuffled = [...keywordList].sort(() => Math.random() - 0.5);
+          
+          for (let i = 0; i < shuffled.length; i++) {
+            const kw = shuffled[i];
+            // بررسی اینکه آیا کلمه در رمز جا می‌شود (حداقل 4 کاراکتر برای بقیه رمز)
+            if (kw.length + 4 <= length) {
+              usedKeywords.push(kw);
+              if (usedKeywords.length >= maxKeywords) break;
+            }
+          }
+        }
+
+        let keywordChars = 0;
+        let keywordParts = [];
+        usedKeywords.forEach(kw => {
+          keywordChars += kw.length;
+          keywordParts.push(kw);
+        });
+
+        let remainingLength = Math.max(4, length - keywordChars);
+        
+        // ساخت بخش تصادفی رمز
+        for (let i = 0; i < remainingLength; i++) {
+          const randomIndex = Math.floor(Math.random() * availableChars.length);
+          password += availableChars[randomIndex];
+        }
+
+        // اضافه کردن کلمات کلیدی
+        if (keywordParts.length > 0) {
+          let passwordArray = password.split('');
+          let insertPositions = [];
+          
+          for (let i = 0; i < keywordParts.length; i++) {
+            let pos;
+            let attempts = 0;
+            do {
+              pos = Math.floor(Math.random() * (passwordArray.length + 1));
+              attempts++;
+            } while (insertPositions.includes(pos) && attempts < 20);
+            insertPositions.push(pos);
+          }
+          
+          insertPositions.sort((a, b) => b - a);
+          
+          for (let i = 0; i < keywordParts.length; i++) {
+            const pos = insertPositions[i];
+            const kw = keywordParts[i];
+            const finalKw = Math.random() > 0.5 ? kw : kw.split('').reverse().join('');
+            passwordArray.splice(pos, 0, finalKw);
+          }
+          
+          password = passwordArray.join('');
+        }
+
+        // اطمینان از طول نهایی
+        if (password.length < length) {
+          const extra = length - password.length;
+          for (let i = 0; i < extra; i++) {
+            const randomIndex = Math.floor(Math.random() * availableChars.length);
+            password += availableChars[randomIndex];
+          }
+        }
+
+        if (password.length > length) {
+          password = password.substring(0, length);
+        }
+
+        passwords.push(password);
+      }
+
+      return passwords;
+    }
+
+    function updatePassword() {
+      const passwords = generatePassword();
+      if (passwords.length === 0) return;
+      
+      passwordOutput.value = passwords.join(' | ');
+      updateStrength(passwordOutput.value);
+      
+      if (navigator.vibrate) navigator.vibrate(20);
+    }
+
+    function updateStrength(password) {
+      let score = 0;
+      const len = password.length;
+      
+      if (len >= 8) score++;
+      if (len >= 12) score++;
+      if (len >= 16) score++;
+      
+      const hasUpper = /[A-Z]/.test(password);
+      const hasLower = /[a-z]/.test(password);
+      const hasNumber = /[0-9]/.test(password);
+      const hasSymbol = /[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]/.test(password);
+      
+      if (hasUpper) score++;
+      if (hasLower) score++;
+      if (hasNumber) score++;
+      if (hasSymbol) score++;
+      
+      const unique = new Set(password).size;
+      if (unique / len > 0.7) score++;
+      
+      const finalScore = Math.min(10, Math.max(0, score));
+      
+      const segments = [seg1, seg2, seg3, seg4];
+      const colors = ['#e74c3c', '#e67e22', '#f1c40f', '#2ecc71'];
+      const texts = ['ضعیف', 'متوسط', 'قوی', 'بسیار قوی'];
+      
+      let level = 0;
+      if (finalScore <= 3) level = 0;
+      else if (finalScore <= 5) level = 1;
+      else if (finalScore <= 7) level = 2;
+      else level = 3;
+      
+      segments.forEach((seg, index) => {
+        seg.style.background = index <= level ? colors[level] : '#e0eef2';
+      });
+      
+      strengthText.textContent = texts[level];
+      strengthText.style.color = colors[level];
+    }
+
+    function addKeyword() {
+      const value = keywordInput.value.trim();
+      if (!value) {
+        showToast('⚠️ لطفاً کلمه کلیدی را وارد کنید');
+        return;
+      }
+      
+      if (keywords.includes(value)) {
+        showToast('⚠️ این کلمه قبلاً اضافه شده است');
+        return;
+      }
+      
+      if (keywords.length >= 5) {
+        showToast('⚠️ حداکثر ۵ کلمه کلیدی مجاز است');
+        return;
+      }
+      
+      // بررسی اینکه کلمه با طول فعلی جا می‌شود
+      const currentLength = parseInt(lengthSlider.value);
+      if (value.length + 4 > currentLength) {
+        showToast(`⚠️ کلمه "${value}" با طول ${currentLength} جا نمی‌شود (حداقل ${value.length + 4} کاراکتر نیاز است)`);
+        return;
+      }
+      
+      keywords.push(value);
+      renderKeywords();
+      keywordInput.value = '';
+      keywordInput.focus();
+      showToast('✅ کلمه کلیدی افزوده شد');
+    }
+
+    function removeKeyword(index) {
+      keywords.splice(index, 1);
+      renderKeywords();
+    }
+
+    function renderKeywords() {
+      keywordsList.innerHTML = '';
+      keywords.forEach((kw, index) => {
+        const tag = document.createElement('span');
+        tag.className = 'keyword-tag';
+        tag.appendChild(document.createTextNode(`${kw} `));
+        const removeButton = document.createElement('span');
+        removeButton.className = 'remove';
+        removeButton.dataset.index = String(index);
+        removeButton.textContent = '×';
+        tag.appendChild(removeButton);
+        removeButton.addEventListener('click', function(e) {
+          e.stopPropagation();
+          removeKeyword(parseInt(this.dataset.index));
+        });
+        keywordsList.appendChild(tag);
+      });
+      
+      if (keywords.length === 0) {
+        keywordsList.innerHTML = '<span style="color:#8a9cb0; font-size:0.8rem;">هیچ کلمه کلیدی اضافه نشده است</span>';
+      }
+    }
+
+    function copyPassword() {
+      const text = passwordOutput.value;
+      if (!text || text === '') {
+        showToast('⚠️ رمزی برای کپی وجود ندارد');
+        return;
+      }
+      
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('📋 رمز کپی شد');
+        if (navigator.vibrate) navigator.vibrate(20);
+      }).catch(() => {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast('📋 رمز کپی شد');
+      });
+    }
+
+    // رویدادها
+    generateBtn.addEventListener('click', updatePassword);
+    generateMainBtn.addEventListener('click', updatePassword);
+    copyBtn.addEventListener('click', copyPassword);
+
+    lengthSlider.addEventListener('input', function() {
+      const val = this.value;
+      lengthValue.textContent = val;
+      lengthNumber.value = val;
+    });
+    
+    lengthNumber.addEventListener('input', function() {
+      let val = parseInt(this.value) || 12;
+      val = Math.min(32, Math.max(4, val));
+      this.value = val;
+      lengthSlider.value = val;
+      lengthValue.textContent = val;
+    });
+
+    countSlider.addEventListener('input', function() {
+      const val = this.value;
+      countValue.textContent = val;
+      countNumber.value = val;
+    });
+    
+    countNumber.addEventListener('input', function() {
+      let val = parseInt(this.value) || 1;
+      val = Math.min(10, Math.max(1, val));
+      this.value = val;
+      countSlider.value = val;
+      countValue.textContent = val;
+    });
+
+    [filterUppercase, filterLowercase, filterNumbers, filterSymbols, filterExcludeSimilar].forEach(f => {
+      f.addEventListener('change', updatePassword);
+    });
+
+    addKeywordBtn.addEventListener('click', addKeyword);
+    keywordInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addKeyword();
+      }
+    });
+
+    renderKeywords();
+    setTimeout(updatePassword, 200);
+    showToast('🔐 رمز قوی بسازید');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

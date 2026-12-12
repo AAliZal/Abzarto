@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/speedometer.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>سرعت سنج <small>| دیجیتال</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="error-box" id="errorBox">
+      ⚠️ <span id="errorText">خطا</span>
+    </div>
+
+    <div class="speedometer">
+      <svg viewBox="0 0 400 350">
+        <!-- پس‌زمینه -->
+        <rect x="0" y="0" width="400" height="350" rx="20" fill="#f8fcfe"/>
+        
+        <!-- کمان سرعت‌سنج -->
+        <path d="M 50 300 A 200 200 0 0 1 350 300" fill="none" stroke="#e0eef2" stroke-width="30" stroke-linecap="round"/>
+        
+        <!-- کمان رنگی (متحرک) -->
+        <path id="speedArc" d="M 50 300 A 200 200 0 0 1 350 300" fill="none" stroke="#006d77" stroke-width="30" stroke-linecap="round" stroke-dasharray="0 628"/>
+        
+        <!-- بخش‌های رنگی راهنما -->
+        <path d="M 50 300 A 200 200 0 0 1 125 227" fill="none" stroke="rgba(46, 204, 113, 0.15)" stroke-width="30" stroke-linecap="round"/>
+        <path d="M 125 227 A 200 200 0 0 1 200 200" fill="none" stroke="rgba(241, 196, 15, 0.15)" stroke-width="30" stroke-linecap="round"/>
+        <path d="M 200 200 A 200 200 0 0 1 275 227" fill="none" stroke="rgba(231, 76, 60, 0.15)" stroke-width="30" stroke-linecap="round"/>
+        <path d="M 275 227 A 200 200 0 0 1 350 300" fill="none" stroke="rgba(192, 57, 43, 0.15)" stroke-width="30" stroke-linecap="round"/>
+        
+        <!-- خطوط راهنما -->
+        <line x1="125" y1="227" x2="125" y2="245" stroke="#95a5a6" stroke-width="1.5"/>
+        <line x1="200" y1="200" x2="200" y2="218" stroke="#95a5a6" stroke-width="1.5"/>
+        <line x1="275" y1="227" x2="275" y2="245" stroke="#95a5a6" stroke-width="1.5"/>
+        
+        <!-- برچسب‌ها -->
+        <text x="75" y="315" text-anchor="middle" font-size="12" font-weight="600" fill="#2ecc71">۰</text>
+        <text x="155" y="230" text-anchor="middle" font-size="12" font-weight="600" fill="#f1c40f">۵۰</text>
+        <text x="200" y="195" text-anchor="middle" font-size="12" font-weight="600" fill="#e67e22">۱۰۰</text>
+        <text x="245" y="230" text-anchor="middle" font-size="12" font-weight="600" fill="#e74c3c">۱۵۰</text>
+        <text x="325" y="315" text-anchor="middle" font-size="12" font-weight="600" fill="#c0392b">۲۰۰</text>
+        
+        <!-- عدد سرعت -->
+        <text id="speedDisplay" x="200" y="140" text-anchor="middle" font-size="55" font-weight="700" fill="#003049" direction="ltr">0</text>
+        <text x="200" y="170" text-anchor="middle" font-size="16" font-weight="600" fill="#4a6a7a">km/h</text>
+        
+        <!-- آیکون -->
+        <text x="200" y="45" text-anchor="middle" font-size="28">🚗</text>
+        
+        <!-- وضعیت -->
+        <text id="statusText2" x="200" y="345" text-anchor="middle" font-size="14" font-weight="500" fill="#4a6a7a">در انتظار شروع...</text>
+      </svg>
+    </div>
+
+    <div class="display-value">
+      <span class="number" id="speedValue">0</span>
+      <span class="unit">km/h</span>
+      <div class="label" id="statusLabel">در انتظار شروع...</div>
+    </div>
+
+    <div class="info-box" id="infoBox">
+      <span id="infoText">📍 برای شروع اندازه‌گیری، دکمه شروع را بزنید</span>
+    </div>
+
+    <div class="status-bar">
+      <div class="status-item">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">خاموش</span>
+      </div>
+      <div class="status-item">📱 <span id="sensorStatus">سنسور: غیرفعال</span></div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-start" id="startBtn">▶ شروع</button>
+      <button class="btn-reset" id="resetBtn">↺ تنظیم مجدد</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    const speedArc = document.getElementById('speedArc');
+    const speedDisplay = document.getElementById('speedDisplay');
+    const speedValue = document.getElementById('speedValue');
+    const statusLabel = document.getElementById('statusLabel');
+    const statusText2 = document.getElementById('statusText2');
+    const infoText = document.getElementById('infoText');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const sensorStatus = document.getElementById('sensorStatus');
+    const startBtn = document.getElementById('startBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const errorBox = document.getElementById('errorBox');
+    const errorText = document.getElementById('errorText');
+    const toast = document.getElementById('toast');
+
+    let isRunning = false;
+    let currentSpeed = 0;
+    let maxSpeed = 0;
+    let watchId = null;
+    let toastTimer = null;
+    let lastPosition = null;
+    let lastTime = null;
+
+    // ===== سطح‌های سرعت =====
+    function getSpeedLevel(speed) {
+      if (speed < 10) return { label: 'ایستاده / بسیار آرام', icon: '🚶', color: '#2ecc71' };
+      if (speed < 30) return { label: 'آرام (پیاده‌روی)', icon: '🚶‍♂️', color: '#2ecc71' };
+      if (speed < 50) return { label: 'معمولی (دوچرخه)', icon: '🚲', color: '#f1c40f' };
+      if (speed < 80) return { label: 'سریع (خودرو در شهر)', icon: '🚗', color: '#f39c12' };
+      if (speed < 120) return { label: 'خیلی سریع (بزرگراه)', icon: '🏎️', color: '#e67e22' };
+      if (speed < 180) return { label: 'بسیار سریع (مسابقه)', icon: '🏁', color: '#e74c3c' };
+      return { label: 'خطرناک! 🚨', icon: '💥', color: '#c0392b' };
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    function showError(msg) {
+      errorText.textContent = msg;
+      errorBox.classList.add('show');
+    }
+
+    function hideError() {
+      errorBox.classList.remove('show');
+    }
+
+    function updateSpeedometer(speed) {
+      currentSpeed = Math.max(0, speed);
+      const clampedSpeed = Math.min(200, currentSpeed);
+      
+      // کمان سرعت‌سنج
+      const circumference = 628; // 2 * PI * 100
+      const maxAngle = 180; // درجه
+      const percent = clampedSpeed / 200;
+      const dashLength = percent * circumference;
+      speedArc.setAttribute('stroke-dasharray', `${dashLength} ${circumference}`);
+      
+      // تغییر رنگ کمان
+      if (clampedSpeed < 50) {
+        speedArc.setAttribute('stroke', '#2ecc71');
+      } else if (clampedSpeed < 80) {
+        speedArc.setAttribute('stroke', '#f1c40f');
+      } else if (clampedSpeed < 120) {
+        speedArc.setAttribute('stroke', '#e67e22');
+      } else if (clampedSpeed < 160) {
+        speedArc.setAttribute('stroke', '#e74c3c');
+      } else {
+        speedArc.setAttribute('stroke', '#c0392b');
+      }
+      
+      // نمایش عدد
+      const displaySpeed = Math.round(clampedSpeed);
+      speedDisplay.textContent = displaySpeed;
+      speedValue.textContent = displaySpeed;
+      
+      // وضعیت
+      const level = getSpeedLevel(clampedSpeed);
+      statusLabel.textContent = level.label;
+      statusText2.textContent = level.label;
+      statusText2.setAttribute('fill', level.color);
+      
+      // اطلاعات
+      infoText.textContent = `${level.icon} ${level.label} (${displaySpeed} km/h)`;
+    }
+
+    // ===== محاسبه سرعت از موقعیت =====
+    function calculateSpeed(position) {
+      const timestamp = position.timestamp;
+      const coords = position.coords;
+      
+      if (coords.speed !== null && coords.speed !== undefined && coords.speed >= 0) {
+        // استفاده از سرعت مستقیم GPS (به متر بر ثانیه)
+        const speedKmh = coords.speed * 3.6;
+        return speedKmh;
+      }
+      
+      // روش جایگزین: محاسبه از تغییر موقعیت
+      if (lastPosition && lastTime) {
+        const lat1 = lastPosition.coords.latitude;
+        const lon1 = lastPosition.coords.longitude;
+        const lat2 = coords.latitude;
+        const lon2 = coords.longitude;
+        const dt = (timestamp - lastTime) / 1000; // ثانیه
+        
+        if (dt > 0.5) {
+          // فاصله با فرمول هاورسین
+          const R = 6371000; // شعاع زمین بر حسب متر
+          const dLat = (lat2 - lat1) * Math.PI / 180;
+          const dLon = (lon2 - lon1) * Math.PI / 180;
+          const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                    Math.sin(dLon/2) * Math.sin(dLon/2);
+          const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+          const distance = R * c;
+          
+          const speedMs = distance / dt;
+          const speedKmh = speedMs * 3.6;
+          
+          if (speedKmh < 200) {
+            return speedKmh;
+          }
+        }
+      }
+      
+      lastPosition = position;
+      lastTime = timestamp;
+      return currentSpeed;
+    }
+
+    // ===== هندلر موقعیت =====
+    function handlePosition(position) {
+      if (!isRunning) return;
+      
+      const speed = calculateSpeed(position);
+      if (speed > 0) {
+        updateSpeedometer(speed);
+        if (speed > maxSpeed) maxSpeed = speed;
+        setStatus('active', 'فعال ✅', 'green');
+        sensorStatus.textContent = 'سنسور: فعال';
+        hideError();
+      }
+    }
+
+    function handleError(error) {
+      console.error('خطا در موقعیت‌یابی:', error);
+      if (error.code === 1) {
+        showError('⚠️ دسترسی به موقعیت رد شد. لطفاً در تنظیمات دستگاه اجازه دهید.');
+        setStatus('error', 'دسترسی رد شد ❌', 'red');
+        sensorStatus.textContent = 'سنسور: غیرفعال';
+      } else if (error.code === 2) {
+        showError('⚠️ سیگنال GPS در دسترس نیست. به فضای باز بروید.');
+        setStatus('error', 'بدون سیگنال', 'yellow');
+        sensorStatus.textContent = 'سنسور: جستجو...';
+      } else {
+        showError('⚠️ خطا در دریافت موقعیت: ' + error.message);
+        setStatus('error', 'خطا', 'red');
+        sensorStatus.textContent = 'سنسور: خطا';
+      }
+    }
+
+    // ===== شروع/توقف =====
+    function startSpeedometer() {
+      if (isRunning) {
+        stopSpeedometer();
+        return;
+      }
+
+      if (!navigator.geolocation) {
+        showError('❌ دستگاه شما از موقعیت‌یابی پشتیبانی نمی‌کند');
+        setStatus('error', 'پشتیبانی نمی‌شود ❌', 'red');
+        sensorStatus.textContent = 'سنسور: پشتیبانی نمی‌شود';
+        return;
+      }
+
+      isRunning = true;
+      hideError();
+      setStatus('active', 'فعال ✅', 'green');
+      sensorStatus.textContent = 'سنسور: در حال دریافت...';
+      startBtn.textContent = '⏹ توقف';
+      startBtn.classList.add('active');
+      
+      showToast('📍 دریافت موقعیت...');
+      
+      // تنظیمات دقیق برای GPS
+      const options = {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 1000
+      };
+
+      watchId = navigator.geolocation.watchPosition(
+        handlePosition,
+        handleError,
+        options
+      );
+      
+      // اگر بعد از 5 ثانیه موقعیتی دریافت نشد، پیام بده
+      setTimeout(() => {
+        if (isRunning && watchId !== null && currentSpeed === 0) {
+          showToast('⏳ در حال دریافت سیگنال GPS... لطفاً صبر کنید');
+        }
+      }, 5000);
+    }
+
+    function stopSpeedometer() {
+      isRunning = false;
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+      lastPosition = null;
+      lastTime = null;
+      setStatus('idle', 'خاموش', 'gray');
+      sensorStatus.textContent = 'سنسور: غیرفعال';
+      startBtn.textContent = '▶ شروع';
+      startBtn.classList.remove('active');
+      showToast('⏹ متوقف شد');
+    }
+
+    function setStatus(type, text, color) {
+      statusText.textContent = text;
+      statusDot.className = `dot ${color}`;
+    }
+
+    // ===== تنظیم مجدد =====
+    function resetSpeedometer() {
+      currentSpeed = 0;
+      maxSpeed = 0;
+      updateSpeedometer(0);
+      showToast('↺ تنظیم مجدد شد');
+      if (navigator.vibrate) navigator.vibrate(20);
+    }
+
+    // ===== شبیه‌سازی برای دسکتاپ =====
+    function startSimulation() {
+      if (isRunning) {
+        stopSpeedometer();
+        return;
+      }
+      
+      isRunning = true;
+      hideError();
+      setStatus('sim', 'شبیه‌سازی 🔄', 'yellow');
+      sensorStatus.textContent = 'سنسور: شبیه‌سازی';
+      startBtn.textContent = '⏹ توقف';
+      startBtn.classList.add('active');
+      showToast('🖱️ حالت شبیه‌سازی فعال شد');
+      
+      let simSpeed = 0;
+      let direction = 1;
+      
+      const interval = setInterval(() => {
+        if (!isRunning) {
+          clearInterval(interval);
+          return;
+        }
+        
+        simSpeed += direction * (Math.random() * 5 + 2);
+        if (simSpeed > 180) direction = -1;
+        if (simSpeed < 0) direction = 1;
+        
+        updateSpeedometer(simSpeed);
+      }, 100);
+      
+      // ذخیره interval برای توقف
+      window._simInterval = interval;
+    }
+
+    // ===== دکمه‌ها =====
+    startBtn.addEventListener('click', function() {
+      // اگر GPS وجود نداشته باشد، شبیه‌سازی
+      if (!navigator.geolocation) {
+        startSimulation();
+      } else {
+        startSpeedometer();
+      }
+    });
+
+    resetBtn.addEventListener('click', resetSpeedometer);
+
+    // ===== مقداردهی اولیه =====
+    updateSpeedometer(0);
+    setStatus('idle', 'خاموش', 'gray');
+    sensorStatus.textContent = 'سنسور: غیرفعال';
+    showToast('🚗 برای شروع دکمه شروع را بزنید');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

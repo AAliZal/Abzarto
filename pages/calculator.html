@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/calculator.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی"><i>←</i></a>
+    <h1>ماشین حساب <small>| دقیق</small></h1>
+  </div>
+  <div class="content">
+    <div class="display-box">
+      <div class="display-expression" id="displayExpression"></div>
+      <div class="display-result" id="displayResult">۰</div>
+    </div>
+    <div class="keyboard">
+      <div class="keyboard-row">
+        <button class="key key-clear" data-value="clear">C</button>
+        <button class="key key-backspace" data-value="backspace">⌫</button>
+        <button class="key key-fn" data-value="(">(</button>
+        <button class="key key-fn" data-value=")">)</button>
+        <button class="key key-operator" data-value="/">÷</button>
+      </div>
+      <div class="keyboard-row">
+        <button class="key key-fn" data-value="sqrt">√</button>
+        <button class="key key-fn" data-value="%">%</button>
+        <button class="key key-fn" data-value="neg">±</button>
+        <button class="key key-operator" data-value="*">×</button>
+      </div>
+      <div class="keyboard-row">
+        <button class="key key-number" data-value="7">۷</button>
+        <button class="key key-number" data-value="8">۸</button>
+        <button class="key key-number" data-value="9">۹</button>
+        <button class="key key-operator" data-value="-">−</button>
+      </div>
+      <div class="keyboard-row">
+        <button class="key key-number" data-value="4">۴</button>
+        <button class="key key-number" data-value="5">۵</button>
+        <button class="key key-number" data-value="6">۶</button>
+        <button class="key key-operator" data-value="+">+</button>
+      </div>
+      <div class="keyboard-row">
+        <button class="key key-number" data-value="1">۱</button>
+        <button class="key key-number" data-value="2">۲</button>
+        <button class="key key-number" data-value="3">۳</button>
+        <button class="key key-equals" data-value="=">=</button>
+      </div>
+      <div class="keyboard-row">
+        <button class="key key-number" data-value="0" style="flex:3">۰</button>
+        <button class="key key-number" data-value=".">.</button>
+      </div>
+    </div>
+    <div class="history-box" id="historyBox">
+      <div class="history-title">📜 تاریخچه محاسبات</div>
+      <div id="historyList"><div class="history-empty">تاریخچه خالی است</div></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+<script>
+(function () {
+  const displayExpression = document.getElementById('displayExpression');
+  const displayResult = document.getElementById('displayResult');
+  const historyList = document.getElementById('historyList');
+  const toast = document.getElementById('toast');
+
+  let expr = '';
+  let fresh = true;
+  let history = [];
+  let toastTimer = null;
+
+  const FA = '۰۱۲۳۴۵۶۷۸۹';
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1600);
+  }
+
+  function toEn(s) {
+    return String(s)
+      .replace(/[۰-۹]/g, d => String(FA.indexOf(d)))
+      .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  }
+
+  function toFaDigits(s) {
+    return String(s).replace(/\d/g, d => FA[d]);
+  }
+
+  function tidy(n) {
+    if (typeof n !== 'number' || !isFinite(n)) return n;
+    if (Object.is(n, -0)) return 0;
+    const abs = Math.abs(n);
+    if (abs !== 0 && (abs >= 1e12 || abs < 1e-10)) {
+      const sci = n.toExponential(8).replace(/\.?0+e/, 'e').replace(/e\+/, 'e');
+      return Number(n.toPrecision(12));
+    }
+    const rounded = Number(n.toPrecision(12));
+    return Object.is(rounded, -0) ? 0 : rounded;
+  }
+
+  function formatNumber(n) {
+    if (n === 'Error') return 'خطا';
+    if (typeof n !== 'number' || !isFinite(n)) return 'خطا';
+    const v = tidy(n);
+    if (!isFinite(v)) return 'خطا';
+    const abs = Math.abs(v);
+    if (abs !== 0 && (abs >= 1e12 || (abs < 1e-8 && abs > 0))) {
+      return toFaDigits(v.toExponential(6).replace(/\.?0+e/, 'e'));
+    }
+    let s = v.toFixed(10).replace(/\.?0+$/, '');
+    const [intPart, dec] = s.split('.');
+    const sign = intPart.startsWith('-') ? '-' : '';
+    const digits = intPart.replace('-', '');
+    const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return toFaDigits(sign + grouped + (dec ? '.' + dec : ''));
+  }
+
+  function prettyExpr(s) {
+    return toFaDigits(s.replace(/\*/g, '×').replace(/\//g, '÷'));
+  }
+
+  function tokenize(input) {
+    const s = toEn(input).replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/\s+/g, '');
+    const tokens = [];
+    let i = 0;
+    while (i < s.length) {
+      const ch = s[i];
+      if ((ch >= '0' && ch <= '9') || ch === '.') {
+        let num = '';
+        let dots = 0;
+        while (i < s.length && ((s[i] >= '0' && s[i] <= '9') || s[i] === '.')) {
+          if (s[i] === '.') dots++;
+          if (dots > 1) throw new Error('dot');
+          num += s[i++];
+        }
+        if (num === '.' || num === '') throw new Error('num');
+        tokens.push({ t: 'n', v: Number(num) });
+        continue;
+      }
+      if ('+-*/()%'.indexOf(ch) !== -1) {
+        tokens.push({ t: ch });
+        i++;
+        continue;
+      }
+      if (ch === '√') {
+        tokens.push({ t: '√' });
+        i++;
+        continue;
+      }
+      throw new Error('char');
+    }
+    return tokens;
+  }
+
+  function parseExpr(tokens) {
+    let i = 0;
+    function peek() { return tokens[i]; }
+    function take() { return tokens[i++]; }
+
+    function parsePrimary() {
+      const tok = peek();
+      if (!tok) throw new Error('end');
+      if (tok.t === 'n') { take(); return tok.v; }
+      if (tok.t === '+') { take(); return parsePrimary(); }
+      if (tok.t === '-') { take(); return tidy(-parsePrimary()); }
+      if (tok.t === '√') {
+        take();
+        const x = parsePrimary();
+        if (x < 0) throw new Error('sqrt');
+        return tidy(Math.sqrt(x));
+      }
+      if (tok.t === '(') {
+        take();
+        const v = parseAdd();
+        if (!peek() || peek().t !== ')') throw new Error('paren');
+        take();
+        return v;
+      }
+      throw new Error('primary');
+    }
+
+    function parseUnary() {
+      let v = parsePrimary();
+      while (peek() && peek().t === '%') {
+        take();
+        v = tidy(v / 100);
+      }
+      return v;
+    }
+
+    function parseMul() {
+      let v = parseUnary();
+      while (peek() && (peek().t === '*' || peek().t === '/')) {
+        const op = take().t;
+        const r = parseUnary();
+        if (op === '/') {
+          if (r === 0) throw new Error('div0');
+          v = tidy(v / r);
+        } else {
+          v = tidy(v * r);
+        }
+      }
+      return v;
+    }
+
+    function parseAdd() {
+      let v = parseMul();
+      while (peek() && (peek().t === '+' || peek().t === '-')) {
+        const op = take().t;
+        const r = parseMul();
+        v = tidy(op === '+' ? v + r : v - r);
+      }
+      return v;
+    }
+
+    if (!tokens.length) return null;
+    const value = parseAdd();
+    if (i !== tokens.length) throw new Error('trail');
+    return value;
+  }
+
+  function evaluate(raw) {
+    try {
+      let s = toEn(raw).replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+      if (!s || /^[\s+\-*/×÷.]+$/.test(s)) return { ok: false, incomplete: true };
+      if (/[+\-*/]$/.test(s)) return { ok: false, incomplete: true };
+      const open = (s.match(/\(/g) || []).length;
+      const close = (s.match(/\)/g) || []).length;
+      if (open !== close) return { ok: false, incomplete: true };
+      const val = parseExpr(tokenize(s));
+      if (val === null || val === undefined) return { ok: false, incomplete: true };
+      if (!isFinite(val)) return { ok: false, error: 'خطا' };
+      return { ok: true, value: tidy(val) };
+    } catch (e) {
+      if (e.message === 'div0') return { ok: false, error: 'تقسیم بر صفر' };
+      if (e.message === 'sqrt') return { ok: false, error: 'رادیکال عدد منفی' };
+      return { ok: false, incomplete: true };
+    }
+  }
+
+  function lastNumberBounds(s) {
+    const m = s.match(/(\d+\.?\d*|\.\d+)$/);
+    if (!m) return null;
+    return { start: s.length - m[0].length, end: s.length, text: m[0] };
+  }
+
+  function updateDisplay(preview) {
+    displayExpression.textContent = prettyExpr(expr) || '';
+    if (preview && preview.error) {
+      displayResult.textContent = preview.error;
+      displayResult.style.color = '#e74c3c';
+      return;
+    }
+    displayResult.style.color = '';
+    if (preview && preview.ok) {
+      displayResult.textContent = formatNumber(preview.value);
+    } else if (!expr) {
+      displayResult.textContent = '۰';
+    } else {
+      displayResult.textContent = prettyExpr(expr);
+    }
+  }
+
+  function liveUpdate() {
+    if (!expr) { updateDisplay(null); return; }
+    updateDisplay(evaluate(expr));
+  }
+
+  function addHistory(e, v) {
+    history.push({ e: e, v: v });
+    if (history.length > 20) history.shift();
+    try { localStorage.setItem('calc_history', JSON.stringify(history)); } catch (err) {}
+    renderHistory();
+  }
+
+  function renderHistory() {
+    historyList.replaceChildren();
+    if (!history.length) {
+      const empty = document.createElement('div');
+      empty.className = 'history-empty';
+      empty.textContent = 'تاریخچه خالی است';
+      historyList.appendChild(empty);
+      return;
+    }
+    history.slice().reverse().forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'history-item';
+      row.dataset.expr = item.e;
+      const expression = document.createElement('span');
+      expression.className = 'h-expr';
+      expression.textContent = prettyExpr(item.e);
+      const result = document.createElement('span');
+      result.className = 'h-result';
+      result.textContent = '= ' + formatNumber(item.v);
+      row.append(expression, result);
+      row.addEventListener('click', function () {
+        expr = this.dataset.expr;
+        fresh = false;
+        liveUpdate();
+      });
+      historyList.appendChild(row);
+    });
+  }
+
+  function handle(value) {
+    if (value === 'clear') {
+      expr = '';
+      fresh = true;
+      liveUpdate();
+      return;
+    }
+
+    if (value === 'backspace') {
+      if (fresh && expr) {
+        expr = '';
+      } else {
+        expr = expr.slice(0, -1);
+      }
+      fresh = false;
+      liveUpdate();
+      return;
+    }
+
+    if (value === '=') {
+      const out = evaluate(expr);
+      if (!expr) { showToast('⚠️ عبارتی وارد کنید'); return; }
+      if (!out.ok) {
+        showToast('❌ ' + (out.error || 'عبارت ناقص است'));
+        if (out.error) updateDisplay(out);
+        return;
+      }
+      addHistory(expr, out.value);
+      expr = String(out.value);
+      fresh = true;
+      updateDisplay(out);
+      return;
+    }
+
+    if (value === 'sqrt') {
+      const out = evaluate(expr || '0');
+      if (!expr) { showToast('⚠️ عددی وارد کنید'); return; }
+      if (!out.ok) { showToast('❌ عبارت ناقص است'); return; }
+      if (out.value < 0) { showToast('⚠️ رادیکال عدد منفی'); return; }
+      const v = tidy(Math.sqrt(out.value));
+      addHistory('√(' + expr + ')', v);
+      expr = String(v);
+      fresh = true;
+      updateDisplay({ ok: true, value: v });
+      return;
+    }
+
+    if (value === 'neg') {
+      const b = lastNumberBounds(expr);
+      if (!b) {
+        if (!expr || /[+\-*/(]$/.test(expr)) expr += '-';
+        liveUpdate();
+        return;
+      }
+      const before = expr.slice(0, b.start);
+      if (before.endsWith('-') && (before.length === 1 || '+-*/('.indexOf(before[before.length - 2]) !== -1)) {
+        expr = before.slice(0, -1) + b.text;
+      } else {
+        expr = before + '-' + b.text;
+      }
+      fresh = false;
+      liveUpdate();
+      return;
+    }
+
+    const ops = { '+': '+', '-': '-', '*': '*', '/': '/' };
+
+    if (ops[value]) {
+      if (!expr) {
+        if (value === '-') expr = '-';
+        liveUpdate();
+        return;
+      }
+      if (fresh) fresh = false;
+      if (/[+\-*/]$/.test(expr)) expr = expr.slice(0, -1) + value;
+      else expr += value;
+      liveUpdate();
+      return;
+    }
+
+    if (value === '(' || value === ')') {
+      if (fresh && value === '(') { expr = '('; fresh = false; liveUpdate(); return; }
+      expr += value;
+      fresh = false;
+      liveUpdate();
+      return;
+    }
+
+    if (value === '%') {
+      expr += '%';
+      fresh = false;
+      liveUpdate();
+      return;
+    }
+
+    if (value === '.') {
+      if (fresh) { expr = '0.'; fresh = false; liveUpdate(); return; }
+      const last = (expr.split(/[+\-*/()]/).pop() || '');
+      if (last.indexOf('.') !== -1) return;
+      if (!last || /[+\-*/(]$/.test(expr)) expr += '0.';
+      else expr += '.';
+      liveUpdate();
+      return;
+    }
+
+    if (/^\d$/.test(value)) {
+      if (fresh) {
+        expr = value;
+        fresh = false;
+      } else {
+        expr += value;
+      }
+      liveUpdate();
+      return;
+    }
+  }
+
+  document.querySelectorAll('.key[data-value]').forEach(btn => {
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      handle(this.dataset.value);
+    });
+  });
+
+  document.addEventListener('keydown', function (e) {
+    const k = e.key;
+    if (k >= '0' && k <= '9') { e.preventDefault(); handle(k); return; }
+    if (k === '.') { e.preventDefault(); handle('.'); return; }
+    if (k === '+' || k === '-' || k === '*' || k === '/') { e.preventDefault(); handle(k); return; }
+    if (k === '(' || k === ')') { e.preventDefault(); handle(k); return; }
+    if (k === '%') { e.preventDefault(); handle('%'); return; }
+    if (k === 'Enter' || k === '=') { e.preventDefault(); handle('='); return; }
+    if (k === 'Backspace') { e.preventDefault(); handle('backspace'); return; }
+    if (k === 'Escape' || k === 'c' || k === 'C') { e.preventDefault(); handle('clear'); return; }
+  });
+
+  try {
+    const saved = JSON.parse(localStorage.getItem('calc_history') || '[]');
+    if (Array.isArray(saved)) {
+      history = saved.filter(item => item && typeof item.e === 'string' && item.e.length <= 120 && /^[0-9+\-*/().%√\s]+$/.test(item.e) && Number.isFinite(Number(item.v))).slice(-20);
+    }
+  } catch (e) { history = []; }
+  renderHistory();
+  liveUpdate();
+})();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

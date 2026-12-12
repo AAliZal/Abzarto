@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/light_meter.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت">←</a>
+    <h1>نورسنج <small>| دیجیتال</small></h1>
+  </div>
+  <div class="content">
+    <div class="error-box" id="errorBox"><span id="errorText"></span></div>
+    <div class="preview-wrap">
+      <video id="cam" autoplay playsinline muted></video>
+      <canvas id="cv"></canvas>
+      <div class="preview-label" id="srcLabel">دوربین خاموش</div>
+    </div>
+    <div class="display-value">
+      <span class="number" id="luxValue">۰</span>
+      <span class="unit">lux</span>
+      <div class="label" id="statusLabel">برای شروع دکمه را بزنید</div>
+    </div>
+    <div class="bar-track"><div class="bar-fill" id="lightBar"></div></div>
+    <div class="zones"><span>تاریک</span><span>معمولی</span><span>روشن</span><span>شدید</span></div>
+    <div class="info-box" id="infoBox">دوربین را به سمت منبع نور بگیرید. عدد تقریبی است.</div>
+    <div class="status-bar">
+      <div class="status-item"><span class="dot gray" id="statusDot"></span><span id="statusText">خاموش</span></div>
+      <div class="status-item" id="sensorStatus">منبع: —</div>
+    </div>
+    <div class="controls">
+      <button class="btn-start" id="startBtn">شروع</button>
+      <button class="btn-reset" id="resetBtn">صفر</button>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+<script>
+(function () {
+  const FA = '۰۱۲۳۴۵۶۷۸۹';
+  const toFa = n => String(n).replace(/\d/g, d => FA[d]);
+
+  const cam = document.getElementById('cam');
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  const luxValue = document.getElementById('luxValue');
+  const statusLabel = document.getElementById('statusLabel');
+  const infoBox = document.getElementById('infoBox');
+  const lightBar = document.getElementById('lightBar');
+  const statusDot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  const sensorStatus = document.getElementById('sensorStatus');
+  const srcLabel = document.getElementById('srcLabel');
+  const startBtn = document.getElementById('startBtn');
+  const errorBox = document.getElementById('errorBox');
+  const errorText = document.getElementById('errorText');
+  const toast = document.getElementById('toast');
+
+  let running = false;
+  let mode = null;
+  let stream = null;
+  let als = null;
+  let timer = null;
+  let toastTimer = null;
+  let maxLux = 0;
+
+  function showToast(m) {
+    toast.textContent = m;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+  }
+  function showError(m) {
+    errorText.textContent = m;
+    errorBox.classList.add('show');
+  }
+  function hideError() { errorBox.classList.remove('show'); }
+
+  function levelOf(lux) {
+    if (lux < 10) return { t: 'تاریک', c: '#2ecc71' };
+    if (lux < 50) return { t: 'نیمه‌تاریک', c: '#27ae60' };
+    if (lux < 200) return { t: 'نور داخل ساختمان', c: '#f1c40f' };
+    if (lux < 500) return { t: 'نور دفتر', c: '#f39c12' };
+    if (lux < 1000) return { t: 'فضای ابری', c: '#e67e22' };
+    if (lux < 5000) return { t: 'آفتابی', c: '#e74c3c' };
+    if (lux < 10000) return { t: 'خیلی روشن', c: '#c0392b' };
+    return { t: 'شدید', c: '#8e44ad' };
+  }
+
+  function setStatus(text, color, source) {
+    statusText.textContent = text;
+    statusDot.className = 'dot ' + color;
+    if (source) sensorStatus.textContent = 'منبع: ' + source;
+  }
+
+  function updateMeter(lux) {
+    lux = Math.max(0, lux);
+    if (lux > maxLux) maxLux = lux;
+    const shown = lux >= 100 ? Math.round(lux) : Math.round(lux * 10) / 10;
+    luxValue.textContent = toFa(shown);
+    const lv = levelOf(lux);
+    statusLabel.textContent = lv.t;
+    const pct = Math.min(100, (Math.log10(Math.min(lux, 20000) + 1) / Math.log10(20001)) * 100);
+    lightBar.style.width = pct + '%';
+    lightBar.style.background = lv.c;
+    infoBox.textContent = lv.t + ' · بیشینه ' + toFa(Math.round(maxLux)) + ' lux';
+  }
+
+  function alsSupported() { return typeof window.AmbientLightSensor === 'function'; }
+  function camSupported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
+  function isSecure() { return window.isSecureContext || location.hostname === 'localhost'; }
+
+  function frameLux() {
+    if (!cam.videoWidth) return null;
+    const w = 64, h = 36;
+    cv.width = w; cv.height = h;
+    ctx.drawImage(cam, 0, 0, w, h);
+    const data = ctx.getImageData(0, 0, w, h).data;
+    let sum = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+    }
+    const avg = sum / (w * h);
+    const n = avg / 255;
+    return Math.pow(n, 2.2) * 18000;
+  }
+
+  function stopAll() {
+    running = false;
+    mode = null;
+    if (timer) { clearInterval(timer); timer = null; }
+    if (als) { try { als.stop(); } catch (e) {} als = null; }
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    cam.srcObject = null;
+    startBtn.textContent = 'شروع';
+    startBtn.classList.remove('active');
+    srcLabel.textContent = 'دوربین خاموش';
+    setStatus('خاموش', 'gray', '—');
+  }
+
+  async function startALS() {
+    const sensor = new AmbientLightSensor({ frequency: 4 });
+    await new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error('timeout')), 2500);
+      sensor.addEventListener('reading', function onRead() {
+        clearTimeout(t);
+        sensor.removeEventListener('reading', onRead);
+        resolve();
+      });
+      sensor.addEventListener('error', function onErr(ev) {
+        clearTimeout(t);
+        sensor.removeEventListener('error', onErr);
+        reject(ev.error || new Error('als-error'));
+      });
+      try { sensor.start(); } catch (e) { clearTimeout(t); reject(e); }
+    });
+    als = sensor;
+    sensor.addEventListener('reading', function () {
+      if (!running) return;
+      updateMeter(this.illuminance || 0);
+    });
+    mode = 'als';
+    srcLabel.textContent = 'سنسور نور دستگاه';
+    setStatus('فعال', 'green', 'سنسور نور');
+    updateMeter(sensor.illuminance || 0);
+  }
+
+  async function startCamera() {
+    if (!camSupported()) throw new Error('no-cam-api');
+    if (!isSecure()) throw new Error('insecure');
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } }, audio: false
+      });
+    } catch (e1) {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    }
+    cam.srcObject = stream;
+    await cam.play().catch(function () {});
+    mode = 'cam';
+    srcLabel.textContent = 'تخمین از تصویر دوربین';
+    setStatus('فعال', 'green', 'دوربین');
+    timer = setInterval(function () {
+      if (!running) return;
+      const lux = frameLux();
+      if (lux !== null) updateMeter(lux);
+    }, 250);
+  }
+
+  async function start() {
+    hideError();
+    running = true;
+    startBtn.textContent = 'توقف';
+    startBtn.classList.add('active');
+
+    if (alsSupported()) {
+      try {
+        await startALS();
+        showToast('سنسور نور دستگاه روشن شد');
+        return;
+      } catch (e) {
+        if (als) { try { als.stop(); } catch (err) {} als = null; }
+      }
+    }
+
+    try {
+      await startCamera();
+      showToast('نور از دوربین خوانده می‌شود');
+    } catch (e) {
+      running = false;
+      startBtn.textContent = 'شروع';
+      startBtn.classList.remove('active');
+      const name = (e && e.name) || (e && e.message) || '';
+      if (name === 'no-cam-api' || !camSupported()) {
+        showError('این دستگاه نه سنسور نور دارد و نه دوربین را در مرورگر پشتیبانی می‌کند.');
+        setStatus('پشتیبانی نمی‌شود', 'red', 'هیچ‌کدام');
+      } else if (name === 'insecure' || !isSecure()) {
+        showError('برای نورسنج باید صفحه با آدرس امن (https) باز شود.');
+        setStatus('نیاز به https', 'red', 'مسدود');
+      } else if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+        showError('اجازه دوربین داده نشد. بدون دوربین یا سنسور نور، اندازه‌گیری ممکن نیست.');
+        setStatus('بدون اجازه', 'red', 'مسدود');
+      } else if (name === 'NotFoundError') {
+        showError('دوربینی روی این دستگاه پیدا نشد و سنسور نور هم پشتیبانی نمی‌شود.');
+        setStatus('پیدا نشد', 'red', 'هیچ‌کدام');
+      } else if (name === 'NotReadableError') {
+        showError('دوربین در برنامه دیگری باز است.');
+        setStatus('مشغول', 'yellow', 'دوربین');
+      } else {
+        showError('این دستگاه نورسنج را پشتیبانی نمی‌کند.');
+        setStatus('پشتیبانی نمی‌شود', 'red', 'هیچ‌کدام');
+      }
+    }
+  }
+
+  startBtn.addEventListener('click', function () {
+    if (running) { stopAll(); showToast('متوقف شد'); }
+    else start();
+  });
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    maxLux = 0;
+    updateMeter(0);
+    showToast('صفر شد');
+  });
+
+  if (!alsSupported() && !camSupported()) {
+    showError('این دستگاه سنسور نور و دوربین مرورگر را پشتیبانی نمی‌کند.');
+    setStatus('پشتیبانی نمی‌شود', 'red', 'هیچ‌کدام');
+  } else if (!alsSupported() && !isSecure()) {
+    showError('سنسور نور نیست. برای استفاده از دوربین صفحه باید https باشد.');
+    setStatus('نیاز به https', 'yellow', 'دوربین قفل');
+  } else {
+    setStatus('خاموش', 'gray', alsSupported() ? 'سنسور آماده' : 'دوربین آماده');
+  }
+})();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

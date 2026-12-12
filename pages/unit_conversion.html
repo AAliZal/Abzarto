@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/unit_conversion.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>مبدل واحد <small>| حرفه‌ای</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="category-selector" id="categorySelector"></div>
+
+    <div class="convert-card" id="convertCard">
+      <div class="convert-row">
+        <label>از واحد</label>
+        <select id="fromUnit"></select>
+      </div>
+
+      <div class="convert-row">
+        <label>مقدار</label>
+        <input type="number" id="valueInput" step="any" placeholder="مقدار را وارد کنید...">
+      </div>
+
+      <button class="swap-btn" id="swapBtn">⇄ جابجایی واحدها</button>
+
+      <div class="convert-row">
+        <label>به واحد</label>
+        <select id="toUnit"></select>
+      </div>
+
+      <div class="convert-row">
+        <label>نتیجه</label>
+        <div class="result-display" id="resultDisplay">
+          <span class="placeholder">نتیجه تبدیل</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== تعریف دسته‌ها و واحدها =====
+    const categories = {
+      'فاصله': {
+        icon: '📏',
+        units: {
+          'متر': 1,
+          'کیلومتر': 1000,
+          'سانتی‌متر': 0.01,
+          'میلی‌متر': 0.001,
+          'مایل': 1609.344,
+          'یارد': 0.9144,
+          'فوت': 0.3048,
+          'اینچ': 0.0254,
+          'نانومتر': 1e-9,
+          'میکرومتر': 1e-6
+        }
+      },
+      'نیرو': {
+        icon: '⚡',
+        units: {
+          'نیوتن': 1,
+          'کیلوگرم-نیرو': 9.80665,
+          'پوند-نیرو': 4.44822,
+          'داین': 1e-5
+        }
+      },
+      'حجم': {
+        icon: '🧊',
+        units: {
+          'متر مکعب': 1,
+          'لیتر': 0.001,
+          'میلی‌لیتر': 1e-6,
+          'گالن (آمریکا)': 0.00378541,
+          'گالن (بریتانیا)': 0.00454609,
+          'پینت': 0.000473176,
+          'فوت مکعب': 0.0283168,
+          'اینچ مکعب': 1.63871e-5
+        }
+      },
+      'جرم': {
+        icon: '⚖️',
+        units: {
+          'کیلوگرم': 1,
+          'گرم': 0.001,
+          'میلی‌گرم': 1e-6,
+          'تن': 1000,
+          'پوند': 0.453592,
+          'اونس': 0.0283495,
+          'سنگ': 6.35029
+        }
+      },
+      'فشار': {
+        icon: '💨',
+        units: {
+          'پاسکال': 1,
+          'کیلوپاسکال': 1000,
+          'مگاپاسکال': 1000000,
+          'بار': 100000,
+          'میلی‌بار': 100,
+          'اتمسفر': 101325,
+          'میلی‌متر جیوه': 133.322,
+          'پوند بر اینچ مربع': 6894.76
+        }
+      },
+      'مساحت': {
+        icon: '📐',
+        units: {
+          'متر مربع': 1,
+          'کیلومتر مربع': 1000000,
+          'سانتی‌متر مربع': 0.0001,
+          'میلی‌متر مربع': 1e-6,
+          'هکتار': 10000,
+          'جریب': 4046.86,
+          'فوت مربع': 0.092903,
+          'اینچ مربع': 0.00064516
+        }
+      },
+      'چگالی': {
+        icon: '⚪',
+        units: {
+          'کیلوگرم بر متر مکعب': 1,
+          'گرم بر سانتی‌متر مکعب': 1000,
+          'کیلوگرم بر لیتر': 1000,
+          'پوند بر فوت مکعب': 16.0185,
+          'پوند بر اینچ مکعب': 27679.9
+        }
+      },
+      'انرژی': {
+        icon: '⚡',
+        units: {
+          'ژول': 1,
+          'کیلوژول': 1000,
+          'کالری': 4.184,
+          'کیلوکالری': 4184,
+          'وات-ساعت': 3600,
+          'کیلووات-ساعت': 3600000,
+          'الکترون‌ولت': 1.602176634e-19,
+          'BTU': 1055.06
+        }
+      },
+      'شدت نور': {
+        icon: '💡',
+        units: {
+          'کاندلا': 1,
+          'لومن': 1,
+          'لوکس': 1
+        }
+      },
+      'روشنایی': {
+        icon: '☀️',
+        units: {
+          'لوکس': 1,
+          'فوت-شمع': 10.7639,
+          'لومن بر متر مربع': 1
+        }
+      },
+      'تشعشع': {
+        icon: '☢️',
+        units: {
+          'گری': 1,
+          'سیورت': 1,
+          'راد': 0.01,
+          'رم': 0.01
+        }
+      },
+      'الکتریسیته': {
+        icon: '🔌',
+        units: {
+          'ولت': 1,
+          'آمپر': 1,
+          'اهم': 1,
+          'وات': 1,
+          'کولن': 1,
+          'فاراد': 1,
+          'هانری': 1
+        }
+      },
+      'قدرت': {
+        icon: '🏋️',
+        units: {
+          'وات': 1,
+          'کیلووات': 1000,
+          'مگاوات': 1000000,
+          'اسب‌بخار': 745.7,
+          'BTU بر ساعت': 0.293071
+        }
+      },
+      'اویه': {
+        icon: '📐',
+        units: {
+          'رادیان': 1,
+          'درجه': 0.0174533,
+          'گراد': 0.015708,
+          'دقیقه قوسی': 0.000290888,
+          'ثانیه قوسی': 4.84814e-6
+        }
+      },
+      'فرکانس': {
+        icon: '📶',
+        units: {
+          'هرتز': 1,
+          'کیلوهرتز': 1000,
+          'مگاهرتز': 1000000,
+          'گیگاهرتز': 1000000000
+        }
+      },
+      'شتاب': {
+        icon: '🏃',
+        units: {
+          'متر بر ثانیه²': 1,
+          'سانتی‌متر بر ثانیه²': 0.01,
+          'فوت بر ثانیه²': 0.3048,
+          'g (شتاب گرانش)': 9.80665
+        }
+      },
+      'سرعت': {
+        icon: '🚗',
+        units: {
+          'متر بر ثانیه': 1,
+          'کیلومتر بر ساعت': 0.277778,
+          'مایل بر ساعت': 0.44704,
+          'فوت بر ثانیه': 0.3048,
+          'گره': 0.514444,
+          'ماخ': 343
+        }
+      },
+      'زمان': {
+        icon: '⏱️',
+        units: {
+          'ثانیه': 1,
+          'دقیقه': 60,
+          'ساعت': 3600,
+          'روز': 86400,
+          'هفته': 604800,
+          'ماه (۳۰ روز)': 2592000,
+          'سال': 31536000
+        }
+      }
+    };
+
+    // ===== عناصر DOM =====
+    const categorySelector = document.getElementById('categorySelector');
+    const fromUnit = document.getElementById('fromUnit');
+    const toUnit = document.getElementById('toUnit');
+    const valueInput = document.getElementById('valueInput');
+    const resultDisplay = document.getElementById('resultDisplay');
+    const swapBtn = document.getElementById('swapBtn');
+    const toast = document.getElementById('toast');
+
+    let currentCategory = 'فاصله';
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    // ===== ساخت دکمه‌های دسته‌ها =====
+    function renderCategories() {
+      categorySelector.innerHTML = '';
+      const catNames = Object.keys(categories);
+      catNames.forEach(name => {
+        const btn = document.createElement('button');
+        btn.className = 'cat-btn' + (name === currentCategory ? ' active' : '');
+        btn.innerHTML = `<span class="icon">${categories[name].icon}</span>${name}`;
+        btn.dataset.category = name;
+        btn.addEventListener('click', () => selectCategory(name));
+        categorySelector.appendChild(btn);
+      });
+    }
+
+    function selectCategory(name) {
+      currentCategory = name;
+      document.querySelectorAll('.cat-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.category === name);
+      });
+      populateUnits();
+      convert();
+    }
+
+    // ===== پر کردن واحدها =====
+    function populateUnits() {
+      const units = categories[currentCategory].units;
+      const unitNames = Object.keys(units);
+      
+      fromUnit.innerHTML = '';
+      toUnit.innerHTML = '';
+      
+      unitNames.forEach(name => {
+        fromUnit.innerHTML += `<option value="${name}">${name}</option>`;
+        toUnit.innerHTML += `<option value="${name}">${name}</option>`;
+      });
+      
+      // تنظیم پیش‌فرض
+      if (unitNames.length > 1) {
+        toUnit.value = unitNames[1] || unitNames[0];
+      }
+    }
+
+    // ===== تبدیل =====
+    function convert() {
+      const from = fromUnit.value;
+      const to = toUnit.value;
+      const value = parseFloat(valueInput.value);
+      
+      if (!from || !to || isNaN(value) || value === '' || value === 0) {
+        resultDisplay.innerHTML = '<span class="placeholder">نتیجه تبدیل</span>';
+        return;
+      }
+
+      const units = categories[currentCategory].units;
+      const fromFactor = units[from];
+      const toFactor = units[to];
+      
+      if (!fromFactor || !toFactor) {
+        resultDisplay.innerHTML = '<span class="placeholder">واحد نامعتبر</span>';
+        return;
+      }
+
+      const result = (value * fromFactor) / toFactor;
+      
+      // فرمت‌بندی نتیجه
+      let displayResult;
+      if (Number.isInteger(result) && Math.abs(result) < 1e15) {
+        displayResult = result.toLocaleString('fa-IR');
+      } else if (Math.abs(result) < 0.0001 || Math.abs(result) > 1e10) {
+        displayResult = result.toExponential(6);
+      } else {
+        displayResult = result.toLocaleString('fa-IR', { maximumFractionDigits: 10 });
+      }
+      
+      resultDisplay.innerHTML = `${displayResult} <span style="font-size:0.7rem;color:#4a6a7a;font-weight:400;">${to}</span>`;
+    }
+
+    // ===== جابجایی واحدها =====
+    function swapUnits() {
+      const fromVal = fromUnit.value;
+      const toVal = toUnit.value;
+      fromUnit.value = toVal;
+      toUnit.value = fromVal;
+      convert();
+      showToast('⇄ واحدها جابجا شدند');
+      if (navigator.vibrate) navigator.vibrate(20);
+    }
+
+    // ===== رویدادها =====
+    fromUnit.addEventListener('change', convert);
+    toUnit.addEventListener('change', convert);
+    valueInput.addEventListener('input', convert);
+    swapBtn.addEventListener('click', swapUnits);
+
+    // ===== مقداردهی اولیه =====
+    renderCategories();
+    populateUnits();
+    valueInput.value = '';
+    resultDisplay.innerHTML = '<span class="placeholder">نتیجه تبدیل</span>';
+    showToast('📐 دسته و واحد مورد نظر را انتخاب کنید');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

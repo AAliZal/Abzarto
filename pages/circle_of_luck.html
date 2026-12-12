@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/circle_of_luck.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>چرخ شانس <small>| قرعه‌کشی</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="wheel-container">
+      <canvas id="wheelCanvas"></canvas>
+      <div class="pointer"></div>
+      <div class="center-dot"></div>
+    </div>
+
+    <div class="result-display" id="resultDisplay">
+      <span class="placeholder">🎯 روی چرخش بزنید</span>
+    </div>
+
+    <div class="input-section">
+      <div class="title">✏️ گزینه‌ها را وارد کنید</div>
+      <div class="input-row">
+        <input type="text" id="itemInput" placeholder="مثلاً: علی، احمد، سارا..." autocomplete="off">
+        <button id="addBtn">➕ افزودن</button>
+        <button class="btn-danger" id="clearBtn">🗑️ همه</button>
+      </div>
+      <div class="items-list" id="itemsList"></div>
+    </div>
+
+    <button class="spin-btn" id="spinBtn">🎰 چرخش!</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== عناصر DOM =====
+    const canvas = document.getElementById('wheelCanvas');
+    const ctx = canvas.getContext('2d');
+    const resultDisplay = document.getElementById('resultDisplay');
+    const itemInput = document.getElementById('itemInput');
+    const addBtn = document.getElementById('addBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const spinBtn = document.getElementById('spinBtn');
+    const itemsList = document.getElementById('itemsList');
+    const toast = document.getElementById('toast');
+
+    let items = [];
+    let isSpinning = false;
+    let currentRotation = 0;
+    let animationId = null;
+    let selectedIndex = -1;
+    let toastTimer = null;
+
+    // رنگ‌های پیش‌فرض برای بخش‌های چرخ
+    const COLORS = [
+      '#e74c3c', '#3498db', '#2ecc71', '#f1c40f', '#9b59b6',
+      '#1abc9c', '#e67e22', '#e74c3c', '#3498db', '#2ecc71',
+      '#f1c40f', '#9b59b6', '#1abc9c', '#e67e22', '#e74c3c',
+      '#3498db', '#2ecc71', '#f1c40f', '#9b59b6', '#1abc9c'
+    ];
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    // ===== تنظیم اندازه بوم =====
+    function resizeCanvas() {
+      const container = canvas.parentElement;
+      const size = container.clientWidth || 380;
+      canvas.width = size;
+      canvas.height = size;
+      drawWheel();
+    }
+
+    // ===== رسم چرخ =====
+    function drawWheel(highlightIndex = -1) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const radius = Math.min(w, h) / 2 - 10;
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (items.length === 0) {
+        ctx.fillStyle = '#e8f0f5';
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#8a9cb0';
+        ctx.font = '18px system-ui';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('گزینه‌ها را اضافه کنید', cx, cy);
+        return;
+      }
+
+      const sliceAngle = (Math.PI * 2) / items.length;
+
+      items.forEach((item, index) => {
+        const startAngle = currentRotation + index * sliceAngle;
+        const endAngle = startAngle + sliceAngle;
+        const colorIndex = index % COLORS.length;
+        
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.closePath();
+        
+        const isHighlight = highlightIndex === index;
+        ctx.fillStyle = isHighlight ? '#f1c40f' : COLORS[colorIndex];
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // متن
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(startAngle + sliceAngle / 2);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fff';
+        ctx.font = `${Math.min(14, radius / 8)}px system-ui`;
+        ctx.shadowColor = 'rgba(0,0,0,0.3)';
+        ctx.shadowBlur = 4;
+        
+        const textRadius = radius * 0.65;
+        const displayText = item.length > 8 ? item.substring(0, 7) + '…' : item;
+        ctx.fillText(displayText, textRadius, 0);
+        ctx.restore();
+      });
+
+      // دایره مرکزی
+      ctx.beginPath();
+      ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+      ctx.fillStyle = '#006d77';
+      ctx.fill();
+      ctx.strokeStyle = 'white';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // حاشیه چرخ
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+
+    // ===== چرخش =====
+function spinWheel() {
+  if (isSpinning) return;
+
+  if (items.length < 2) {
+    showToast('⚠️ حداقل ۲ گزینه وارد کنید');
+    return;
+  }
+
+  isSpinning = true;
+  spinBtn.disabled = true;
+
+  resultDisplay.innerHTML =
+    '<span style="color:#8a9cb0;">🔄 در حال چرخش...</span>';
+
+  const TWO_PI = Math.PI * 2;
+  const sliceAngle = TWO_PI / items.length;
+
+  // زاویه نوک مثلث؛ دقیقاً بالای چرخ
+  const pointerAngle = -Math.PI / 2;
+
+  /*
+   * یک گزینه را به صورت تصادفی انتخاب می‌کنیم.
+   * مرکز همان بخش باید دقیقاً زیر مثلث قرار بگیرد.
+   */
+  const selectedIndex = Math.floor(Math.random() * items.length);
+
+  const winnerCenterAngle =
+    selectedIndex * sliceAngle + sliceAngle / 2;
+
+  /*
+   * میزان چرخشی که لازم است تا مرکز گزینه انتخاب‌شده
+   * به زاویه نوک مثلث برسد.
+   */
+  let neededRotation =
+    pointerAngle - winnerCenterAngle;
+
+  // تبدیل به بازه 0 تا 2π
+  neededRotation =
+    ((neededRotation % TWO_PI) + TWO_PI) % TWO_PI;
+
+  // حداقل 7 دور کامل
+  const extraSpins = 7 * TWO_PI;
+
+  const startRotation = currentRotation;
+
+  const endRotation =
+    currentRotation +
+    extraSpins +
+    neededRotation;
+
+  const duration = 4500 + Math.random() * 1000;
+  const startTime = performance.now();
+
+  function animate(time) {
+    const elapsed = time - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+
+    // توقف نرم
+    const eased =
+      1 - Math.pow(1 - progress, 5);
+
+    currentRotation =
+      startRotation +
+      (endRotation - startRotation) * eased;
+
+    drawWheel();
+
+    if (progress < 1) {
+      animationId = requestAnimationFrame(animate);
+      return;
+    }
+
+    /*
+     * حتماً زاویه نهایی دقیقاً تنظیم شود.
+     */
+    currentRotation = endRotation;
+
+    drawWheel();
+
+    /*
+     * حالا برنده را از روی موقعیت واقعی چرخ محاسبه می‌کنیم.
+     *
+     * زاویه نقطه زیر مثلث:
+     * -π/2
+     *
+     * باید ببینیم این زاویه بعد از کم کردن چرخش
+     * مربوط به کدام بخش است.
+     */
+    let relativeAngle = pointerAngle - currentRotation;
+    relativeAngle = ((relativeAngle % TWO_PI) + TWO_PI) % TWO_PI;
+
+    // مرکز هر بخش ملاک انتخاب است؛ این روش در تعداد زیاد گزینه‌ها
+    // نیز دقیقاً همان بخشی را که زیر مثلث قرار دارد انتخاب می‌کند.
+    let winnerIndex = Math.floor(relativeAngle / sliceAngle);
+
+    /*
+     * برای اطمینان در محدوده آرایه
+     */
+    winnerIndex =
+      ((winnerIndex % items.length) + items.length) %
+      items.length;
+
+    const winner = items[winnerIndex];
+
+    /*
+     * هایلایت کردن دقیق همان بخشی که زیر مثلث است.
+     */
+    drawWheel(winnerIndex);
+
+    resultDisplay.innerHTML = `
+      🎉 <span class="highlight">${escapeHtml(winner)}</span>
+    `;
+
+    isSpinning = false;
+    spinBtn.disabled = false;
+
+    showToast(`🎉 برنده: ${winner}`);
+
+    if (navigator.vibrate) {
+      navigator.vibrate([50, 30, 50, 30, 100]);
+    }
+  }
+
+  animationId = requestAnimationFrame(animate);
+}
+
+
+    // ===== مدیریت آیتم‌ها =====
+    function addItem() {
+      const text = itemInput.value.trim();
+      if (!text) {
+        showToast('⚠️ لطفاً متن را وارد کنید');
+        return;
+      }
+      
+      if (items.includes(text)) {
+        showToast('⚠️ این گزینه قبلاً اضافه شده است');
+        return;
+      }
+      
+      if (items.length >= 20) {
+        showToast('⚠️ حداکثر ۲۰ گزینه مجاز است');
+        return;
+      }
+      
+      items.push(text);
+      itemInput.value = '';
+      itemInput.focus();
+      renderItems();
+      drawWheel();
+      showToast(`✅ "${text}" اضافه شد`);
+    }
+
+    function removeItem(index) {
+      items.splice(index, 1);
+      renderItems();
+      drawWheel();
+      if (items.length === 0) {
+        resultDisplay.innerHTML = '<span class="placeholder">🎯 روی چرخش بزنید</span>';
+      }
+    }
+
+    function clearItems() {
+      if (items.length === 0) {
+        showToast('⚠️ گزینه‌ای برای حذف وجود ندارد');
+        return;
+      }
+      appConfirm('آیا از حذف همه گزینه‌ها مطمئن هستید؟', 'حذف گزینه‌ها').then(function(ok){
+        if (!ok) return;
+        items = [];
+        renderItems();
+        drawWheel();
+        resultDisplay.innerHTML = '<span class="placeholder">🎯 روی چرخش بزنید</span>';
+        showToast('🗑️ همه گزینه‌ها حذف شدند');
+      });
+    }
+
+    function renderItems() {
+      if (items.length === 0) {
+        itemsList.innerHTML = '<span style="color:#8a9cb0;font-size:0.75rem;">هنوز گزینه‌ای اضافه نشده است</span>';
+        return;
+      }
+      
+      let html = '';
+      items.forEach((item, index) => {
+        html += `
+          <span class="item-tag">
+            ${escapeHtml(item)}
+            <span class="remove" data-index="${index}">×</span>
+          </span>
+        `;
+      });
+      itemsList.innerHTML = html;
+      
+      // رویداد حذف
+      itemsList.querySelectorAll('.remove').forEach(el => {
+        el.addEventListener('click', function() {
+          const index = parseInt(this.dataset.index);
+          removeItem(index);
+        });
+      });
+    }
+
+    // ===== رویدادها =====
+    addBtn.addEventListener('click', addItem);
+    itemInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addItem();
+      }
+    });
+    clearBtn.addEventListener('click', clearItems);
+    spinBtn.addEventListener('click', spinWheel);
+
+    // ===== تغییر اندازه =====
+    window.addEventListener('resize', resizeCanvas);
+
+    // ===== مقداردهی اولیه =====
+    setTimeout(resizeCanvas, 50);
+    renderItems();
+    showToast('🎰 گزینه‌ها را اضافه کنید');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

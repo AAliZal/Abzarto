@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/deposit_interest.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>سود سپرده <small>| بانکی</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="card">
+      <div class="card-title">💰 اطلاعات سپرده</div>
+
+      <div class="input-group">
+        <label>نوع سپرده</label>
+        <select id="depositType">
+          <option value="short">کوتاه‌مدت (چهارماهه)</option>
+          <option value="long">بلندمدت (یکساله)</option>
+          <option value="special">سپرده ویژه (بلندمدت با سود بیشتر)</option>
+        </select>
+      </div>
+
+      <div class="input-group">
+        <label>مبلغ سپرده (تومان)</label>
+        <input type="number" id="amount" placeholder="مثلاً ۱۰۰,۰۰۰,۰۰۰" value="10000000">
+      </div>
+
+      <div class="input-group">
+        <label>مدت (ماه)</label>
+        <input type="number" id="months" placeholder="مثلاً ۱۲" value="12" min="1" max="60">
+      </div>
+
+      <button class="calc-btn" id="calcBtn">🧮 محاسبه سود</button>
+    </div>
+
+    <div class="result-card" id="resultCard">
+      <div class="result-row">
+        <span class="label">نوع سپرده</span>
+        <span class="value" id="rType">—</span>
+      </div>
+      <div class="result-row">
+        <span class="label">مبلغ اصلی</span>
+        <span class="value" id="rPrincipal">۰</span>
+      </div>
+      <div class="result-row">
+        <span class="label">نرخ سود سالانه</span>
+        <span class="value" id="rRate">۰%</span>
+      </div>
+      <div class="result-row">
+        <span class="label">مدت (ماه)</span>
+        <span class="value" id="rMonths">۰</span>
+      </div>
+      <div class="result-row">
+        <span class="label">سود خالص</span>
+        <span class="value highlight positive" id="rProfit">۰</span>
+      </div>
+      <div class="result-row">
+        <span class="label">مبلغ نهایی (اصل + سود)</span>
+        <span class="value highlight" id="rTotal">۰</span>
+      </div>
+      <div class="result-row" id="taxRow" style="display:none;">
+        <span class="label">مالیات (۴%)</span>
+        <span class="value negative" id="rTax">۰</span>
+      </div>
+      <div class="result-row" id="netRow" style="display:none;">
+        <span class="label">سود پس از کسر مالیات</span>
+        <span class="value positive" id="rNetProfit">۰</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== نرخ‌های سود سالانه (درصد) =====
+    const RATES = {
+      short: 10,      // کوتاه‌مدت (چهارماهه)
+      long: 18,       // بلندمدت (یکساله)
+      special: 22     // ویژه
+    };
+
+    const TYPE_NAMES = {
+      short: 'کوتاه‌مدت (چهارماهه)',
+      long: 'بلندمدت (یکساله)',
+      special: 'سپرده ویژه'
+    };
+
+    // ===== عناصر DOM =====
+    const depositType = document.getElementById('depositType');
+    const amountInput = document.getElementById('amount');
+    const monthsInput = document.getElementById('months');
+    const calcBtn = document.getElementById('calcBtn');
+    const resultCard = document.getElementById('resultCard');
+    const rType = document.getElementById('rType');
+    const rPrincipal = document.getElementById('rPrincipal');
+    const rRate = document.getElementById('rRate');
+    const rMonths = document.getElementById('rMonths');
+    const rProfit = document.getElementById('rProfit');
+    const rTotal = document.getElementById('rTotal');
+    const rTax = document.getElementById('rTax');
+    const rNetProfit = document.getElementById('rNetProfit');
+    const taxRow = document.getElementById('taxRow');
+    const netRow = document.getElementById('netRow');
+    const toast = document.getElementById('toast');
+
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    // ===== فرمت اعداد =====
+    function formatNumber(num) {
+      return Number(num).toLocaleString('fa-IR');
+    }
+
+    // ===== محاسبه سود =====
+    function calculateProfit() {
+      // دریافت مقادیر
+      const type = depositType.value;
+      const amount = parseFloat(amountInput.value.replace(/,/g, ''));
+      const months = parseInt(monthsInput.value);
+
+      // اعتبارسنجی
+      if (isNaN(amount) || amount <= 0) {
+        showToast('⚠️ مبلغ سپرده را به درستی وارد کنید');
+        return;
+      }
+
+      if (isNaN(months) || months <= 0 || months > 60) {
+        showToast('⚠️ مدت را بین ۱ تا ۶۰ ماه وارد کنید');
+        return;
+      }
+
+      // محاسبات
+      const annualRate = RATES[type] || 18;
+      const monthlyRate = annualRate / 12;
+      const profit = amount * (monthlyRate / 100) * months;
+      const total = amount + profit;
+
+      // مالیات (۴% برای سود بالای ۱۰ میلیون)
+      let tax = 0;
+      let netProfit = profit;
+      if (profit > 10000000) {
+        tax = profit * 0.04;
+        netProfit = profit - tax;
+      }
+
+      // نمایش نتایج
+      rType.textContent = TYPE_NAMES[type] || type;
+      rPrincipal.textContent = formatNumber(amount) + ' تومان';
+      rRate.textContent = annualRate + '%';
+      rMonths.textContent = months + ' ماه';
+      rProfit.textContent = formatNumber(Math.round(profit)) + ' تومان';
+      rTotal.textContent = formatNumber(Math.round(total)) + ' تومان';
+
+      // مالیات
+      if (profit > 10000000) {
+        taxRow.style.display = 'flex';
+        netRow.style.display = 'flex';
+        rTax.textContent = formatNumber(Math.round(tax)) + ' تومان';
+        rNetProfit.textContent = formatNumber(Math.round(netProfit)) + ' تومان';
+      } else {
+        taxRow.style.display = 'none';
+        netRow.style.display = 'none';
+      }
+
+      resultCard.classList.add('show');
+      resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      showToast('✅ سود سپرده محاسبه شد');
+      if (navigator.vibrate) navigator.vibrate(20);
+    }
+
+    // ===== رویدادها =====
+    calcBtn.addEventListener('click', calculateProfit);
+
+    // Enter در فیلدها
+    [amountInput, monthsInput, depositType].forEach(el => {
+      el.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          calculateProfit();
+        }
+      });
+    });
+
+    // ===== مقداردهی اولیه =====
+    // نمایش یک محاسبه پیش‌فرض
+    setTimeout(() => {
+      calculateProfit();
+    }, 300);
+
+    showToast('💰 سود سپرده را محاسبه کنید');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

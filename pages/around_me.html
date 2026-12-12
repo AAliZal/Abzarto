@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+<link rel="stylesheet" href="../assets/css/app.css">
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+
+    <link rel="stylesheet" href="../assets/css/around_me.css">
+</head>
+
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+
+  <!-- ================= HEADER ================= -->
+
+  <div class="top-bar">
+
+    <a
+      href="../index.html"
+      class="back-home-btn"
+      aria-label="بازگشت به صفحه اصلی"
+    >
+      <i>←</i>
+    </a>
+
+    <h1>
+      اطراف من
+      <small>| جستجو</small>
+    </h1>
+
+  </div>
+
+
+  <!-- ================= CONTENT ================= -->
+
+  <div class="content">
+
+    <!-- دسته‌بندی‌ها -->
+    <div
+      class="category-selector"
+      id="categorySelector"
+    ></div>
+
+    <p class="results-empty">برای موقعیت مکانی سفارشی روی مکان مورد نظر در نقشه ضربه بزنید.</p>
+    <!-- نقشه -->
+    <div id="map"></div>
+
+    <div class="map-info">
+      📍 موقعیت شما روی نقشه نمایش داده می‌شود
+    </div>
+
+
+    <!-- نتایج -->
+    <div
+      class="results-panel"
+      id="resultsPanel"
+    >
+
+      <div class="panel-title">
+        <span>📋 نتایج</span>
+        <span id="resultCount">۰</span>
+      </div>
+
+      <div id="resultsList">
+
+        <div class="results-empty">
+          📍 یک دسته را انتخاب کنید
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- Toast -->
+  <div
+    class="toast"
+    id="toast"
+  ></div>
+
+</div>
+
+
+<!-- ================= LEAFLET JS ================= -->
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+
+<script>
+
+(function () {
+
+  'use strict';
+
+
+  /* =========================================================
+     دسته‌بندی‌ها
+  ========================================================= */
+
+  const categories = {
+
+    'رستوران': 'restaurant',
+    'کافی‌شاپ': 'cafe',
+    'فست‌فود': 'meal_takeaway',
+    'قنادی': 'bakery',
+    'بستنی': 'ice_cream',
+    'آبمیوه': 'juice_bar',
+
+    'نانوایی': 'bakery',
+
+    'بانک': 'bank',
+    'خودپرداز': 'atm',
+
+    'پلیس': 'police',
+    'صرافی': 'currency_exchange',
+    'اداره پست': 'post_office',
+
+    'مسجد': 'mosque',
+
+    'سرویس بهداشتی': 'toilet',
+
+    'اقامتگاه': 'lodging',
+
+    'دفتر پیشخوان': 'government_office',
+
+    'دفتر خدمات قضایی': 'lawyer',
+    'دفتر اسناد رسمی': 'notary',
+
+    'دفتر خدمات الکترونیک': 'electronics_store',
+
+    'مشاوران مسکن': 'real_estate_agency',
+
+    'مرکز خرید': 'shopping_mall',
+
+    'سوپر مارکت': 'supermarket',
+
+    'لبنیات': 'dairy',
+
+    'میوه و تره بار': 'greengrocer',
+
+    'فروشگاه‌ها': 'store',
+
+    'داروخانه': 'pharmacy',
+
+    'درمانگاه': 'clinic',
+
+    'بیمارستان': 'hospital',
+
+    'خانه بهداشت': 'clinic',
+
+    'پزشکان': 'doctor',
+
+    'آزمایشگاه': 'laboratory',
+
+    'باشگاه ورزشی': 'gym',
+
+    'استخر': 'swimming_pool',
+
+    'پارک': 'park',
+
+    'موزه': 'museum',
+
+    'کتابخانه': 'library',
+
+    'سینما': 'movie_theater',
+
+    'باغ وحش': 'zoo',
+
+    'تعمیرات و خدمات': 'repair_service',
+
+    'کارواش': 'car_wash',
+
+    'پارکینگ': 'parking',
+
+    'مرکز تعویض پلاک': 'government_office',
+
+    'مرکز معاینه فنی': 'car_repair',
+
+    'پمپ بنزین': 'gas_station',
+
+    'پمپ گاز': 'gas_station'
+
+  };
+
+
+  /* =========================================================
+     نگاشت دسته‌ها به OSM
+  ========================================================= */
+
+  const osmTags = {
+
+    restaurant: [
+      ['amenity', 'restaurant']
+    ],
+
+    cafe: [
+      ['amenity', 'cafe']
+    ],
+
+    meal_takeaway: [
+      ['amenity', 'fast_food']
+    ],
+
+    bakery: [
+      ['shop', 'bakery']
+    ],
+
+    ice_cream: [
+      ['shop', 'ice_cream'],
+      ['amenity', 'ice_cream']
+    ],
+
+    juice_bar: [
+      ['amenity', 'juice_bar'],
+      ['shop', 'juice']
+    ],
+
+    bank: [
+      ['amenity', 'bank']
+    ],
+
+    atm: [
+      ['amenity', 'atm']
+    ],
+
+    police: [
+      ['amenity', 'police']
+    ],
+
+    currency_exchange: [
+      ['amenity', 'bureau_de_change']
+    ],
+
+    post_office: [
+      ['amenity', 'post_office']
+    ],
+
+    mosque: [
+      ['amenity', 'place_of_worship']
+    ],
+
+    toilet: [
+      ['amenity', 'toilets']
+    ],
+
+    lodging: [
+      ['tourism', 'hotel'],
+      ['tourism', 'guest_house'],
+      ['tourism', 'hostel']
+    ],
+
+    government_office: [
+      ['office', 'government']
+    ],
+
+    lawyer: [
+      ['office', 'lawyer']
+    ],
+
+    notary: [
+      ['office', 'notary']
+    ],
+
+    electronics_store: [
+      ['shop', 'electronics']
+    ],
+
+    real_estate_agency: [
+      ['office', 'estate_agent']
+    ],
+
+    shopping_mall: [
+      ['shop', 'mall']
+    ],
+
+    supermarket: [
+      ['shop', 'supermarket']
+    ],
+
+    dairy: [
+      ['shop', 'dairy']
+    ],
+
+    greengrocer: [
+      ['shop', 'greengrocer']
+    ],
+
+    store: [
+      ['shop', 'yes']
+    ],
+
+    pharmacy: [
+      ['amenity', 'pharmacy']
+    ],
+
+    clinic: [
+      ['amenity', 'clinic']
+    ],
+
+    hospital: [
+      ['amenity', 'hospital']
+    ],
+
+    doctor: [
+      ['amenity', 'doctors']
+    ],
+
+    laboratory: [
+      ['amenity', 'laboratory']
+    ],
+
+    gym: [
+      ['leisure', 'fitness_centre']
+    ],
+
+    swimming_pool: [
+      ['leisure', 'swimming_pool']
+    ],
+
+    park: [
+      ['leisure', 'park']
+    ],
+
+    museum: [
+      ['tourism', 'museum']
+    ],
+
+    library: [
+      ['amenity', 'library']
+    ],
+
+    movie_theater: [
+      ['amenity', 'cinema']
+    ],
+
+    zoo: [
+      ['tourism', 'zoo']
+    ],
+
+    repair_service: [
+      ['shop', 'repair']
+    ],
+
+    car_wash: [
+      ['amenity', 'car_wash']
+    ],
+
+    parking: [
+      ['amenity', 'parking']
+    ],
+
+    car_repair: [
+      ['shop', 'car_repair'],
+      ['amenity', 'car_repair']
+    ],
+
+    gas_station: [
+      ['amenity', 'fuel']
+    ]
+
+  };
+
+
+  /* =========================================================
+     DOM
+  ========================================================= */
+
+  const categorySelector =
+    document.getElementById('categorySelector');
+
+  const resultsList =
+    document.getElementById('resultsList');
+
+  const resultCount =
+    document.getElementById('resultCount');
+
+  const toast =
+    document.getElementById('toast');
+
+
+
+  /* =========================================================
+     متغیرها
+  ========================================================= */
+
+  let map = null;
+
+  let userMarker = null;
+
+  let userCircle = null;
+
+  let userLocation = null;
+
+  let locationWatchId = null;
+
+  let currentCategory = null;
+
+  let markers = [];
+
+  let toastTimer = null;
+
+  let searchRequestId = 0;
+
+
+  /* =========================================================
+     Toast
+  ========================================================= */
+
+  function showToast(message) {
+
+    toast.textContent = message;
+
+    toast.classList.add('show');
+
+    clearTimeout(toastTimer);
+
+    toastTimer = setTimeout(function () {
+
+      toast.classList.remove('show');
+
+    }, 3000);
+
+  }
+
+
+  /* =========================================================
+     تبدیل متن برای HTML
+  ========================================================= */
+
+  function escapeHtml(value) {
+
+    return String(value || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+
+  }
+
+
+  /* =========================================================
+     ساخت دکمه‌های دسته‌بندی
+  ========================================================= */
+
+  function renderCategories() {
+
+    categorySelector.innerHTML = '';
+
+    Object.keys(categories).forEach(function (name) {
+
+      const button =
+        document.createElement('button');
+
+      button.className = 'cat-btn';
+
+      button.type = 'button';
+
+      button.textContent = name;
+
+      button.dataset.category = name;
+
+
+      button.addEventListener('click', function () {
+
+        categorySelector
+          .querySelectorAll('.cat-btn')
+          .forEach(function (btn) {
+
+            btn.classList.remove('active');
+
+          });
+
+
+        this.classList.add('active');
+
+
+        currentCategory =
+          this.dataset.category;
+
+
+        const placeType =
+          categories[currentCategory];
+
+
+        searchNearby(placeType);
+
+      });
+
+
+      categorySelector.appendChild(button);
+
+    });
+
+  }
+
+
+  /* =========================================================
+     راه‌اندازی نقشه
+  ========================================================= */
+
+  function initMap(lat, lng, hasUserLocation = true) {
+
+    if (map) {
+      map.remove();
+      map = null;
+    }
+
+    map = L.map('map', { zoomControl: true }).setView(
+      [lat, lng],
+      hasUserLocation ? 15 : 5
+    );
+
+    L.tileLayer(
+      'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      }
+    ).addTo(map);
+
+    const userIcon = L.divIcon({
+      html: '📍',
+      className: 'user-marker',
+      iconSize: [30, 30],
+      iconAnchor: [15, 30]
+    });
+
+    // با کلیک روی نقشه، همان نقطه به عنوان مکان انتخابی ثبت می‌شود.
+    map.on('click', function (event) {
+      setUserLocation(event.latlng.lat, event.latlng.lng, true);
+      showToast('📍 مکان انتخابی شما روی نقشه ثبت شد');
+    });
+
+    if (hasUserLocation) {
+      setUserLocation(lat, lng, false, false);
+    }
+
+    setTimeout(function () {
+      if (map) map.invalidateSize();
+    }, 300);
+  }
+
+  function setUserLocation(lat, lng, centerMap = true, showMessage = true) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+    userLocation = { lat, lng };
+
+    const userIcon = L.divIcon({
+      html: '📍',
+      className: 'user-marker',
+      iconSize: [30, 30],
+      iconAnchor: [15, 30]
+    });
+
+    if (!userMarker) {
+      userMarker = L.marker([lat, lng], { icon: userIcon })
+        .addTo(map)
+        .bindPopup('<b>📍 موقعیت شما</b>')
+        .bindTooltip('برای تغییر مکان، روی نقشه کلیک کنید', {
+          direction: 'top',
+          offset: [0, -28]
+        });
+    } else {
+      userMarker.setLatLng([lat, lng]);
+    }
+
+    // دایره همیشه همراه موقعیت فعلی حرکت می‌کند.
+    if (!userCircle) {
+      userCircle = L.circle([lat, lng], {
+        radius: 1500,
+        color: '#006d77',
+        fillColor: '#006d77',
+        fillOpacity: 0.05,
+        weight: 1
+      }).addTo(map);
+    } else {
+      userCircle.setLatLng([lat, lng]);
+    }
+
+    if (centerMap && map) {
+      map.setView([lat, lng], Math.max(map.getZoom(), 15));
+    }
+
+    // اگر کاربر مکان جدیدی را روی نقشه انتخاب کرد، نتایج دسته فعلی هم تازه شوند.
+    if (currentCategory && centerMap) {
+      searchNearby(categories[currentCategory]);
+    }
+
+    if (showMessage) {
+      showToast('📍 موقعیت به‌روزرسانی شد');
+    }
+  }
+
+
+  /* =========================================================
+     ساخت Query برای Overpass
+  ========================================================= */
+
+  function buildOverpassQuery(
+    tagList,
+    lat,
+    lng,
+    radius
+  ) {
+
+    const queries = [];
+
+
+    tagList.forEach(function (tag) {
+
+      const key = tag[0];
+
+      const value = tag[1];
+
+
+      queries.push(`
+        node["${key}"="${value}"]
+        (around:${radius},${lat},${lng});
+
+        way["${key}"="${value}"]
+        (around:${radius},${lat},${lng});
+
+        relation["${key}"="${value}"]
+        (around:${radius},${lat},${lng});
+      `);
+
+    });
+
+
+    return `
+      [out:json][timeout:30];
+
+      (
+        ${queries.join('\n')}
+      );
+
+      out center tags;
+    `;
+
+  }
+
+
+  /* =========================================================
+     درخواست به Overpass
+  ========================================================= */
+
+  async function requestOverpass(
+    query
+  ) {
+
+    const servers = [
+
+      'https://overpass-api.de/api/interpreter',
+
+      'https://overpass.kumi.systems/api/interpreter',
+
+      'https://overpass.private.coffee/api/interpreter'
+
+    ];
+
+
+    let lastError = null;
+
+
+    for (const server of servers) {
+
+      try {
+
+        
+
+
+
+        const controller =
+          new AbortController();
+
+
+        const timeout =
+          setTimeout(
+            function () {
+              controller.abort();
+            },
+            35000
+          );
+
+
+        const response =
+          await fetch(
+            server,
+            {
+              method: 'POST',
+
+              headers: {
+                'Content-Type':
+                  'application/x-www-form-urlencoded; charset=UTF-8'
+              },
+
+              body:
+                'data=' +
+                encodeURIComponent(query),
+
+              signal:
+                controller.signal
+            }
+          );
+
+
+        clearTimeout(timeout);
+
+
+        if (!response.ok) {
+
+          throw new Error(
+            'HTTP ' +
+            response.status +
+            ' ' +
+            response.statusText
+          );
+
+        }
+
+
+        const text =
+          await response.text();
+
+
+        if (!text) {
+
+          throw new Error(
+            'پاسخ خالی از سرور'
+          );
+
+        }
+
+
+        let data;
+
+
+        try {
+
+          data =
+            JSON.parse(text);
+
+        } catch (jsonError) {
+
+          console.error(
+            'پاسخ غیر JSON:',
+            text.substring(0, 500)
+          );
+
+          throw new Error(
+            'پاسخ نامعتبر از Overpass'
+          );
+
+        }
+
+
+        
+
+
+
+        return data;
+
+
+      } catch (error) {
+
+        console.warn(
+          'خطا در سرور:',
+          server,
+          error
+        );
+
+
+        lastError = error;
+
+      }
+
+    }
+
+
+    throw lastError ||
+      new Error(
+        'هیچ سرور Overpass در دسترس نیست'
+      );
+
+  }
+
+
+  /* =========================================================
+     جستجوی مکان‌های نزدیک
+  ========================================================= */
+
+  async function searchNearby(
+    placeType
+  ) {
+
+    const requestId =
+      ++searchRequestId;
+
+
+    if (!userLocation) {
+
+      showToast(
+        '⚠️ هنوز موقعیت شما مشخص نشده است'
+      );
+
+      return;
+
+    }
+
+
+    const lat =
+      userLocation.lat;
+
+    const lng =
+      userLocation.lng;
+
+
+    /*
+      شعاع جستجو
+      1500 متر
+    */
+
+    const radius = 1500;
+
+
+    const tags =
+      osmTags[placeType];
+
+
+    if (!tags || tags.length === 0) {
+
+      console.error(
+        'تگ OSM تعریف نشده:',
+        placeType
+      );
+
+
+      showToast(
+        '⚠️ این دسته پشتیبانی نمی‌شود'
+      );
+
+      return;
+
+    }
+
+
+    /* وضعیت بارگذاری */
+
+    resultsList.innerHTML = `
+
+      <div class="loading-state">
+
+        <span class="loading-spinner"></span>
+
+        در حال جستجوی
+        ${escapeHtml(currentCategory)}
+        ...
+
+      </div>
+
+    `;
+
+
+    resultCount.textContent = '⏳';
+
+
+    /* حذف مارکرهای قبلی */
+
+    markers.forEach(function (marker) {
+
+      if (
+        map &&
+        map.hasLayer(marker)
+      ) {
+
+        map.removeLayer(marker);
+
+      }
+
+    });
+
+
+    markers = [];
+
+
+    /* ساخت Query */
+
+    const query =
+      buildOverpassQuery(
+        tags,
+        lat,
+        lng,
+        radius
+      );
+
+
+    
+
+
+
+    let data;
+
+
+    try {
+
+      data =
+        await requestOverpass(
+          query
+        );
+
+
+    } catch (error) {
+
+      if (
+        requestId !== searchRequestId
+      ) {
+
+        return;
+
+      }
+
+
+      console.error(
+        'خطای نهایی Overpass:',
+        error
+      );
+
+
+      resultsList.innerHTML = `
+
+        <div class="results-empty">
+
+          ❌ خطا در اتصال به سرویس جستجو
+
+          <br>
+
+          <small>
+            لطفاً اینترنت خود را بررسی کنید
+            و دوباره تلاش کنید.
+          </small>
+
+        </div>
+
+      `;
+
+
+      resultCount.textContent = '❌';
+
+
+      showToast(
+        '❌ سرویس جستجوی مکان پاسخ نداد'
+      );
+
+
+      return;
+
+    }
+
+
+    if (
+      requestId !== searchRequestId
+    ) {
+
+      return;
+
+    }
+
+
+    const elements =
+      Array.isArray(data.elements)
+        ? data.elements
+        : [];
+
+
+    
+
+
+
+    /* =====================================================
+       تبدیل داده‌های OSM
+    ===================================================== */
+
+    const places =
+      elements
+
+        .map(function (element) {
+
+          const elementLat =
+            element.lat ??
+            element.center?.lat;
+
+          const elementLng =
+            element.lon ??
+            element.center?.lon;
+
+
+          const tags =
+            element.tags || {};
+
+
+          return {
+
+            lat: elementLat,
+
+            lng: elementLng,
+
+            name:
+              tags['name:fa'] ||
+              tags.name ||
+              tags.brand ||
+              tags.operator ||
+              'مکان بدون نام',
+
+            address:
+              [
+                tags['addr:street'],
+                tags['addr:housenumber'],
+                tags['addr:city']
+              ]
+              .filter(Boolean)
+              .join(' '),
+
+            phone:
+              tags.phone ||
+              tags['contact:phone'] ||
+              '',
+
+            website:
+              tags.website ||
+              tags['contact:website'] ||
+              ''
+
+          };
+
+        })
+
+
+        .filter(function (place) {
+
+          return (
+            Number.isFinite(place.lat) &&
+            Number.isFinite(place.lng)
+          );
+
+        });
+
+
+    /* =====================================================
+       حذف نتایج تکراری
+    ===================================================== */
+
+    const uniquePlaces = [];
+
+    const seen = new Set();
+
+
+    places.forEach(function (place) {
+
+      const key =
+        place.lat.toFixed(5) +
+        ',' +
+        place.lng.toFixed(5);
+
+
+      if (!seen.has(key)) {
+
+        seen.add(key);
+
+        uniquePlaces.push(place);
+
+      }
+
+    });
+
+
+    /* =====================================================
+       مرتب‌سازی بر اساس فاصله
+    ===================================================== */
+
+    uniquePlaces.sort(
+      function (a, b) {
+
+        const distanceA =
+          calculateDistance(
+            lat,
+            lng,
+            a.lat,
+            a.lng
+          );
+
+
+        const distanceB =
+          calculateDistance(
+            lat,
+            lng,
+            b.lat,
+            b.lng
+          );
+
+
+        return distanceA - distanceB;
+
+      }
+    );
+
+
+    /* حداکثر ۳۰ نتیجه */
+
+    const placesToShow =
+      uniquePlaces.slice(0, 30);
+
+
+    /* =====================================================
+       بدون نتیجه
+    ===================================================== */
+
+    if (
+      placesToShow.length === 0
+    ) {
+
+      resultsList.innerHTML = `
+
+        <div class="results-empty">
+
+          😕 هیچ
+          ${escapeHtml(currentCategory)}
+          ای در شعاع
+          ${radius / 1000}
+          کیلومتری پیدا نشد.
+
+          <br><br>
+
+          <small>
+            ممکن است این مکان‌ها در
+            OpenStreetMap ثبت نشده باشند.
+          </small>
+
+        </div>
+
+      `;
+
+
+      resultCount.textContent = '۰';
+
+
+      showToast(
+        `😕 ${currentCategory} پیدا نشد`
+      );
+
+
+      return;
+
+    }
+
+
+    /* =====================================================
+       نمایش نتایج
+    ===================================================== */
+
+    let html = '';
+
+
+    placesToShow.forEach(
+      function (place, index) {
+
+        const distance =
+          calculateDistance(
+            lat,
+            lng,
+            place.lat,
+            place.lng
+          );
+
+
+        const distanceText =
+          distance < 1
+            ? Math.round(
+                distance * 1000
+              ) + ' متر'
+            : distance.toFixed(1) +
+              ' کیلومتر';
+
+
+        html += `
+
+          <div
+            class="result-item"
+            data-index="${index}"
+          >
+
+            <span class="r-name">
+
+              ${index + 1}.
+              ${escapeHtml(place.name)}
+
+            </span>
+
+            <span class="r-distance">
+
+              ${distanceText}
+
+            </span>
+
+          </div>
+
+        `;
+
+      }
+    );
+
+
+    resultsList.innerHTML = html;
+
+
+    resultCount.textContent =
+      placesToShow.length.toLocaleString(
+        'fa-IR'
+      );
+
+
+    /* =====================================================
+       مارکرها
+    ===================================================== */
+
+    placesToShow.forEach(
+      function (place, index) {
+
+        const distance =
+          calculateDistance(
+            lat,
+            lng,
+            place.lat,
+            place.lng
+          );
+
+
+        const distanceText =
+          distance < 1
+            ? Math.round(
+                distance * 1000
+              ) + ' متر'
+            : distance.toFixed(1) +
+              ' کیلومتر';
+
+
+        let popup = `
+
+          <div
+            style="
+              min-width:180px;
+              direction:rtl;
+              text-align:right;
+            "
+          >
+
+            <b>
+              ${index + 1}.
+              ${escapeHtml(place.name)}
+            </b>
+
+            <br>
+
+            <span>
+              📍 فاصله:
+              ${distanceText}
+            </span>
+
+        `;
+
+
+        if (place.address) {
+
+          popup += `
+
+            <br>
+
+            <small>
+              ${escapeHtml(place.address)}
+            </small>
+
+          `;
+
+        }
+
+
+        if (place.phone) {
+
+          popup += `
+
+            <br>
+
+            📞
+            ${escapeHtml(place.phone)}
+
+          `;
+
+        }
+
+
+        popup += '</div>';
+
+
+        const marker =
+          L.marker(
+            [
+              place.lat,
+              place.lng
+            ]
+          )
+          .addTo(map)
+          .bindPopup(popup);
+
+
+        markers.push(marker);
+
+      }
+    );
+
+
+    /* =====================================================
+       کلیک روی نتیجه → رفتن روی مارکر
+    ===================================================== */
+
+    resultsList
+      .querySelectorAll('.result-item')
+      .forEach(function (item) {
+
+        item.addEventListener(
+          'click',
+          function () {
+
+            const index =
+              Number(
+                this.dataset.index
+              );
+
+
+            const place =
+              placesToShow[index];
+
+
+            if (!place || !map) {
+              return;
+            }
+
+
+            map.setView(
+              [
+                place.lat,
+                place.lng
+              ],
+              17,
+              {
+                animate: true
+              }
+            );
+
+
+            if (markers[index]) {
+
+              markers[index].openPopup();
+
+            }
+
+          }
+        );
+
+      });
+
+
+    /* =====================================================
+       تنظیم نقشه
+    ===================================================== */
+
+    const bounds =
+      L.latLngBounds([]);
+
+
+    bounds.extend([
+      lat,
+      lng
+    ]);
+
+
+    placesToShow.forEach(
+      function (place) {
+
+        bounds.extend([
+          place.lat,
+          place.lng
+        ]);
+
+      }
+    );
+
+
+    map.fitBounds(
+      bounds,
+      {
+        padding: [
+          40,
+          40
+        ],
+        maxZoom: 16
+      }
+    );
+
+
+    /* پیام موفقیت */
+
+    showToast(
+      `🔍 ${placesToShow.length} ${currentCategory} پیدا شد`
+    );
+
+
+    if (
+      navigator.vibrate
+    ) {
+
+      navigator.vibrate(20);
+
+    }
+
+  }
+
+
+  /* =========================================================
+     محاسبه فاصله Haversine
+  ========================================================= */
+
+  function calculateDistance(
+    lat1,
+    lon1,
+    lat2,
+    lon2
+  ) {
+
+    const R = 6371;
+
+
+    const dLat =
+      (
+        lat2 - lat1
+      ) *
+      Math.PI /
+      180;
+
+
+    const dLon =
+      (
+        lon2 - lon1
+      ) *
+      Math.PI /
+      180;
+
+
+    const a =
+      Math.sin(
+        dLat / 2
+      ) *
+      Math.sin(
+        dLat / 2
+      ) +
+
+      Math.cos(
+        lat1 * Math.PI / 180
+      ) *
+
+      Math.cos(
+        lat2 * Math.PI / 180
+      ) *
+
+      Math.sin(
+        dLon / 2
+      ) *
+      Math.sin(
+        dLon / 2
+      );
+
+
+    const c =
+      2 *
+      Math.atan2(
+        Math.sqrt(a),
+        Math.sqrt(1 - a)
+      );
+
+
+    return R * c;
+
+  }
+
+
+  /* =========================================================
+     دریافت و دنبال کردن موقعیت کاربر
+  ========================================================= */
+
+  function getUserLocation() {
+
+    // نقشه حتی بدون GPS هم باز می‌شود تا کاربر بتواند با لمس نقشه مکان را انتخاب کند.
+    if (!navigator.geolocation) {
+      initMap(35.6892, 51.3890, false);
+      showToast('📍 GPS در دسترس نیست؛ روی نقشه مکان را انتخاب کنید');
+      return;
+    }
+
+    showToast('📍 در حال دریافت موقعیت شما...');
+
+    navigator.geolocation.getCurrentPosition(
+      function (position) {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+
+        if (!map) {
+          initMap(lat, lng, true);
+        } else {
+          setUserLocation(lat, lng, true, false);
+        }
+
+        showToast('📍 موقعیت شما پیدا شد');
+      },
+      function (error) {
+        console.warn('خطای GPS:', error.code, error.message);
+
+        // مکان پیش‌فرض به عنوان موقعیت کاربر ثبت نمی‌شود؛ فقط برای باز شدن نقشه است.
+        if (!map) initMap(35.6892, 51.3890, false);
+
+        showToast('⚠️ موقعیت خودکار پیدا نشد؛ روی نقشه مکان را انتخاب کنید');
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 10000
+      }
+    );
+
+    // بعد از اولین دریافت، موقعیت کاربر را دنبال می‌کنیم تا نشانگر و دایره همراه او حرکت کنند.
+    if (locationWatchId === null) {
+      locationWatchId = navigator.geolocation.watchPosition(
+        function (position) {
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+
+          if (!map) {
+            initMap(lat, lng, true);
+          } else {
+            setUserLocation(lat, lng, false, false);
+          }
+        },
+        function (error) {
+          console.warn('خطای دنبال کردن GPS:', error.code, error.message);
+        },
+        {
+          enableHighAccuracy: true,
+          maximumAge: 5000,
+          timeout: 15000
+        }
+      );
+    }
+  }
+
+
+  /* =========================================================
+     شروع برنامه
+  ========================================================= */
+
+  renderCategories();
+
+  getUserLocation();
+
+
+  
+
+
+
+})();
+
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

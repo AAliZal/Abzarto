@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/quagga/0.12.1/quagga.min.js"></script>
+    <link rel="stylesheet" href="../assets/css/barcode_scanner.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی"><i>←</i></a>
+    <h1>بارکد خوان <small>| اسکنر</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="camera-container">
+      <div class="viewport" id="viewport">
+        <video id="previewVideo" playsinline muted autoplay></video>
+        <img id="previewImage" alt="تصویر انتخاب‌شده">
+        <div class="camera-placeholder" id="placeholder">📷 دوربین یا تصویر گالری</div>
+        <div class="camera-overlay"></div>
+      </div>
+    </div>
+
+    <div class="camera-controls">
+      <button class="cam-btn start" id="startScannerBtn" type="button">📷 شروع اسکن</button>
+      <button class="cam-btn stop" id="stopScannerBtn" type="button" disabled>⏹ توقف</button>
+      <button class="cam-btn upload" id="uploadBtn" type="button">🖼️ از گالری</button>
+    </div>
+    <input type="file" id="fileInput" accept="image/*">
+
+    <div class="result-card" id="resultCard">
+      <div class="result-header">
+        <span class="icon" id="resultIcon">✅</span>
+        <span class="title" id="resultTitle">بارکد شناسایی شد</span>
+      </div>
+      <div class="result-content" id="resultContent">محتوای بارکد</div>
+      <div>
+        <span class="result-type" id="resultType">نوع: نامشخص</span>
+      </div>
+      <div class="result-actions">
+        <button class="action-btn copy-btn" id="copyBtn" type="button">📋 کپی</button>
+        <button class="action-btn search-btn" id="searchBtn" type="button">🔍 جستجو</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    const startBtn = document.getElementById('startScannerBtn');
+    const stopBtn = document.getElementById('stopScannerBtn');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const fileInput = document.getElementById('fileInput');
+    const resultCard = document.getElementById('resultCard');
+    const resultContent = document.getElementById('resultContent');
+    const resultType = document.getElementById('resultType');
+    const resultIcon = document.getElementById('resultIcon');
+    const resultTitle = document.getElementById('resultTitle');
+    const copyBtn = document.getElementById('copyBtn');
+    const searchBtn = document.getElementById('searchBtn');
+    const toast = document.getElementById('toast');
+    const video = document.getElementById('previewVideo');
+    const previewImage = document.getElementById('previewImage');
+    const placeholder = document.getElementById('placeholder');
+
+    const scanCanvas = document.createElement('canvas');
+    const scanCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
+
+    let scannerRunning = false;
+    let lastDecodedResult = '';
+    let lastHitAt = 0;
+    let mediaStream = null;
+    let rafId = 0;
+    let nativeDetector = null;
+
+    const BARCODE_FORMATS = [
+      'qr_code', 'aztec', 'data_matrix', 'pdf417',
+      'ean_13', 'ean_8', 'upc_a', 'upc_e',
+      'code_128', 'code_39', 'code_93', 'codabar', 'itf'
+    ];
+
+    const QUAGGA_READERS = [
+      'code_128_reader', 'ean_reader', 'ean_8_reader',
+      'code_39_reader', 'codabar_reader',
+      'upc_reader', 'upc_e_reader',
+      'i2of5_reader', '2of5_reader', 'code_93_reader'
+    ];
+
+    if ('BarcodeDetector' in window) {
+      try {
+        nativeDetector = new BarcodeDetector({ formats: BARCODE_FORMATS });
+      } catch (e) {
+        try { nativeDetector = new BarcodeDetector(); } catch (e2) { nativeDetector = null; }
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(message, isError) {
+      toast.textContent = message;
+      toast.style.background = isError ? '#c0392b' : '#003049';
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 3200);
+    }
+
+    function parseWifi(raw) {
+      var out = [];
+      var s = raw.match(/S:([^;]*)/);
+      var p = raw.match(/P:([^;]*)/);
+      var t = raw.match(/T:([^;]*)/);
+      if (s) out.push('نام شبکه: ' + s[1].replace(/\\(.)/g, '$1'));
+      if (p) out.push('رمز: ' + p[1].replace(/\\(.)/g, '$1'));
+      if (t) out.push('نوع رمز: ' + t[1]);
+      return out.join('\n');
+    }
+
+    // Drives what the action button next to "کپی" does. A blind Google
+    // search doesn't make sense for every result type (searching a wifi
+    // password or raw SMS text is meaningless), so each kind gets its own
+    // sensible action — or the button is hidden entirely.
+    var resultActionKind = 'search';
+    var resultActionValue = '';
+
+    function configureActionButton(kind, value, label) {
+      resultActionKind = kind;
+      resultActionValue = value;
+      if (kind === 'none') {
+        searchBtn.style.display = 'none';
+      } else {
+        searchBtn.style.display = '';
+        searchBtn.textContent = label;
+      }
+    }
+
+    function showResult(code, type) {
+      lastDecodedResult = code;
+      var icon = '📦';
+      var title = 'بارکد شناسایی شد';
+      var display = code;
+      var dir = 'rtl';
+
+      // Default: plain text / numeric barcodes (product codes etc.) — a
+      // Google search is genuinely useful here.
+      configureActionButton('search', code, '🔍 جستجو در گوگل');
+
+      if (/^https?:\/\//i.test(code)) {
+        icon = '🌐'; title = 'لینک وبسایت'; dir = 'ltr';
+        configureActionButton('open', code, '🌐 باز کردن لینک');
+      } else if (code.indexOf('tel:') === 0) {
+        icon = '📞'; title = 'شماره تماس';
+        display = code.replace(/^tel:/i, '');
+        dir = 'ltr';
+        configureActionButton('call', code, '📞 تماس');
+      } else if (code.indexOf('mailto:') === 0) {
+        icon = '✉️'; title = 'ایمیل';
+        display = code.replace(/^mailto:/i, '');
+        dir = 'ltr';
+        configureActionButton('mail', code, '✉️ ارسال ایمیل');
+      } else if (code.indexOf('WIFI:') === 0) {
+        icon = '📶'; title = 'اطلاعات وای‌فای';
+        display = parseWifi(code);
+        // Nothing sensible to search or open for wifi credentials —
+        // copying them (existing "کپی" button) is the useful action.
+        configureActionButton('none', code, '');
+      } else if (code.indexOf('smsto:') === 0 || code.indexOf('sms:') === 0) {
+        icon = '💬'; title = 'پیامک';
+        configureActionButton('sms', code, '💬 ارسال پیامک');
+      } else if ((type || '').toLowerCase().indexOf('qr') !== -1) {
+        icon = '🔲'; title = 'کیوآر کد';
+      }
+
+      resultContent.textContent = display;
+      resultContent.style.direction = dir;
+      resultContent.style.textAlign = dir === 'ltr' ? 'left' : 'right';
+      resultType.textContent = 'نوع: ' + (type || 'نامشخص');
+      resultIcon.textContent = icon;
+      resultTitle.textContent = title;
+      resultCard.classList.add('show');
+      if (navigator.vibrate) navigator.vibrate(80);
+      showToast('✅ بارکد شناسایی شد');
+    }
+
+    function decodeJsQR(imageData) {
+      if (typeof jsQR !== 'function') return null;
+      try {
+        return jsQR(imageData.data, imageData.width, imageData.height, {
+          inversionAttempts: 'attemptBoth'
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // --- Text-encoding auto-detection for barcode/QR payloads --------------
+    // Modern QR generators encode non-ASCII text as UTF-8, but a lot of
+    // legacy Persian barcode/label software (common on Iranian POS systems)
+    // instead writes Windows-1256 (cp1256) or ISO-8859-6. There's no header
+    // in a plain byte-mode QR/1D barcode saying which one was used, so we
+    // try the realistic candidates and score each result — the one with the
+    // most real Arabic/Persian-script or printable-ASCII characters (and no
+    // decode-failure markers) wins.
+    var TEXT_ENCODING_CANDIDATES = ['utf-8', 'windows-1256', 'iso-8859-6'];
+
+    function scoreDecodedText(str) {
+      if (!str) return -Infinity;
+      var s = 0;
+      for (var i = 0; i < str.length; i++) {
+        var c = str.charCodeAt(i);
+        if ((c >= 0x0600 && c <= 0x06FF) || (c >= 0x0750 && c <= 0x077F)) s += 2; // Arabic/Persian block
+        else if ((c >= 0x20 && c <= 0x7E) || c === 0x0A || c === 0x0D) s += 1;    // printable ASCII/whitespace
+        else if (c === 0xFFFD) s -= 8;                                           // decode failure marker
+        else s -= 1;                                                            // other odd/control chars
+      }
+      return s;
+    }
+
+    function bestTextFromBytes(bytes, fallback) {
+      var best = fallback;
+      var bestScore = fallback ? scoreDecodedText(fallback) : -Infinity;
+      for (var i = 0; i < TEXT_ENCODING_CANDIDATES.length; i++) {
+        var enc = TEXT_ENCODING_CANDIDATES[i];
+        try {
+          var decoded = new TextDecoder(enc, { fatal: enc === 'utf-8' }).decode(bytes);
+
+          // Some older QR-generator tools (a real bug we ran into) UTF-8
+          // encode text twice before writing it into the code. The telltale
+          // sign is: the first UTF-8 decode succeeds cleanly but produces a
+          // string made entirely of Latin-1-range characters (Ø, Ù, Û, etc —
+          // classic UTF-8 mojibake) instead of real Arabic/Persian script.
+          // A *second* UTF-8 decode of those char codes then succeeding is
+          // an extremely specific signal — realistically only possible if
+          // the data really was double-encoded — so it wins outright over
+          // any legacy single-byte-encoding guess, even one that happens to
+          // score well by coincidence.
+          if (enc === 'utf-8') {
+            var allByteRange = true;
+            var doubleBytes = new Uint8Array(decoded.length);
+            for (var j = 0; j < decoded.length; j++) {
+              var cc = decoded.charCodeAt(j);
+              if (cc > 0xFF) { allByteRange = false; break; }
+              doubleBytes[j] = cc;
+            }
+            if (allByteRange && decoded.length > 0) {
+              try {
+                var doubleDecoded = new TextDecoder('utf-8', { fatal: true }).decode(doubleBytes);
+                if (scoreDecodedText(doubleDecoded) > 0) {
+                  return doubleDecoded;
+                }
+              } catch (e2) {
+                // Not actually double-encoded UTF-8 — fall through normally.
+              }
+            }
+          }
+
+          var sc = scoreDecodedText(decoded);
+          if (sc > bestScore) { bestScore = sc; best = decoded; }
+        } catch (e) {
+          // Bytes aren't valid for this encoding (only possible for strict
+          // UTF-8 mode) — just skip that candidate.
+        }
+      }
+      return best;
+    }
+
+    // jsQR exposes the QR's raw bytes as `.binaryData`; run those through
+    // encoding auto-detection instead of trusting `.data` (which assumes
+    // Latin-1 / no-ECI byte mode and mangles multi-byte or differently
+    // encoded text).
+    function decodeQRText(qr) {
+      if (qr && qr.binaryData && qr.binaryData.length) {
+        return bestTextFromBytes(new Uint8Array(qr.binaryData), qr.data);
+      }
+      return qr ? qr.data : '';
+    }
+
+    // Quagga (1D barcodes) and the native BarcodeDetector don't expose raw
+    // bytes, but when they mis-decode non-ASCII text the result is still a
+    // byte-preserving string (one JS char per original byte, all <= 0xFF).
+    // We can recover the original bytes from those char codes and run the
+    // same encoding detector on them. If the string already contains real
+    // multi-byte characters (codes > 0xFF), it was decoded correctly
+    // already, so we leave it untouched.
+    function reDecodeLegacyText(str) {
+      if (!str) return str;
+      var bytes = new Uint8Array(str.length);
+      for (var i = 0; i < str.length; i++) {
+        var c = str.charCodeAt(i);
+        if (c > 0xFF) return str;
+        bytes[i] = c;
+      }
+      return bestTextFromBytes(bytes, str);
+    }
+
+    function drawToCanvas(source, maxSide) {
+      var sw = source.videoWidth || source.naturalWidth || source.width;
+      var sh = source.videoHeight || source.naturalHeight || source.height;
+      if (!sw || !sh) return null;
+      var scale = 1;
+      if (maxSide && Math.max(sw, sh) > maxSide) scale = maxSide / Math.max(sw, sh);
+      scanCanvas.width = Math.max(1, Math.round(sw * scale));
+      scanCanvas.height = Math.max(1, Math.round(sh * scale));
+      scanCtx.drawImage(source, 0, 0, scanCanvas.width, scanCanvas.height);
+      return scanCtx.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
+    }
+
+    async function detectNative(source) {
+      if (!nativeDetector) return null;
+      try {
+        var codes = await nativeDetector.detect(source);
+        if (codes && codes.length) {
+          return { text: reDecodeLegacyText(codes[0].rawValue), format: codes[0].format || 'QR' };
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function decodeQuaggaFromUrl(src) {
+      return new Promise(function(resolve) {
+        if (typeof Quagga === 'undefined' || !Quagga.decodeSingle) {
+          resolve(null);
+          return;
+        }
+        try {
+          Quagga.decodeSingle({
+            src: src,
+            numOfWorkers: 0,
+            inputStream: { size: 900 },
+            locator: { patchSize: 'medium', halfSample: true },
+            decoder: { readers: QUAGGA_READERS },
+            locate: true
+          }, function(result) {
+            if (result && result.codeResult && result.codeResult.code) {
+              resolve({
+                text: reDecodeLegacyText(result.codeResult.code),
+                format: result.codeResult.format || 'بارکد'
+              });
+            } else {
+              resolve(null);
+            }
+          });
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    }
+
+    async function decodeFromImageElement(img, dataUrl) {
+      var nativeHit = await detectNative(img);
+      if (nativeHit) return nativeHit;
+
+      var sizes = [1200, 800, 400];
+      for (var i = 0; i < sizes.length; i++) {
+        var imageData = drawToCanvas(img, sizes[i]);
+        if (!imageData) continue;
+        var qr = decodeJsQR(imageData);
+        if (qr && qr.data) return { text: decodeQRText(qr), format: 'QR_CODE' };
+      }
+
+      if (dataUrl) {
+        var oneD = await decodeQuaggaFromUrl(dataUrl);
+        if (oneD) return oneD;
+      }
+      return null;
+    }
+
+    function loadImageFile(file) {
+      return new Promise(function(resolve, reject) {
+        var url = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function() {
+          resolve({ img: img, url: url });
+        };
+        img.onerror = function() {
+          URL.revokeObjectURL(url);
+          reject(new Error('تصویر خوانده نشد'));
+        };
+        img.src = url;
+      });
+    }
+
+    async function handleImageUpload(file) {
+      if (!file || !file.type || file.type.indexOf('image/') !== 0) {
+        showToast('⚠️ لطفاً یک تصویر انتخاب کنید', true);
+        return;
+      }
+
+      showToast('⏳ در حال بررسی تصویر...');
+      placeholder.classList.add('hidden');
+      video.classList.remove('active');
+
+      try {
+        var loaded = await loadImageFile(file);
+        previewImage.src = loaded.url;
+        previewImage.classList.add('active');
+
+        var hit = await decodeFromImageElement(loaded.img, loaded.url);
+        if (hit && hit.text) {
+          showResult(hit.text, hit.format);
+        } else {
+          showToast('❌ در این تصویر بارکد یا کیوآری پیدا نشد', true);
+        }
+      } catch (e) {
+        showToast('❌ خواندن تصویر از گالری ناموفق بود', true);
+      }
+    }
+
+    // Live 1D-barcode decoding is expensive, so we don't run it on every
+    // throttled tick — only every Nth one, alternated with the cheap jsQR
+    // check, so QR scanning stays fast while barcodes still get picked up.
+    var quaggaTickCounter = 0;
+
+    async function scanVideoFrame() {
+      if (!scannerRunning) return;
+
+      if (video.readyState >= 2) {
+        var now = Date.now();
+        if (now - lastHitAt > 900) {
+          var nativeHit = await detectNative(video);
+          if (nativeHit && nativeHit.text && nativeHit.text !== lastDecodedResult) {
+            lastHitAt = now;
+            showResult(nativeHit.text, nativeHit.format);
+          } else {
+            // Draw at a larger size than before (900px vs 640px) — 1D
+            // barcodes need more resolution than QR codes to decode reliably.
+            var imageData = drawToCanvas(video, 900);
+            var handled = false;
+            if (imageData) {
+              var qr = decodeJsQR(imageData);
+              if (qr && qr.data) {
+                var text = decodeQRText(qr);
+                if (text !== lastDecodedResult) {
+                  lastHitAt = now;
+                  showResult(text, 'QR_CODE');
+                  handled = true;
+                }
+              }
+            }
+            // Native BarcodeDetector (1D+2D) only exists on Chrome/Edge for
+            // Android today. Everywhere else (Safari, Firefox, desktop
+            // Chrome) 1D barcodes like EAN/UPC/Code128 were never actually
+            // being scanned live — only jsQR (QR-only) ran. Fall back to
+            // Quagga, which does understand 1D barcodes, on the same frame.
+            if (!handled && !nativeDetector) {
+              quaggaTickCounter++;
+              if (quaggaTickCounter % 2 === 0) {
+                var oneD = await decodeQuaggaFromUrl(scanCanvas.toDataURL('image/png'));
+                if (oneD && oneD.text && oneD.text !== lastDecodedResult) {
+                  lastHitAt = now;
+                  showResult(oneD.text, oneD.format);
+                }
+              }
+            }
+          }
+        }
+      }
+      rafId = requestAnimationFrame(scanVideoFrame);
+    }
+
+    async function startScanner() {
+      if (scannerRunning) return;
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('⚠️ این مرورگر دوربین ندارد. از گالری استفاده کنید', true);
+        return;
+      }
+
+      startBtn.disabled = true;
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          }
+        });
+        video.srcObject = mediaStream;
+        await video.play();
+        previewImage.classList.remove('active');
+        placeholder.classList.add('hidden');
+        video.classList.add('active');
+        scannerRunning = true;
+        stopBtn.disabled = false;
+        lastDecodedResult = '';
+        showToast('📷 دوربین فعال شد');
+        scanVideoFrame();
+      } catch (err) {
+        startBtn.disabled = false;
+        var msg = 'دسترسی به دوربین داده نشد';
+        if (err && err.name === 'NotAllowedError') msg = 'اجازهٔ دوربین رد شد';
+        if (err && err.name === 'NotFoundError') msg = 'دوربینی پیدا نشد';
+        showToast('❌ ' + msg, true);
+      }
+    }
+
+    function stopScanner() {
+      scannerRunning = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = 0;
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(function(t) { t.stop(); });
+        mediaStream = null;
+      }
+      video.srcObject = null;
+      video.classList.remove('active');
+      if (!previewImage.classList.contains('active')) {
+        placeholder.classList.remove('hidden');
+      }
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      showToast('⏹ اسکنر متوقف شد');
+    }
+
+    startBtn.addEventListener('click', startScanner);
+    stopBtn.addEventListener('click', stopScanner);
+
+    uploadBtn.addEventListener('click', function() {
+      if (scannerRunning) stopScanner();
+      fileInput.value = '';
+      fileInput.click();
+    });
+
+    fileInput.addEventListener('change', function() {
+      if (this.files && this.files[0]) {
+        handleImageUpload(this.files[0]);
+      }
+    });
+
+    copyBtn.addEventListener('click', function() {
+      if (!lastDecodedResult) {
+        showToast('❌ چیزی برای کپی نیست', true);
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastDecodedResult).then(function() {
+          showToast('📋 کپی شد');
+        }).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    });
+
+    function fallbackCopy() {
+      var ta = document.createElement('textarea');
+      ta.value = lastDecodedResult;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('📋 کپی شد'); }
+      catch (e) { showToast('❌ کپی نشد', true); }
+      document.body.removeChild(ta);
+    }
+
+    searchBtn.addEventListener('click', function() {
+      if (!lastDecodedResult || !resultActionValue) {
+        showToast('❌ چیزی برای انجام دادن نیست', true);
+        return;
+      }
+      switch (resultActionKind) {
+        case 'open': {
+          try {
+            var safeUrl = new URL(resultActionValue);
+            if (safeUrl.protocol !== 'https:' && safeUrl.protocol !== 'http:') throw new Error('Unsupported URL protocol');
+            window.open(safeUrl.href, '_blank', 'noopener,noreferrer');
+          } catch (_) {
+            showToast('❌ این پیوند معتبر یا امن نیست', true);
+          }
+          break;
+        }
+        case 'call':
+          if (/^tel:\+?[0-9*#(). -]{3,30}$/i.test(resultActionValue)) window.location.href = resultActionValue;
+          else showToast('❌ شماره تماس معتبر نیست', true);
+          break;
+        case 'mail':
+          if (/^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(resultActionValue)) window.location.href = resultActionValue;
+          else showToast('❌ نشانی ایمیل معتبر نیست', true);
+          break;
+        case 'sms':
+          if (/^sms:\+?[0-9*#(). -]{3,30}$/i.test(resultActionValue)) window.location.href = resultActionValue;
+          else showToast('❌ شماره پیامک معتبر نیست', true);
+          break;
+        case 'search':
+        default:
+          window.open('https://www.google.com/search?q=' + encodeURIComponent(resultActionValue), '_blank');
+          break;
+      }
+    });
+
+    window.addEventListener('beforeunload', function() {
+      if (scannerRunning) stopScanner();
+    });
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      startBtn.disabled = true;
+      showToast('⚠️ دوربین در دسترس نیست؛ از گالری استفاده کنید', true);
+    } else {
+      showToast('🖼️ تصویر را از گالری انتخاب کنید یا اسکن را شروع کنید');
+    }
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

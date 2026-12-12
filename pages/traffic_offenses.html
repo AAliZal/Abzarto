@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/traffic_offenses.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>جریمه‌ها <small>| رانندگی ایران</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="جستجوی تخلف یا کد...">
+      <button id="searchBtn">🔍 جستجو</button>
+    </div>
+
+    <div class="region-filter" id="regionFilter">
+      <button class="active" data-region="all">همه</button>
+      <button data-region="metropolis">کلانشهر</button>
+      <button data-region="city">شهر</button>
+      <button data-region="village">روستا</button>
+    </div>
+
+    <div class="fine-list" id="fineList"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== داده‌های جریمه‌ها =====
+const fines = [
+  { id: 1, violation: 'رانندگی در حالت مستی یا مصرف مواد مخدر و روان‌گردان', code: '۲۰۰۷ / ۲۳۰۴', metropolis: 1500000, city: 1500000, village: 1500000 },
+  { id: 2, violation: 'سبقت غیرمجاز در راه‌های دوطرفه', code: '۲۰۰۳', metropolis: 700000, city: 500000, village: 300000 },
+  { id: 3, violation: 'حرکات نمایشی مانند دور زدن درجا یا حرکت موتورسیکلت روی یک چرخ', code: '۲۰۰۱', metropolis: 500000, city: 400000, village: 250000 },
+  { id: 4, violation: 'حرکت به‌طور مارپیچ', code: '۲۰۰۵', metropolis: 500000, city: 400000, village: 250000 },
+  { id: 5, violation: 'حرکت با دنده عقب در آزادراه‌ها و بزرگراه‌ها', code: '۲۰۰۶', metropolis: 500000, city: 500000, village: 0 },
+  { id: 6, violation: 'تجاوز از سرعت مجاز بیشتر از ۵۰ کیلومتر بر ساعت', code: '۲۰۰۲', metropolis: 500000, city: 450000, village: 250000 },
+  { id: 7, violation: 'عبور از چراغ قرمز راهنمایی و رانندگی', code: '۲۰۰۴', metropolis: 400000, city: 300000, village: 200000 },
+  { id: 8, violation: 'استفاده از تلفن همراه حین رانندگی با سرعت بیشتر از ۶۰ کیلومتر بر ساعت', code: '۲۰۱۳', metropolis: 400000, city: 300000, village: 150000 },
+  { id: 9, violation: 'نصب پلاک‌های متفرقه یا تغییر استاندارد پلاک وسیله نقلیه', code: '۲۰۲۱', metropolis: 350000, city: 0, village: 0 },
+  { id: 10, violation: 'دور زدن در محل ممنوع', code: '۲۰۱۳', metropolis: 300000, city: 200000, village: 100000 },
+  { id: 11, violation: 'تجاوز از سرعت مجاز ۳۰ تا ۴۰ کیلومتر بر ساعت', code: '۲۰۰۸', metropolis: 250000, city: 220000, village: 120000 },
+  { id: 12, violation: 'تجاوز به چپ از محور راه', code: '۲۰۱۰', metropolis: 250000, city: 150000, village: 90000 },
+  { id: 13, violation: 'عبور از محل ممنوع (ورود ممنوع)', code: '۲۰۰۹', metropolis: 250000, city: 150000, village: 50000 },
+  { id: 14, violation: 'عبور وسایل نقلیه از پیاده‌رو', code: '۲۰۱۱', metropolis: 200000, city: 100000, village: 30000 },
+  { id: 15, violation: 'نبستن کمربند ایمنی در آزادراه‌ها، بزرگراه‌ها و جاده‌ها', code: '۲۰۹۳', metropolis: 150000, city: 100000, village: 50000 },
+  { id: 16, violation: 'توقف دوبله در محل ممنوع', code: '۲۰۲۹', metropolis: 150000, city: 100000, village: 50000 },
+  { id: 17, violation: 'عدم رعایت حق تقدم', code: '۲۰۱۲', metropolis: 100000, city: 50000, village: 30000 },
+  { id: 18, violation: 'توقف در محل ممنوع', code: '۲۰۶۲', metropolis: 100000, city: 80000, village: 30000 },
+  { id: 19, violation: 'نداشتن بیمه شخص ثالث معتبر', code: '۲۰۲۸', metropolis: 150000, city: 0, village: 0 },
+  { id: 20, violation: 'توقف در محل‌های اختصاصی معلولان و جانبازان', code: '۲۱۷۳', metropolis: 100000, city: 80000, village: 0 },
+  { id: 21, violation: 'حرکت با سرعت کمتر از حد مقرر در صورت نبودن مانع', code: '۲۰۷۰', metropolis: 90000, city: 50000, village: 30000 },
+  { id: 22, violation: 'سبقت از راست و استفاده از شانه راه برای سبقت', code: '۲۰۴۱', metropolis: 500000, city: 400000, village: 300000 },
+  { id: 23, violation: 'نقص فنی مؤثر یا نقص در سامانه روشنایی در شب', code: '۲۰۱۵', metropolis: 300000, city: 200000, village: 150000 },
+  { id: 24, violation: 'عدم رعایت مقررات ایمنی حمل و نقل مواد خطرناک', code: '۲۰۱۶', metropolis: 600000, city: 450000, village: 350000 },
+  { id: 25, violation: 'استفاده از شیشه دودی به‌نحوی که راننده و سرنشین قابل تشخیص نباشد', code: '۲۱۱۴', metropolis: 150000, city: 100000, village: 0 },
+];
+
+    // ===== عناصر DOM =====
+    const fineList = document.getElementById('fineList');
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const regionFilter = document.getElementById('regionFilter');
+    const toast = document.getElementById('toast');
+
+    let currentRegion = 'all';
+    let currentSearch = '';
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    // ===== فرمت اعداد =====
+    function formatPrice(price) {
+      if (price === 0) return '—';
+      return price.toLocaleString('fa-IR') + ' تومان';
+    }
+
+    function getPriceClass(price) {
+      if (price === 0) return '';
+      if (price >= 500000) return 'high';
+      if (price >= 200000) return 'medium';
+      return 'low';
+    }
+
+    // ===== رندر جریمه‌ها =====
+    function renderFines() {
+      let filtered = fines;
+
+      // فیلتر جستجو
+      if (currentSearch.trim()) {
+        const q = currentSearch.trim().toLowerCase();
+        filtered = filtered.filter(f => 
+          f.violation.includes(q) || 
+          f.code.includes(q)
+        );
+      }
+
+      if (filtered.length === 0) {
+        fineList.innerHTML = '<div class="empty-state">🔍 هیچ جریمه‌ای یافت نشد</div>';
+        return;
+      }
+
+      let html = '';
+      filtered.forEach(f => {
+        const regionLabel = {
+          'all': 'همه مناطق',
+          'metropolis': 'کلانشهر',
+          'city': 'شهر',
+          'village': 'روستا'
+        };
+
+        let pricesHtml = '';
+        const regionMap = [
+          { key: 'metropolis', label: 'کلانشهر' },
+          { key: 'city', label: 'شهر' },
+          { key: 'village', label: 'روستا' }
+        ];
+
+        regionMap.forEach(r => {
+          const price = f[r.key];
+          const isActive = currentRegion === 'all' || currentRegion === r.key;
+          if (isActive) {
+            pricesHtml += `
+              <span class="price-tag">
+                <span class="region">${r.label}:</span>
+                <span class="amount ${getPriceClass(price)}">${formatPrice(price)}</span>
+              </span>
+            `;
+          }
+        });
+
+        if (!pricesHtml) {
+          pricesHtml = `
+            <span class="price-tag" style="color:#8a9cb0;">هیچ جریمه‌ای برای این منطقه ثبت نشده</span>
+          `;
+        }
+
+        html += `
+          <div class="fine-item">
+            <div class="header">
+              <span class="violation">${f.violation}</span>
+              <span class="code">کد ${f.code}</span>
+            </div>
+            <div class="prices">${pricesHtml}</div>
+          </div>
+        `;
+      });
+
+      fineList.innerHTML = html;
+    }
+
+    // ===== جستجو =====
+    function searchFines() {
+      currentSearch = searchInput.value;
+      renderFines();
+    }
+
+    // ===== رویدادها =====
+    searchBtn.addEventListener('click', searchFines);
+    searchInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        searchFines();
+      }
+    });
+
+    regionFilter.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', function() {
+        regionFilter.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        currentRegion = this.dataset.region;
+        renderFines();
+        showToast(`📍 نمایش جریمه‌های ${this.textContent}`);
+      });
+    });
+
+    // ===== مقداردهی اولیه =====
+    renderFines();
+    showToast('🚗 جریمه‌های رانندگی ایران');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

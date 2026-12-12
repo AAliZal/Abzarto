@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Abzarto | ابزارتو</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="stylesheet" href="../assets/css/app.css">
+
+    <link rel="stylesheet" href="../assets/css/dice.css">
+</head>
+<body>
+<script>
+(function(){
+  try {
+    var theme = localStorage.getItem('app_theme');
+    if (theme === 'dark') document.body.classList.add('dark');
+  } catch (_) {}
+})();
+</script>
+
+
+<div class="app">
+  <div class="top-bar">
+    <a href="../index.html" class="back-home-btn" aria-label="بازگشت به صفحه اصلی">
+      <i>←</i>
+    </a>
+    <h1>تاس مجازی <small>| شانس</small></h1>
+  </div>
+
+  <div class="content">
+    <div class="dice-container" id="diceContainer"></div>
+
+    <div class="result-display">
+      <div class="label">نتیجه</div>
+      <div class="value" id="resultValue">🎲</div>
+      <div class="total" id="totalValue"></div>
+    </div>
+
+    <div class="controls">
+      <div class="dice-count">
+        <label>تعداد تاس</label>
+        <div class="count-btns">
+          <button data-count="1" class="active">۱</button>
+          <button data-count="2">۲</button>
+          <button data-count="3">۳</button>
+        </div>
+      </div>
+
+      <button class="btn-roll" id="rollBtn">🎲 پرتاب</button>
+
+      <div class="history" id="history"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== عناصر DOM =====
+    const diceContainer = document.getElementById('diceContainer');
+    const resultValue = document.getElementById('resultValue');
+    const totalValue = document.getElementById('totalValue');
+    const rollBtn = document.getElementById('rollBtn');
+    const historyEl = document.getElementById('history');
+    const countBtns = document.querySelectorAll('.count-btns button');
+    const toast = document.getElementById('toast');
+
+    let diceCount = 1;
+    let isRolling = false;
+    let history = [];
+    let toastTimer = null;
+
+    // ===== الگوی نقاط تاس =====
+    const dotPatterns = {
+      1: ['pos-1'],
+      2: ['pos-2', 'pos-5'],
+      3: ['pos-2', 'pos-1', 'pos-5'],
+      4: ['pos-2', 'pos-3', 'pos-4', 'pos-5'],
+      5: ['pos-2', 'pos-3', 'pos-1', 'pos-4', 'pos-5'],
+      6: ['pos-2', 'pos-3', 'pos-6', 'pos-7', 'pos-4', 'pos-5']
+    };
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+
+    // ===== ساخت تاس =====
+    function createDice(value) {
+      const dice = document.createElement('div');
+      dice.className = 'dice';
+      
+      const positions = dotPatterns[value] || dotPatterns[1];
+      
+      for (let i = 1; i <= 9; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'dot';
+        if (positions.includes(`pos-${i}`)) {
+          dot.classList.add('show');
+        }
+        dot.classList.add(`pos-${i}`);
+        dice.appendChild(dot);
+      }
+      
+      return dice;
+    }
+
+    // ===== بروزرسانی تاس‌ها =====
+    function renderDice(values) {
+      diceContainer.innerHTML = '';
+      values.forEach(val => {
+        const dice = createDice(val);
+        diceContainer.appendChild(dice);
+      });
+    }
+
+    // ===== پرتاب تاس =====
+    function rollDice() {
+      if (isRolling) return;
+      
+      isRolling = true;
+      rollBtn.disabled = true;
+      
+      // انیمیشن چرخش
+      const diceElements = diceContainer.querySelectorAll('.dice');
+      diceElements.forEach(d => d.classList.add('rolling'));
+      
+      // تولید اعداد تصادفی
+      const results = [];
+      for (let i = 0; i < diceCount; i++) {
+        results.push(Math.floor(Math.random() * 6) + 1);
+      }
+      
+      // ویبره
+      if (navigator.vibrate) navigator.vibrate(50);
+      
+      setTimeout(() => {
+        // نمایش نتایج
+        renderDice(results);
+        
+        const sum = results.reduce((a, b) => a + b, 0);
+        const display = results.length === 1 ? results[0] : results.join(' + ');
+        resultValue.textContent = results.length === 1 ? results[0] : `${results.join(' + ')} = ${sum}`;
+        
+        if (results.length > 1) {
+          totalValue.textContent = `مجموع: ${sum}`;
+        } else {
+          totalValue.textContent = '';
+        }
+        
+        // اضافه به تاریخچه
+        addHistory(results, sum);
+        
+        isRolling = false;
+        rollBtn.disabled = false;
+        
+        showToast(`🎲 نتیجه: ${results.length === 1 ? results[0] : sum}`);
+        
+      }, 600);
+    }
+
+    // ===== تاریخچه =====
+    function addHistory(results, sum) {
+      const entry = results.length === 1 ? results[0] : `${results.join('+')}=${sum}`;
+      history.push(entry);
+      if (history.length > 20) history.shift();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      if (history.length === 0) {
+        historyEl.innerHTML = '';
+        return;
+      }
+      
+      let html = '';
+      history.slice().reverse().forEach(item => {
+        html += `<span class="h-item">${item}</span>`;
+      });
+      historyEl.innerHTML = html;
+    }
+
+    // ===== تغییر تعداد تاس =====
+    function setDiceCount(count) {
+      diceCount = count;
+      countBtns.forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.count) === count);
+      });
+      
+      // نمایش تاس‌های جدید
+      const initial = Array(count).fill(1);
+      renderDice(initial);
+      resultValue.textContent = '🎲';
+      totalValue.textContent = '';
+      showToast(`${count} تاس`);
+    }
+
+    // ===== رویدادها =====
+    rollBtn.addEventListener('click', rollDice);
+
+    countBtns.forEach(btn => {
+      btn.addEventListener('click', function() {
+        const count = parseInt(this.dataset.count);
+        setDiceCount(count);
+      });
+    });
+
+    // ===== مقداردهی اولیه =====
+    setDiceCount(1);
+    showToast('🎲 برای پرتاب دکمه را بزنید');
+
+    
+  })();
+</script>
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>
