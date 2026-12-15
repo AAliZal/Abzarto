@@ -3,6 +3,8 @@
 ### All Your Everyday Tools in One Place.
 
 🌐 **[Visit Abzarto](https://aalizal.github.io/Abzarto/)**
+📲 **[Download Abzarto from Myket](https://myket.ir/app/abzarto.app)**
+
 
 Abzarto is an all-in-one web toolkit designed to make everyday tasks easier. It brings together a collection of useful tools in a modern, clean, and user-friendly interface.
 
